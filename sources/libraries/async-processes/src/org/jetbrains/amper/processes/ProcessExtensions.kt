@@ -17,12 +17,12 @@ import kotlinx.coroutines.withContext
 import org.jetbrains.amper.processes.output.ProcessOutputListener
 import java.io.IOException
 import java.io.InputStream
-import java.util.concurrent.TimeUnit
 import kotlin.contracts.ExperimentalContracts
 import kotlin.contracts.InvocationKind
 import kotlin.contracts.contract
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 
 /**
  * The default grace period to use in functions that provide this option.
@@ -311,7 +311,6 @@ internal inline fun <T> withShutdownHook(
  * Kills this process and its descendants (first normally, then forcibly) and waits for their termination in a
  * non-cancellable way. If this process is already not alive, this function doesn't do anything and returns immediately.
  *
- * If this process doesn't die within [gracePeriod] after the normal termination request, it is forcibly destroyed.
  * If this process is not killable and hangs, this function also hangs instead of returning and leaking this zombie process.
  *
  * If this function returns normally, the process is guaranteed to be terminated.
@@ -323,40 +322,16 @@ internal inline fun <T> withShutdownHook(
  */
 // TODO maybe turn this into non-blocking AND keep it non-cancellable with withContext(NonCancellable) on the call site
 @PublishedApi
-internal fun Process.killAndAwaitTermination(gracePeriod: Duration = DefaultGracePeriod): Int {
-    destroyHierarchy()
-    // the destroy operation is asynchronous, we need to give this process a chance to complete gracefully
-    val completed = waitFor(gracePeriod.inWholeMilliseconds, TimeUnit.MILLISECONDS)
-    if (completed) {
-        return exitValue()
+internal fun Process.killAndAwaitTermination(
+    gracePeriod: Duration = DefaultGracePeriod,
+    timeSource: TimeSource = TimeSource.Monotonic,
+): Int {
+    val hierarchy = destroyHierarchy(timeSource)
+    if (!hierarchy.awaitTermination(gracePeriod, timeSource)) {
+        hierarchy.destroyHierarchiesForcibly(timeSource)
     }
-    destroyHierarchyForcibly()
     // The forced destroy operation is asynchronous, so we need to wait until this process is actually terminated.
     // This may hang if the process is not killable, but if that's the case, it's better to hang than to return and
     // silently have a live zombie process.
     return waitFor()
-}
-
-/**
- * Requests the process and all its descendants to be killed. If the process is not alive, no action is taken.
- * The operating system access controls may prevent the process from being killed.
- *
- * Whether the process represented by this [Process] object is normally terminated or not is implementation-dependent.
- * Forcible process destruction is defined as the immediate termination of the process, whereas normal
- * termination allows the process to shut down cleanly.
- */
-private fun Process.destroyHierarchy() {
-    descendants().forEach { it.destroy() }
-    destroy()
-}
-
-/**
- * Kills the process and all descendants forcibly. If the process is not alive, no action is taken.
- *
- * The process represented by this [Process] object is forcibly terminated. Forcible process destruction is defined as
- * the immediate termination of a process, whereas normal termination allows the process to shut down cleanly.
- */
-private fun Process.destroyHierarchyForcibly() {
-    descendants().forEach { it.destroyForcibly() }
-    destroyForcibly()
 }
