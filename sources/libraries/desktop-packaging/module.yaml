@@ -1,0 +1,15 @@
+product: jvm/lib
+
+description: |
+  Builds desktop applications that bring their own Java runtime, laid out like the ones of Compose's Gradle plugin.
+
+  This library drives the JDK's jlink and jpackage, and the packaging tools of the operating system.
+
+apply:
+  - //sources/common.module-template.yaml
+
+dependencies:
+  - //sources/libraries/async-processes
+  - //sources/libraries/stdlib-extended
+  - //sources/libraries/system-info
+  - $libs.kotlinx.coroutines.core
