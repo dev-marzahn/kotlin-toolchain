@@ -43,11 +43,11 @@ internal class StandaloneKotlinCompiler(
     private val command: List<String>,
     private val home: Path,
     private val sourceExtensions: Set<String>,
-    private val pluginIds: Set<String>,
+    private val supportedPlugins: SupportedCompilerPlugins,
     val generatesAbi: Boolean,
 ) {
     fun supports(sourceFiles: List<Path>, plugins: List<ResolvedCompilerPlugin>): Boolean =
-        sourceFiles.all { it.extension in sourceExtensions } && plugins.all { it.config.id in pluginIds }
+        sourceFiles.all { it.extension in sourceExtensions } && supportedPlugins.containsAll(plugins.map { it.config })
 
     context(problemReporter: ProblemReporter)
     suspend fun compile(
@@ -84,16 +84,15 @@ internal class StandaloneKotlinCompiler(
         private val logger = LoggerFactory.getLogger(StandaloneKotlinCompiler::class.java)
 
         fun isAvailableFor(settings: KotlinUserSettings): Boolean {
-            val pluginIds = settings.compilerPlugins.map { it.id }
             val loadsPluginsFromArguments = settings.freeCompilerArgs.any { it.startsWith("-Xplugin") }
             return !loadsPluginsFromArguments &&
-                    supportedPluginIds(settings.compilerVersion)?.containsAll(pluginIds) == true
+                    supportedPlugins(settings.compilerVersion)?.containsAll(settings.compilerPlugins) == true
         }
 
-        private fun supportedPluginIds(version: KotlinVersion): Set<String>? {
-            BundledCompiler.findInDistribution()?.kotlinCompiler(version)?.let { return it.pluginIds }
+        private fun supportedPlugins(version: KotlinVersion): SupportedCompilerPlugins? {
+            BundledCompiler.findInDistribution()?.kotlinCompiler(version)?.let { return it.supportedPlugins }
             val isReleased = version.hasStandaloneCompiler() && archiveSuffixFor(version, SystemInfo.CurrentHost) != null
-            return if (isReleased) standalonePluginIds else null
+            return if (isReleased) SupportedCompilerPlugins(standalonePluginIds) else null
         }
 
         context(_: OperationEventSink)
@@ -118,7 +117,7 @@ internal class StandaloneKotlinCompiler(
                 command = [(home / "bin" / releaseExecutableName).pathString],
                 home = home,
                 sourceExtensions = ["kt"],
-                pluginIds = standalonePluginIds,
+                supportedPlugins = SupportedCompilerPlugins(standalonePluginIds),
                 generatesAbi = false,
             )
         }

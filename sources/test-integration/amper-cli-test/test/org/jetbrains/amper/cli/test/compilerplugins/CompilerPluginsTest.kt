@@ -7,8 +7,14 @@ package org.jetbrains.amper.cli.test.compilerplugins
 import org.jetbrains.amper.cli.test.CliTestBase
 import org.jetbrains.amper.cli.test.utils.assertStdoutContains
 import org.jetbrains.amper.cli.test.utils.runSlowTest
+import org.jetbrains.amper.frontend.schema.DefaultVersions
 import org.junit.jupiter.api.Tag
+import kotlin.io.path.div
+import kotlin.io.path.exists
+import kotlin.io.path.readText
+import kotlin.io.path.writeText
 import kotlin.test.Test
+import kotlin.test.assertTrue
 
 @Tag("cli-test-group-compilerplugins")
 class CompilerPluginsTest : CliTestBase() {
@@ -18,6 +24,22 @@ class CompilerPluginsTest : CliTestBase() {
         val projectRoot = testProject("compiler-plugin-koin")
         val result = runCli(projectDir = projectRoot, "run")
         result.assertStdoutContains("Hello 'Alice' (alice@example.com)!")
+    }
+
+    @Test
+    fun `koin in the bundled compiler`() = runSlowTest {
+        val projectRoot = testProject("compiler-plugin-koin")
+        val moduleFile = projectRoot / "module.yaml"
+        moduleFile.writeText(
+            moduleFile.readText()
+                .replace("version: 2.3.21", "version: ${DefaultVersions.kotlin}")
+                .replace("koin-compiler-plugin:1.1.0", "koin-compiler-plugin:1.3.0-Beta1")
+        )
+        val result = runCli(projectDir = projectRoot, "run")
+        result.assertStdoutContains("Hello 'Alice' (alice@example.com)!")
+
+        val abi = result.buildDir / "artifacts/CompiledJvmArtifact/compiler-plugin-koinjvm/kotlin-abi"
+        assertTrue(abi.exists(), "Only the bundled compiler writes '$abi'")
     }
 
     @Test

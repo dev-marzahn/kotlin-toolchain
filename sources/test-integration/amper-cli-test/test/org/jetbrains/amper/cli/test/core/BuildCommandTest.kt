@@ -33,6 +33,7 @@ import java.nio.file.Path
 import java.util.jar.Attributes
 import java.util.jar.JarFile
 import kotlin.io.path.Path
+import kotlin.io.path.createDirectories
 import kotlin.io.path.deleteExisting
 import kotlin.io.path.div
 import kotlin.io.path.exists
@@ -305,6 +306,7 @@ class AmperBuildTest : CliTestBase() {
         val projectDir = testProject("incremental-compilation")
         projectDir.resolve("common.module-template.yaml")
             .replaceInText("version: 2.4.0", "version: ${DefaultVersions.kotlin}")
+        (projectDir / "shared/resources").createDirectories().resolve("greeting.txt").writeText("Hello")
         runCli(projectDir = projectDir, "build")
 
         val worldFile = projectDir.resolve("shared/src/World.kt")

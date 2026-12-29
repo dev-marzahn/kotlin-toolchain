@@ -9,7 +9,10 @@ import kotlin.io.path.pathString
 
 private val bundledJavaVersion = Runtime.version().feature()
 
-private val pluginIds: Set<String> = standalonePluginIds + "org.jetbrains.kotlin.parcelize"
+private val supportedPlugins =SupportedCompilerPlugins(
+    kotlinPluginIds = standalonePluginIds + "org.jetbrains.kotlin.parcelize",
+    thirdPartyPlugins = bundledThirdPartyPlugins,
+)
 
 private val prefixesOfJavacOptionsLoadingClasses: List<String> = ["-J", "-proc", "--processor", "-Xplugin"]
 
@@ -21,7 +24,7 @@ internal class BundledCompiler private constructor(private val executable: Path)
             command = [executable.pathString, "kotlinc"],
             home = distributionRoot,
             sourceExtensions = ["kt", "java"],
-            pluginIds = pluginIds,
+            supportedPlugins = supportedPlugins,
             generatesAbi = true,
         )
     }

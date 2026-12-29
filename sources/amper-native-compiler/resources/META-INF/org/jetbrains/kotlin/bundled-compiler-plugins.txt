@@ -6,3 +6,4 @@ org.jetbrains.kotlin.lombok;org.jetbrains.kotlin.lombok.LombokComponentRegistrar
 org.jetbrains.kotlin.parcelize;org.jetbrains.kotlin.parcelize.ParcelizeComponentRegistrar;org.jetbrains.kotlin.parcelize.ParcelizeCommandLineProcessor;kotlin-parcelize-compiler
 org.jetbrains.kotlin.powerassert;org.jetbrains.kotlin.powerassert.PowerAssertCompilerPluginRegistrar;org.jetbrains.kotlin.powerassert.PowerAssertCommandLineProcessor;kotlin-power-assert-compiler-plugin
 androidx.compose.compiler.plugins.kotlin;androidx.compose.compiler.plugins.kotlin.ComposePluginRegistrar;androidx.compose.compiler.plugins.kotlin.ComposeCommandLineProcessor;kotlin-compose-compiler-plugin
+io.insert-koin.compiler.plugin;org.koin.compiler.plugin.KoinPluginComponentRegistrar;org.koin.compiler.plugin.KoinCommandLineProcessor;koin-compiler-plugin

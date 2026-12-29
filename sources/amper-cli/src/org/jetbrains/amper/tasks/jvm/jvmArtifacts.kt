@@ -35,7 +35,7 @@ class CompiledJvmArtifact(
     fun existingAbiRoots(): List<Path> {
         val hasKotlinAbi = kotlinCompilerOutputRoot.exists() && kotlinAbiRoot.exists()
         val kotlinRoot = if (hasKotlinAbi) kotlinAbiRoot else kotlinCompilerOutputRoot
-        return existing(javaCompilerOutputRoot, kotlinRoot, resourcesRoot)
+        return existing(javaCompilerOutputRoot, kotlinRoot)
     }
 
     private fun existing(vararg roots: Path): List<Path> = roots.filter { it.exists() }.map { it.toAbsolutePath() }
