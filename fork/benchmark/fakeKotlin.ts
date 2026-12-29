@@ -48,6 +48,7 @@ export const fakeToolchains = {
   alwaysFails: `echo "Compilation broke"; exit 3`,
   compilesNothing: "mkdir -p build/artifacts",
   leavesAProcess: `rm -rf build\n${compileEverything}\nsleep 60 &`,
+  leavesAProcessInItsFirstBuild: `[ -e warm ] || sleep 60 &\ntouch warm`,
   neverEnds: "sleep 60",
   runsLowWhenMeasured: `[ -e warm ] && touch "$TMPDIR/../low-memory" && sleep 60\ntouch warm`,
   runsLowOnceACopyHasFailed: onceTheFirstOfTwoCopiesHasFailed(`touch "$TMPDIR/../low-memory"`),
@@ -59,6 +60,7 @@ export class Sandbox implements Disposable {
   private readonly directory = mkdtempSync(join(tmpdir(), "benchmark-test-"));
   private readonly started = join(this.directory, "started");
   readonly temporaryDirectory = join(this.directory, "tmp");
+  readonly jobSummary = join(this.directory, "job-summary");
 
   constructor(private readonly options: { preload: string[] } = { preload: [] }) {
     mkdirSync(this.temporaryDirectory);
@@ -73,13 +75,21 @@ export class Sandbox implements Disposable {
     return Number(await Promise.race([readFile(this.started, "utf8"), failOnExit(script)]));
   }
 
-  start(script: string, toolchain: string, ...args: string[]): RunningScript {
+  install(toolchain: string): string {
     const kotlin = join(this.directory, "kotlin");
     writeFileSync(kotlin, `#!/bin/sh\n${toolchain}\n`);
     chmodSync(kotlin, 0o755);
+    return kotlin;
+  }
+
+  start(script: string, toolchain: string, ...args: string[]): RunningScript {
+    return this.startScript(script, this.install(toolchain), ...args);
+  }
+
+  startScript(script: string, ...args: string[]): RunningScript {
     const preload = this.options.preload.flatMap((file) => ["--preload", join(import.meta.dir, file)]);
-    const child = Bun.spawn(["bun", ...preload, join(import.meta.dir, script), kotlin, ...args], {
-      env: { ...process.env, TMPDIR: this.temporaryDirectory },
+    const child = Bun.spawn(["bun", ...preload, join(import.meta.dir, script), ...args], {
+      env: { ...process.env, TMPDIR: this.temporaryDirectory, GITHUB_STEP_SUMMARY: this.jobSummary },
       stdout: "pipe",
       stderr: "pipe",
     });
