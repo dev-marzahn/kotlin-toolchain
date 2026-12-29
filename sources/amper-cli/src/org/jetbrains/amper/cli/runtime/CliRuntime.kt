@@ -1,6 +1,7 @@
 package org.jetbrains.amper.cli.runtime
 
 import org.jetbrains.amper.cli.lazyload.distributionRoot
+import org.jetbrains.amper.cli.telemetry.TelemetryEnvironment
 import org.jetbrains.amper.system.info.OsFamily
 import java.nio.file.Path
 import kotlin.io.path.deleteRecursively
@@ -20,7 +21,10 @@ internal fun rerunOnJvmRuntime(args: List<String>, logsDirOfThisRun: Path?): Int
     val launcher = distributionRoot / "bin" / "launcher.sh"
     val command = listOf("/bin/sh", launcher.pathString) + args
     val environment = mapOf("KOTLIN_CLI_RUNTIME" to "jvm")
-    if (!OsFamily.current.isWindows) replaceCurrentProcess(command, environment)
+    if (!OsFamily.current.isWindows) {
+        TelemetryEnvironment.deleteTraces()
+        replaceCurrentProcess(command, environment)
+    }
     return runChildProcess(command, environment)
 }
 

@@ -20,9 +20,11 @@ import org.junit.jupiter.api.Tag
 import kotlin.io.path.absolutePathString
 import kotlin.io.path.div
 import kotlin.io.path.exists
+import kotlin.io.path.name
 import kotlin.io.path.notExists
 import kotlin.io.path.pathString
 import kotlin.io.path.readText
+import kotlin.io.path.walk
 import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -768,4 +770,17 @@ class MavenConvertTest : CliTestBase() {
         )
     }
 
+    @Test
+    fun `conversion leaves the traces of a single run in the given shared cache`() = runSlowTest {
+        val sharedCacheDir = tempRoot / "traces-shared-cache"
+
+        runCli(
+            testProject("maven-convert/git-commit-id"),
+            "--shared-cache-dir=${sharedCacheDir.pathString}",
+            "tool", "convert-project",
+        )
+
+        val traces = (sharedCacheDir / "telemetry").walk().filter { it.name == "kotlin_cli_traces.jsonl" }.toList()
+        assertEquals(1, traces.size, "Expected the traces of one run, got: $traces")
+    }
 }

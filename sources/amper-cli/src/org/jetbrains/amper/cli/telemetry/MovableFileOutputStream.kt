@@ -10,6 +10,7 @@ import java.nio.file.StandardOpenOption
 import java.util.concurrent.locks.ReentrantReadWriteLock
 import kotlin.concurrent.read
 import kotlin.concurrent.write
+import kotlin.io.path.deleteIfExists
 import kotlin.io.path.exists
 import kotlin.io.path.moveTo
 import kotlin.io.path.outputStream
@@ -99,6 +100,12 @@ internal class MovableFileOutputStream(initialPath: Path) : OutputStream() {
     override fun close() {
         moveLock.read {
             fileStream.close()
+        }
+    }
+
+    fun deleteFile() {
+        moveLock.write {
+            currentPath.deleteIfExists()
         }
     }
 }

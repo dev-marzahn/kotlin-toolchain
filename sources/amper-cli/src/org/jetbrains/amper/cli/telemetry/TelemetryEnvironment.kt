@@ -61,6 +61,10 @@ object TelemetryEnvironment {
         moveSpansFile(newPath = amperBuildLogsRoot.telemetryPath.createDirectories() / KOTLIN_CLI_TRACES_FILENAME)
     }
 
+    internal fun deleteTraces() {
+        movableFileOutputStream?.deleteFile()
+    }
+
     private fun userLevelTracesPath(userCacheRoot: AmperUserCacheRoot): Path =
         userLevelTracesDir(userCacheRoot) / KOTLIN_CLI_TRACES_FILENAME
 
