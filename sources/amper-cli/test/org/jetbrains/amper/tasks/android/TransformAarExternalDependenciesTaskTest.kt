@@ -18,11 +18,15 @@ import java.nio.file.Path
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import kotlin.io.path.createParentDirectories
+import kotlin.io.path.deleteExisting
+import kotlin.io.path.deleteRecursively
 import kotlin.io.path.div
+import kotlin.io.path.exists
 import kotlin.io.path.outputStream
 import kotlin.io.path.readText
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 
 class TransformAarExternalDependenciesTaskTest {
     @TempDir
@@ -53,6 +57,29 @@ class TransformAarExternalDependenciesTaskTest {
             result.compileClasspath.distinct().single().readText(),
             "classes.jar extracted from the replaced AAR is still the old one",
         )
+    }
+
+    @Test
+    fun `unchanged aar is not verified again`() = runTestWithMdc {
+        val aar = tempDir / "lib-0.1.0.aar"
+        aar.createZipWithClassesJar("classes")
+        extractAars(listOf(aar))
+        val extractionFlag = tempDir / "lib-0.1.0.aar.flag"
+        extractionFlag.deleteExisting()
+
+        val libraries = extractAars(listOf(aar))
+
+        assertFalse(extractionFlag.exists(), "the archive was hashed although it did not change")
+        assertEquals("classes", libraries.single().classesJars.single().readText())
+    }
+
+    @Test
+    fun `deleted extraction directory is restored`() = runTestWithMdc {
+        val aar = tempDir / "lib-0.1.0.aar"
+        aar.createZipWithClassesJar("classes")
+        extractAars(listOf(aar)).single().directory.deleteRecursively()
+
+        assertEquals("classes", extractAars(listOf(aar)).single().classesJars.single().readText())
     }
 
     private fun Path.createZipWithClassesJar(content: String) {

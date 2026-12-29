@@ -16,8 +16,14 @@ import org.jetbrains.amper.tasks.TaskResult
 import org.jetbrains.amper.tasks.jvm.JvmCompileTask
 import java.nio.file.Path
 import kotlin.io.path.div
+import kotlin.io.path.exists
 import kotlin.io.path.extension
+import kotlin.io.path.fileSize
+import kotlin.io.path.getLastModifiedTime
+import kotlin.io.path.name
 import kotlin.io.path.nameWithoutExtension
+import kotlin.io.path.readText
+import kotlin.io.path.writeText
 
 internal class ExternalAndroidLibraries(val archives: List<Path>, val jars: List<Path>, val aars: List<ExtractedAar>) {
     val classesJars: List<Path> = jars + aars.flatMap { it.classesJars }
@@ -38,14 +44,20 @@ internal suspend fun List<TaskResult>.externalAndroidLibraries(): ExternalAndroi
 internal suspend fun extractAars(archives: List<Path>): List<ExtractedAar> = coroutineScope {
     archives
         .filter { it.extension == "aar" }
-        .map { archive ->
-            async {
-                val directory = archive.parent / archive.nameWithoutExtension
-                extractFileToLocation(archive, directory)
-                ExtractedAar(name = archive.nameWithoutExtension, archive = archive, directory = directory)
-            }
-        }
+        .map { archive -> async { extractAar(archive) } }
         .awaitAll()
+}
+
+private suspend fun extractAar(archive: Path): ExtractedAar {
+    val directory = archive.parent / archive.nameWithoutExtension
+    val stampFile = archive.resolveSibling("${archive.name}.stamp")
+    val stamp = "${archive.fileSize()} ${archive.getLastModifiedTime().toMillis()}"
+    val isUnchanged = directory.exists() && stampFile.exists() && stampFile.readText() == stamp
+    if (!isUnchanged) {
+        extractFileToLocation(archive, directory)
+        stampFile.writeText(stamp)
+    }
+    return ExtractedAar(name = archive.nameWithoutExtension, archive = archive, directory = directory)
 }
 
 internal fun List<TaskResult>.compiledModules(): List<JvmCompileTask.Result> = filterIsInstance<JvmCompileTask.Result>()
