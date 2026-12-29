@@ -31,6 +31,7 @@ import java.nio.file.Path
 import kotlin.io.path.PathWalkOption
 import kotlin.io.path.absolutePathString
 import kotlin.io.path.copyTo
+import kotlin.io.path.copyToRecursively
 import kotlin.io.path.createDirectories
 import kotlin.io.path.div
 import kotlin.io.path.exists
@@ -183,6 +184,26 @@ class AndroidProjectsTest : CliTestBase() {
         extractFileToLocation(apkPath, extractedApkPath)
         val themeReference = getThemeReferenceFromAndroidManifest(extractedApkPath)
         assertThemeContainsInResources(extractedApkPath / "resources.arsc", themeReference)
+    }
+
+    @Test
+    fun `builds with an Android platform installed by Android Studio`() = runSlowTest {
+        val androidSdkHome = tempRoot / "android-sdk"
+        AndroidTools.prepareForTests().androidSdkHome.copyToRecursively(androidSdkHome, followLinks = false)
+        (androidSdkHome / "platforms/android-37.2/package.xml").useNewestPackageFormat()
+
+        runCli(
+            projectDir = testProject("android/simple"),
+            "build",
+            configureEnvironment = { put("ANDROID_HOME", androidSdkHome.absolutePathString()) },
+        )
+    }
+
+    private fun Path.useNewestPackageFormat() {
+        val content = readText()
+        val prefix = Regex("""xmlns:(\w+)="http://schemas.android.com/sdk/android/repo/repository2/04"""")
+            .find(content)!!.groupValues[1]
+        writeText(content.replace(Regex("""\w+:platformDetailsType"""), "$prefix:platformDetailsType"))
     }
 
     @Test
