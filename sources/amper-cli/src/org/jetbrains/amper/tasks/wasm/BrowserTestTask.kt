@@ -16,6 +16,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.newSingleThreadContext
 import kotlinx.coroutines.withContext
 import org.jetbrains.amper.ProcessRunner
+import org.jetbrains.amper.cli.runtime.openEmbeddedResourcesAsFiles
 import org.jetbrains.amper.cli.userReadableError
 import org.jetbrains.amper.engine.TaskGraphExecutionContext
 import org.jetbrains.amper.engine.TaskName
@@ -223,6 +224,7 @@ class BrowserTestTask(
                             }
                         )
 
+                        openEmbeddedResourcesAsFiles()
                         try {
                             Playwright.create(createOptions).use { playwright ->
                                 val launchOptions = BrowserType.LaunchOptions()

@@ -20,6 +20,9 @@ interface Task {
 
     val executionPool: ExecutionPool
 
+    val needsJvmRuntime: Boolean
+        get() = false
+
     context(executionContext: TaskGraphExecutionContext)
     suspend fun run(dependenciesResult: List<TaskResult>): TaskResult
 }

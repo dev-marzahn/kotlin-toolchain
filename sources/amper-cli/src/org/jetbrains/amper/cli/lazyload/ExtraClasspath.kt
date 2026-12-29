@@ -14,11 +14,18 @@ import kotlin.io.path.readLines
 /**
  * Root folder for the current distribution used to run the CLI.
  */
-internal val distributionRoot by lazy {
-    Path(checkNotNull(System.getenv("KOTLIN_TOOLCHAIN_DISTRIBUTION_DIR")) {
+internal val distributionRoot: Path by lazy {
+    checkNotNull(distributionRootOrNull) {
         "Missing `KOTLIN_TOOLCHAIN_DISTRIBUTION_DIR` env var. Ensure your wrapper script integrity."
-    })
+    }
 }
+
+private val distributionRootOrNull: Path? by lazy {
+    System.getenv("KOTLIN_TOOLCHAIN_DISTRIBUTION_DIR")?.let(::Path)
+}
+
+internal fun findDistributionFile(relativePath: String): Path? =
+    distributionRootOrNull?.resolve(relativePath)?.takeIf { it.exists() }
 
 /**
  * A classpath that is not loaded as part of the Amper CLI's own classpath, but provided in the distribution to be
@@ -33,7 +40,8 @@ internal enum class ExtraClasspath(private val classpathName: String) {
     PLUGINS_PROCESSOR(classpathName = "plugins-processor"),
     EXTENSIBILITY_API(classpathName = "extensibility-api"),
     AMPER_JIC_RUNNER(classpathName = "amper-jic-runner"),
-    KOTLIN_BUILD_TOOLS_COMPAT(classpathName = "kotlin-build-tools-compat");
+    KOTLIN_BUILD_TOOLS_COMPAT(classpathName = "kotlin-build-tools-compat"),
+    KOTLIN_ABI_PLUGIN(classpathName = "kotlin-abi-plugin");
 
     private val extraDir get() = distributionRoot / "extra"
 

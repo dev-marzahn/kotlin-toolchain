@@ -18,8 +18,11 @@ pluginInfo:
 
 dependencies:
   - //sources/amper-build-info
+  - //sources/amper-kotlin-native
   - //sources/amper-maven-publish
   - //sources/amper-wrapper
+  - //sources/core
+  - //sources/frontend-api
   - //sources/libraries/stdlib-extended
   - $libs.ktor.client.java
   - $libs.apacheCommons.compress

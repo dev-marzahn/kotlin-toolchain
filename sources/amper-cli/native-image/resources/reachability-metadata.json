@@ -1,5 +1,6 @@
 {
   "resources": [
+    { "glob": "driver/package/**" },
     { "glob": "fus-metadata/**" },
     { "glob": "junit-listeners/**" },
     { "glob": "messages/**" },
@@ -22,5 +23,16 @@
     { "bundle": "messages.UtilBundle" },
     { "bundle": "messages.XcodeCoreBundle" },
     { "bundle": "messages.YAMLBundle" }
-  ]
+  ],
+  "foreign": {
+    "downcalls": [
+      { "returnType": "int", "parameterTypes": ["void*", "void*", "void*"] },
+      { "returnType": "void*", "parameterTypes": ["void*", "void*", "int"] },
+      { "returnType": "jbyte", "parameterTypes": ["void*", "void*", "jlong", "int"] },
+      { "returnType": "void", "parameterTypes": ["void*"] },
+      { "returnType": "void*", "parameterTypes": ["void*"] },
+      { "returnType": "int", "parameterTypes": ["int", "void*"] },
+      { "returnType": "void*", "parameterTypes": ["int", "void*", "void*", "int"] }
+    ]
+  }
 }

@@ -32,10 +32,13 @@ import org.jetbrains.amper.compilation.bta.TerminalPrintingKotlinLogger
 import org.jetbrains.amper.compilation.bta.asKotlinLogger
 import org.jetbrains.amper.compilation.bta.makeClasspathEntrySnapshot
 import org.jetbrains.amper.compilation.bta.metrics.CombiningMetricsCollector
+import org.jetbrains.amper.compilation.compiler.BundledCompiler
+import org.jetbrains.amper.compilation.compiler.KotlinAbiOutput
 import org.jetbrains.amper.compilation.compiler.StandaloneKotlinCompiler
 import org.jetbrains.amper.compilation.jvmModuleName
 import org.jetbrains.amper.compilation.kotlinJvmCompilerArgs
 import org.jetbrains.amper.compilation.serializableCompilationSettings
+import org.jetbrains.amper.compilation.serializableKotlinSettings
 import org.jetbrains.amper.compilation.singleLeafFragment
 import org.jetbrains.amper.concurrency.mapConcurrently
 import org.jetbrains.amper.engine.BuildTask
@@ -142,6 +145,9 @@ internal class JvmCompileTask(
     override val executionPool: ExecutionPool
         get() = ExecutionPool.CpuIntensive
 
+    override val needsJvmRuntime: Boolean
+        get() = !StandaloneKotlinCompiler.isAvailableFor(fragments.singleLeafFragment().serializableKotlinSettings())
+
     private val compiledJvmArtifact by CompiledJvmArtifact(
         buildOutputRoot = buildOutputRoot,
         module = module,
@@ -193,7 +199,7 @@ internal class JvmCompileTask(
 
         val userSettings = fragments.singleLeafFragment().serializableCompilationSettings()
 
-        val localModulesClasspath = compileModuleDependencies.flatMap { it.classesOutputRoots }
+        val localModulesClasspath = compileModuleDependencies.flatMap { it.abiRoots }
         val otherClasspath = dependenciesResult.filterIsInstance<ClasspathProvider>().flatMap { it.compileClasspath }
         val classpath = localModulesClasspath + otherClasspath
 
@@ -293,7 +299,7 @@ internal class JvmCompileTask(
                     kotlinToolchainsResult = kotlinToolchainsResult,
                     compilerPlugins = compilerPlugins,
                     classpath = classpath,
-                    friendPaths = productionJvmCompileResult?.classesOutputRoots.orEmpty(),
+                    friendPaths = productionJvmCompileResult?.abiRoots.orEmpty(),
                     javaAnnotationProcessorClasspath = javaAnnotationProcessorClasspath,
                     javaAnnotationProcessorsGeneratedDir = javaAnnotationProcessorsGeneratedDir,
                     tempRoot = tempRoot,
@@ -301,6 +307,9 @@ internal class JvmCompileTask(
                 allCompilerProblems.addAll(result.problems)
                 if (compiledJvmArtifact.kotlinCompilerOutputRoot.exists()) {
                     outputPaths.add(compiledJvmArtifact.kotlinCompilerOutputRoot.toAbsolutePath())
+                }
+                if (compiledJvmArtifact.kotlinAbiRoot.exists()) {
+                    outputPaths.add(compiledJvmArtifact.kotlinAbiRoot.toAbsolutePath())
                 }
                 if (compiledJvmArtifact.javaCompilerOutputRoot.exists()) {
                     outputPaths.add(compiledJvmArtifact.javaCompilerOutputRoot.toAbsolutePath())
@@ -347,13 +356,8 @@ internal class JvmCompileTask(
         }
 
         return Result(
-            classesOutputRoots = listOf(
-                compiledJvmArtifact.javaCompilerOutputRoot,
-                compiledJvmArtifact.kotlinCompilerOutputRoot,
-                compiledJvmArtifact.resourcesRoot,
-            )
-                .filter { it.exists() }
-                .map { it.toAbsolutePath() },
+            classesOutputRoots = compiledJvmArtifact.existingOutputRoots(),
+            abiRoots = compiledJvmArtifact.existingAbiRoots(),
             module = module,
             isTest = isTest,
             changes = result.changes,
@@ -455,7 +459,14 @@ internal class JvmCompileTask(
         val standaloneCompiler = kotlinToolchainsResult.standaloneCompiler
             ?.takeIf { it.supports(sourceFiles, compilerPlugins) }
         if (standaloneCompiler != null) {
-            return compileKotlinWithStandaloneCompiler(standaloneCompiler, jdk, sourceFiles, compilerArgs, tempRoot)
+            return compileKotlinWithStandaloneCompiler(
+                compiler = standaloneCompiler,
+                jdk = jdk,
+                userSettings = userSettings,
+                sourceFiles = sourceFiles,
+                compilerArgs = compilerArgs,
+                tempRoot = tempRoot,
+            )
         }
         return compileKotlinWithBuildTools(
             kotlinToolchains = kotlinToolchainsResult.loadToolchains(),
@@ -470,6 +481,7 @@ internal class JvmCompileTask(
     private suspend fun compileKotlinWithStandaloneCompiler(
         compiler: StandaloneKotlinCompiler,
         jdk: Jdk,
+        userSettings: CompilationUserSettings,
         sourceFiles: List<Path>,
         compilerArgs: List<String>,
         tempRoot: AmperProjectTempRoot,
@@ -477,9 +489,12 @@ internal class JvmCompileTask(
         compiledJvmArtifact.kotlinIcDataDir.deleteRecursively()
         compiledJvmArtifact.kotlinCompilerOutputRoot.deleteRecursively()
         compiledJvmArtifact.kotlinCompilerOutputRoot.createDirectories()
+        val abiOutput = if (compiler.generatesAbi) KotlinAbiOutput(compiledJvmArtifact.kotlinAbiRoot) else null
+        if (abiOutput == null) compiledJvmArtifact.kotlinAbiRoot.deleteRecursively()
+        abiOutput?.prepare()
 
         val collectedProblems = CollectingProblemReporter()
-        spanBuilder("standalone-kotlin-compilation").setAmperModule(module).setFragments(fragments).use {
+        kotlinCompilationSpanBuilder(userSettings, sourceFiles, compilerArgs).use {
             context(problemReporter + collectedProblems) {
                 compiler.compile(
                     processRunner = processRunner,
@@ -487,11 +502,13 @@ internal class JvmCompileTask(
                     jdk = jdk,
                     moduleName = module.userReadableName,
                     arguments = compilerArgs +
+                            abiOutput?.compilerArguments.orEmpty() +
                             listOf("-d", compiledJvmArtifact.kotlinCompilerOutputRoot.pathString) +
                             sourceFiles.map { it.pathString },
                 )
             }
         }
+        abiOutput?.publish()
         return CompilationResult(
             problems = collectedProblems.problems.map { it as CompilerBuildProblem },
             didCompileSomething = true,
@@ -506,6 +523,8 @@ internal class JvmCompileTask(
         sourceFiles: List<Path>,
         compilerArgs: List<String>,
     ): CompilationResult {
+        compiledJvmArtifact.kotlinAbiRoot.deleteRecursively()
+
         // TODO should we allow users to choose in-process vs daemon?
         // TODO settings for daemon JVM args?
         // FIXME Daemon strategy currently fails with "Can't get connection"
@@ -535,12 +554,7 @@ internal class JvmCompileTask(
             ]
         )
 
-        val kotlinCompilationResult = spanBuilder("kotlin-compilation")
-            .setAmperModule(module)
-            .setFragments(fragments)
-            .setListAttribute("source-files", sourceFiles.map { it.pathString })
-            .setListAttribute("compiler-args", compilerArgs)
-            .setAttribute("compiler-version", userSettings.kotlin.compilerVersion.notation)
+        val kotlinCompilationResult = kotlinCompilationSpanBuilder(userSettings, sourceFiles, compilerArgs)
             .use {
                 // TODO maybe share the build session with the whole Amper build (across all JVM compile tasks)?
                 kotlinToolchains.createBuildSession().use { session ->
@@ -608,6 +622,17 @@ internal class JvmCompileTask(
             didCompileSomething = compilationDetectingBuildMetricsCollector.didCompileSomething,
         )
     }
+
+    private fun kotlinCompilationSpanBuilder(
+        userSettings: CompilationUserSettings,
+        sourceFiles: List<Path>,
+        compilerArgs: List<String>,
+    ): SpanBuilder = spanBuilder("kotlin-compilation")
+        .setAmperModule(module)
+        .setFragments(fragments)
+        .setListAttribute("source-files", sourceFiles.map { it.pathString })
+        .setListAttribute("compiler-args", compilerArgs)
+        .setAttribute("compiler-version", userSettings.kotlin.compilerVersion.notation)
 
     data class CompilationResult(
         val problems: List<CompilerBuildProblem>,
@@ -770,7 +795,7 @@ internal class JvmCompileTask(
             val result = javacSpanBuilder(plainJavacArgs, jdk, incremental = false).use { span ->
                 processRunner.runProcess(
                     workingDir = jdk.homeDir,
-                    command = [jdk.javacExecutable.pathString, "@${argsFile.pathString}"],
+                    command = javacCommand(jdk, commonJavacArgs + freeCompilerArgs) + "@${argsFile.pathString}",
                     span = span,
                     outputMode = ProcessOutputMode.listen(LoggingProcessOutputListener(logger)),
                 )
@@ -779,6 +804,9 @@ internal class JvmCompileTask(
         }
         return exitCode.value == 0
     }
+
+    private fun javacCommand(jdk: Jdk, options: List<String>): List<String> =
+        BundledCompiler.findInDistribution()?.javacCommand(jdk, options) ?: listOf(jdk.javacExecutable.pathString)
 
     private fun javacSpanBuilder(args: List<String>, jdk: Jdk, incremental: Boolean): SpanBuilder {
         return spanBuilder("javac")
@@ -799,6 +827,7 @@ internal class JvmCompileTask(
 
     class Result(
         val classesOutputRoots: List<Path>,
+        val abiRoots: List<Path>,
         val module: AmperModule,
         val isTest: Boolean,
         val changes: List<IncrementalCache.Change>,

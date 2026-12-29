@@ -12,6 +12,14 @@ interface DistributionSettings {
     val extraClasspaths: Map<String, Classpath> get() = emptyMap()
     val extraFilteredClasspaths: Map<String, FilteredClasspath> get() = emptyMap()
     val embedClasspathAsResources: EmbedClasspathAsResources
+    val nativeCompiler: NativeCompilerSettings
+    val konanCompiler: NativeCompilerSettings
+}
+
+@Configurable
+interface NativeCompilerSettings {
+    val classpath: Classpath
+    val configurationDir: Path
 }
 
 @Configurable

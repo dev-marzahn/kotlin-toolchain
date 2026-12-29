@@ -97,6 +97,15 @@ kotlin-analysis-api = { module = "org.jetbrains.kotlin:kotlin-analysis-api", ver
 kotlin-analysis-apiSurface = { module = "org.jetbrains.kotlin:kotlin-analysis-api-surface", version.ref = "kotlin-aa" }
 kotlin-buildToolsApi = { module = "org.jetbrains.kotlin:kotlin-build-tools-api", version.ref = "kotlin-bta" }
 kotlin-buildToolsCompat = { module = "org.jetbrains.kotlin:kotlin-build-tools-compat", version.ref = "kotlin-bta" }
+kotlin-compilerEmbeddable = { module = "org.jetbrains.kotlin:kotlin-compiler-embeddable", version.ref = "kotlin-bta" }
+kotlin-plugins-abiGen = { module = "org.jetbrains.kotlin:jvm-abi-gen-embeddable", version.ref = "kotlin-bta" }
+kotlin-plugins-allopen = { module = "org.jetbrains.kotlin:kotlin-allopen-compiler-plugin-embeddable", version.ref = "kotlin-bta" }
+kotlin-plugins-compose = { module = "org.jetbrains.kotlin:kotlin-compose-compiler-plugin-embeddable", version.ref = "kotlin-bta" }
+kotlin-plugins-lombok = { module = "org.jetbrains.kotlin:kotlin-lombok-compiler-plugin-embeddable", version.ref = "kotlin-bta" }
+kotlin-plugins-noarg = { module = "org.jetbrains.kotlin:kotlin-noarg-compiler-plugin-embeddable", version.ref = "kotlin-bta" }
+kotlin-plugins-parcelize = { module = "org.jetbrains.kotlin:kotlin-parcelize-compiler", version.ref = "kotlin-bta" }
+kotlin-plugins-powerAssert = { module = "org.jetbrains.kotlin:kotlin-power-assert-compiler-plugin-embeddable", version.ref = "kotlin-bta" }
+kotlin-plugins-serialization = { module = "org.jetbrains.kotlin:kotlin-serialization-compiler-plugin-embeddable", version.ref = "kotlin-bta" }
 kotlin-metadata = { module = "org.jetbrains.kotlin:kotlin-metadata-jvm", version.ref = "kotlin" }
 kotlin-poet = { module = "com.squareup:kotlinpoet", version.ref = "kotlinpoet" }
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinx-coroutines" }

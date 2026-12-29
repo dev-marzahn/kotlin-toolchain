@@ -10,6 +10,7 @@ import org.jetbrains.amper.cli.context.AmperProjectTempRoot
 import org.jetbrains.amper.cli.telemetry.setAmperModule
 import org.jetbrains.amper.cli.telemetry.setProcessResultAttributes
 import org.jetbrains.amper.cli.userReadableError
+import org.jetbrains.amper.compilation.compiler.findBundledKonanCommand
 import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.frontend.schema.KotlinVersion
 import org.jetbrains.amper.jdk.provisioning.Jdk
@@ -60,6 +61,7 @@ class KotlinNativeCompiler(
                         span = span,
                         moniker = "native compilation",
                         processRunner = processRunner,
+                        bundledCommand = findBundledKonanCommand(konanDistribution, jdk, toolArguments = args),
                         programArgs = listOf("konanc", "@${argFile}"),
                         argsMode = ArgsMode.ArgFile(tempRoot = tempRoot),
                         outputListener = ProblemReportingCompilerOutputListener(
@@ -88,6 +90,7 @@ class KotlinNativeCompiler(
                     span = span,
                     moniker = "cinterop",
                     processRunner = processRunner,
+                    bundledCommand = findBundledKonanCommand(konanDistribution, jdk, toolArguments = args),
                     programArgs = listOf("cinterop") + args,
                     argsMode = ArgsMode.CommandLine,
                     // cinterop doesn't use the Kotlin compiler message format, so it needs a dedicated listener
@@ -104,16 +107,25 @@ class KotlinNativeCompiler(
         span: Span,
         moniker: String,
         processRunner: ProcessRunner,
+        bundledCommand: List<String>?,
         programArgs: List<String>,
         argsMode: ArgsMode,
         outputListener: ErrorCountingOutputListener,
     ) {
-        val result = runNativeCompilerCommandImpl(
-            processRunner = processRunner,
-            programArgs = programArgs,
-            argsMode = argsMode,
-            outputListener = outputListener,
-        )
+        val result = if (bundledCommand != null) {
+            processRunner.runProcess(
+                workingDir = compilerWorkingDir,
+                command = bundledCommand + programArgs,
+                outputMode = ProcessOutputMode.listen(outputListener),
+            )
+        } else {
+            runCompilerOnJvm(
+                processRunner = processRunner,
+                programArgs = programArgs,
+                argsMode = argsMode,
+                outputListener = outputListener,
+            )
+        }
 
         // TODO this is redundant with the java span of the external process run. Ideally, we
         //  should extract higher-level information from the raw output and use that in this span.
@@ -130,7 +142,7 @@ class KotlinNativeCompiler(
         }
     }
 
-    private suspend fun runNativeCompilerCommandImpl(
+    private suspend fun runCompilerOnJvm(
         processRunner: ProcessRunner,
         programArgs: List<String>,
         argsMode: ArgsMode,

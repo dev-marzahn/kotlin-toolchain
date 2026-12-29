@@ -14,6 +14,7 @@ import org.jetbrains.amper.cli.test.utils.getTaskOutputPath
 import org.jetbrains.amper.cli.test.utils.readTelemetrySpans
 import org.jetbrains.amper.cli.test.utils.runSlowTest
 import org.jetbrains.amper.cli.test.utils.withTelemetrySpans
+import org.jetbrains.amper.frontend.schema.DefaultVersions
 import org.jetbrains.amper.frontend.schema.MinVersions
 import org.jetbrains.amper.test.AmperCliResult
 import org.jetbrains.amper.test.MacOnly
@@ -297,6 +298,31 @@ class AmperBuildTest : CliTestBase() {
         projectDir.resolve("common.module-template.yaml").replaceInText("release: 21", "release: 17")
         runCli(projectDir = projectDir, "build")
         assertEquals(61 /* for Java 17 */, majorClassVersion(worldClass), "Classes should be recompiled to bytecode 17 (major version 61)")
+    }
+
+    @Test
+    fun `dependents are only recompiled when the ABI of their dependency changes`() = runSlowTest {
+        val projectDir = testProject("incremental-compilation")
+        projectDir.resolve("common.module-template.yaml")
+            .replaceInText("version: 2.4.0", "version: ${DefaultVersions.kotlin}")
+        runCli(projectDir = projectDir, "build")
+
+        val worldFile = projectDir.resolve("shared/src/World.kt")
+        worldFile.replaceInText("\"World\"", "\"New World\"")
+        val resultAfterBodyChange = runCli(projectDir = projectDir, "run")
+        resultAfterBodyChange.assertStdoutContains("Hello, New World!")
+        resultAfterBodyChange.withTelemetrySpans {
+            kotlinJvmCompilationSpans.withAmperModule("shared").assertSingle()
+            kotlinJvmCompilationSpans.withAmperModule("app").assertNone()
+        }
+
+        worldFile.replaceInText("fun get() :", "fun get(name: String = \"Default\") :")
+        val resultAfterSignatureChange = runCli(projectDir = projectDir, "run")
+        resultAfterSignatureChange.assertStdoutContains("Hello, New World!")
+        resultAfterSignatureChange.withTelemetrySpans {
+            kotlinJvmCompilationSpans.withAmperModule("shared").assertSingle()
+            kotlinJvmCompilationSpans.withAmperModule("app").assertSingle()
+        }
     }
 
     @Test

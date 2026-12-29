@@ -1,0 +1,5 @@
+org.jetbrains.kotlinx.serialization;org.jetbrains.kotlinx.serialization.compiler.extensions.SerializationComponentRegistrar;org.jetbrains.kotlinx.serialization.compiler.extensions.SerializationPluginOptions;kotlin-serialization-compiler-plugin
+org.jetbrains.kotlin.allopen;org.jetbrains.kotlin.allopen.AllOpenComponentRegistrar;org.jetbrains.kotlin.allopen.AllOpenCommandLineProcessor;kotlin-allopen-compiler-plugin
+org.jetbrains.kotlin.noarg;org.jetbrains.kotlin.noarg.NoArgComponentRegistrar;org.jetbrains.kotlin.noarg.NoArgCommandLineProcessor;kotlin-noarg-compiler-plugin
+org.jetbrains.kotlin.powerassert;org.jetbrains.kotlin.powerassert.PowerAssertCompilerPluginRegistrar;org.jetbrains.kotlin.powerassert.PowerAssertCommandLineProcessor;kotlin-power-assert-compiler-plugin
+androidx.compose.compiler.plugins.kotlin;androidx.compose.compiler.plugins.kotlin.ComposePluginRegistrar;androidx.compose.compiler.plugins.kotlin.ComposeCommandLineProcessor;kotlin-compose-compiler-plugin

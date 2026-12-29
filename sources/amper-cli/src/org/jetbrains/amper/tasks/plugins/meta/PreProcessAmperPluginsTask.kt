@@ -42,6 +42,9 @@ class PreProcessAmperPluginsTask(
     override val executionPool: ExecutionPool
         get() = ExecutionPool.CpuIntensive
 
+    override val needsJvmRuntime: Boolean
+        get() = true
+
     context(executionContext: TaskGraphExecutionContext)
     override suspend fun run(
         dependenciesResult: List<TaskResult>,

@@ -52,6 +52,7 @@ internal class ProblemReportingCompilerOutputListener(
     private val moduleName: String,
     private val workingDir: Path,
     private val logger: Logger,
+    private val formatText: (String) -> String = { it },
 ) : ErrorCountingOutputListener {
 
     private val stdoutParser = KotlinCompilerOutputParser { message ->
@@ -117,6 +118,7 @@ internal class ProblemReportingCompilerOutputListener(
 
     @OptIn(NonIdealDiagnostic::class)
     private fun KotlinCompilerMessage.toBuildProblem(level: Level): CompilerBuildProblem {
+        val text = formatText(text)
         val location = location
             ?: return GlobalCompilerBuildProblem(moduleName = moduleName, message = text, level = level)
         // The compiler may print paths relative to its own working directory

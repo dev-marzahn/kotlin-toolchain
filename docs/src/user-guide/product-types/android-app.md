@@ -69,7 +69,7 @@ command prints the path to the generated AAB. For a module named `android-app`, 
 project root, is:
 
 ```text
-build/tasks/_android-app_bundleAndroid/gradle-project-release.aab
+build/tasks/_android-app_bundleAndroid/android-app-release.aab
 ```
 
 !!! note
@@ -79,8 +79,8 @@ build/tasks/_android-app_bundleAndroid/gradle-project-release.aab
 
 ### Resolving duplicate Java resources
 
-Dependencies can package Java resources under the same path. If Android packaging fails in `MergeJavaResWorkAction`
-with an error such as `2 files found with path ...`, use `settings.android.resourcePackaging` to tell the Android
+Dependencies can package Java resources under the same path. If Android packaging fails with an error such as
+`2 files found with path ...`, use `settings.android.resourcePackaging` to tell the Android
 packager how to handle the conflict.
 
 For example, the following configuration excludes a duplicated resource from the APK:
@@ -99,9 +99,7 @@ Choose the rule that matches the resource's semantics:
 * `pickFirsts` packages only the first matching resource.
 * `merges` concatenates all matching resources into a single APK entry.
 
-The values are glob patterns accepted by Android's
-[`Packaging.Resources`](https://developer.android.com/reference/tools/gradle-api/com/android/build/api/dsl/Resources)
-API. See the [`resourcePackaging` reference](../../reference/module.md#settingsandroidresourcepackaging) for all
+The values are glob patterns. See the [`resourcePackaging` reference](../../reference/module.md#settingsandroidresourcepackaging) for all
 available options.
 
 ### Filtering native library ABIs
@@ -142,15 +140,8 @@ incomplete.
 
 ### Code shrinking
 
-When creating a release build with the Kotlin Toolchain, R8 will be used automatically, with minification and shrinking enabled.
-This is equivalent to the following Gradle configuration:
-
-```kotlin
-// Gradle equivalent of the Kotlin Toolchain's defaults
-isMinifyEnabled = true
-isShrinkResources = true
-proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
-```
+When creating a release build with the Kotlin Toolchain, R8 will be used automatically, with minification,
+optimization, code shrinking and resource shrinking enabled. Android's default optimizing rules always apply.
 
 You can create a `proguard-rules.pro` file in the module folder to add custom rules for R8.
 

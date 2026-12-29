@@ -3,6 +3,7 @@ package org.jetbrains.amper.compilation.compiler
 import org.jetbrains.amper.ProcessRunner
 import org.jetbrains.amper.cli.context.AmperProjectTempRoot
 import org.jetbrains.amper.cli.userReadableError
+import org.jetbrains.amper.compilation.KotlinUserSettings
 import org.jetbrains.amper.compilation.ProblemReportingCompilerOutputListener
 import org.jetbrains.amper.compilation.ResolvedCompilerPlugin
 import org.jetbrains.amper.compilation.withKotlinCompilerArgFile
@@ -29,7 +30,7 @@ import kotlin.io.path.pathString
 private val kotlinReleases = CustomizableUrl(
     "https://github.com/JetBrains/kotlin/releases/download", "KOTLIN_TOOLCHAIN_KOTLIN_RELEASES_DOWNLOAD_ROOT_URL")
 
-private val builtInPluginIds: Set<String> = [
+internal val standalonePluginIds: Set<String> = [
     "androidx.compose.compiler.plugins.kotlin",
     "org.jetbrains.kotlin.allopen",
     "org.jetbrains.kotlin.lombok",
@@ -38,13 +39,15 @@ private val builtInPluginIds: Set<String> = [
     "org.jetbrains.kotlinx.serialization",
 ]
 
-internal class StandaloneKotlinCompiler(private val home: Path) {
-
-    private val executable: Path
-        get() = home / "bin" / if (OsFamily.current.isWindows) "kotlinc-native-image.exe" else "kotlinc-native-image"
-
+internal class StandaloneKotlinCompiler(
+    private val command: List<String>,
+    private val home: Path,
+    private val sourceExtensions: Set<String>,
+    private val pluginIds: Set<String>,
+    val generatesAbi: Boolean,
+) {
     fun supports(sourceFiles: List<Path>, plugins: List<ResolvedCompilerPlugin>): Boolean =
-        sourceFiles.all { it.extension == "kt" } && plugins.all { it.config.id in builtInPluginIds }
+        sourceFiles.all { it.extension in sourceExtensions } && plugins.all { it.config.id in pluginIds }
 
     context(problemReporter: ProblemReporter)
     suspend fun compile(
@@ -59,16 +62,16 @@ internal class StandaloneKotlinCompiler(private val home: Path) {
             moduleName = moduleName,
             workingDir = tempRoot.path,
             logger = logger,
+            formatText = ::undoDecapitalization,
         )
         val result = withKotlinCompilerArgFile(arguments, tempRoot) { argumentsFile ->
             processRunner.runProcess(
                 workingDir = tempRoot.path,
-                command = [
-                    executable.pathString,
+                command = command + listOf(
                     "-Djava.home=${jdk.homeDir.pathString}",
                     "-Dkotlin.home=${home.pathString}",
                     "@${argumentsFile.pathString}",
-                ],
+                ),
                 outputMode = ProcessOutputMode.listen(outputListener),
             )
         }
@@ -80,8 +83,28 @@ internal class StandaloneKotlinCompiler(private val home: Path) {
     companion object {
         private val logger = LoggerFactory.getLogger(StandaloneKotlinCompiler::class.java)
 
+        fun isAvailableFor(settings: KotlinUserSettings): Boolean {
+            val pluginIds = settings.compilerPlugins.map { it.id }
+            val loadsPluginsFromArguments = settings.freeCompilerArgs.any { it.startsWith("-Xplugin") }
+            return !loadsPluginsFromArguments &&
+                    supportedPluginIds(settings.compilerVersion)?.containsAll(pluginIds) == true
+        }
+
+        private fun supportedPluginIds(version: KotlinVersion): Set<String>? {
+            BundledCompiler.findInDistribution()?.kotlinCompiler(version)?.let { return it.pluginIds }
+            val isReleased = version.hasStandaloneCompiler() && archiveSuffixFor(version, SystemInfo.CurrentHost) != null
+            return if (isReleased) standalonePluginIds else null
+        }
+
         context(_: OperationEventSink)
-        suspend fun provision(version: KotlinVersion, userCacheRoot: AmperUserCacheRoot): StandaloneKotlinCompiler? {
+        suspend fun provision(version: KotlinVersion, userCacheRoot: AmperUserCacheRoot): StandaloneKotlinCompiler? =
+            BundledCompiler.findInDistribution()?.kotlinCompiler(version) ?: downloadRelease(version, userCacheRoot)
+
+        context(_: OperationEventSink)
+        private suspend fun downloadRelease(
+            version: KotlinVersion,
+            userCacheRoot: AmperUserCacheRoot,
+        ): StandaloneKotlinCompiler? {
             if (!version.hasStandaloneCompiler()) return null
             val archiveSuffix = archiveSuffixFor(version, SystemInfo.CurrentHost) ?: return null
             val url = "${kotlinReleases.url}/v${version.notation}/kotlin-compiler-graalvm-native-image-$archiveSuffix"
@@ -91,10 +114,21 @@ internal class StandaloneKotlinCompiler(private val home: Path) {
             val home = operationEventScope("extracting Kotlin compiler ${version.notation}") {
                 extractFileToCacheLocation(archive, userCacheRoot, ExtractOptions.STRIP_ROOT)
             }
-            return StandaloneKotlinCompiler(home)
+            return StandaloneKotlinCompiler(
+                command = [(home / "bin" / releaseExecutableName).pathString],
+                home = home,
+                sourceExtensions = ["kt"],
+                pluginIds = standalonePluginIds,
+                generatesAbi = false,
+            )
         }
     }
 }
+
+private fun undoDecapitalization(message: String): String = message.replaceFirstChar { it.uppercaseChar() }
+
+private val releaseExecutableName: String
+    get() = if (OsFamily.current.isWindows) "kotlinc-native-image.exe" else "kotlinc-native-image"
 
 private fun archiveSuffixFor(version: KotlinVersion, host: SystemInfo): String? = when (host.family to host.arch) {
     OsFamily.MacOs to Arch.Arm64 -> "macos-aarch64-${version.notation}.tar.gz"

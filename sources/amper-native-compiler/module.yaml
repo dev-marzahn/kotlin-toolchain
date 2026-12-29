@@ -1,0 +1,18 @@
+product: jvm/app
+
+description: |
+  The Kotlin/JVM and Java compilers behind a single entry point, which the distribution ships as a native executable.
+
+apply:
+  - //sources/common.module-template.yaml
+
+dependencies:
+  - $libs.kotlin.compilerEmbeddable
+  - $libs.kotlin.plugins.abiGen
+  - $libs.kotlin.plugins.allopen
+  - $libs.kotlin.plugins.compose
+  - $libs.kotlin.plugins.lombok
+  - $libs.kotlin.plugins.noarg
+  - $libs.kotlin.plugins.parcelize
+  - $libs.kotlin.plugins.powerAssert
+  - $libs.kotlin.plugins.serialization

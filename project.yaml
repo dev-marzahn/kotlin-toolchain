@@ -19,12 +19,14 @@ modules:
   - sources/amper-jdk-provisioning
   - sources/amper-junit-event-protocol
   - sources/amper-junit-listeners
+  - sources/amper-konan-compiler
   - sources/amper-kotlin-native
   - sources/amper-libraries-for-idea
   - sources/amper-maven-converter
   - sources/amper-maven-plugin-download
   - sources/amper-maven-plugins-compatibility
   - sources/amper-maven-publish
+  - sources/amper-native-compiler
   - sources/amper-nodejs-provisioning
   - sources/amper-old-files-detection
   - sources/amper-pnpm-provisioning

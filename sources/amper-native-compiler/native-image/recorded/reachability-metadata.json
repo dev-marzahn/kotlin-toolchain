@@ -1,0 +1,1356 @@
+{
+  "reflection": [
+    {
+      "type": "com.sun.tools.javac.code.Type[]"
+    },
+    {
+      "type": "com.sun.tools.javac.jvm.ClassWriter$StackMapTableFrame[]"
+    },
+    {
+      "type": "com.sun.tools.javac.jvm.Code$LocalVar[]"
+    },
+    {
+      "type": "com.sun.tools.javac.jvm.PoolConstant$LoadableConstant[]"
+    },
+    {
+      "type": "gnu.trove.TObjectHashingStrategy"
+    },
+    {
+      "type": "java.io.Serializable"
+    },
+    {
+      "type": "java.lang.Boolean",
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "getBoolean",
+          "parameterTypes": [
+            "java.lang.String"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "java.lang.Byte"
+    },
+    {
+      "type": "java.lang.CharSequence"
+    },
+    {
+      "type": "java.lang.Character"
+    },
+    {
+      "type": "java.lang.Class",
+      "methods": [
+        {
+          "name": "getRecordComponents",
+          "parameterTypes": []
+        },
+        {
+          "name": "isSealed",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "java.lang.ClassLoader",
+      "fields": [
+        {
+          "name": "classLoaderValueMap"
+        }
+      ]
+    },
+    {
+      "type": "java.lang.Cloneable"
+    },
+    {
+      "type": "java.lang.Comparable"
+    },
+    {
+      "type": "java.lang.Double"
+    },
+    {
+      "type": "java.lang.Enum"
+    },
+    {
+      "type": "java.lang.Float"
+    },
+    {
+      "type": "java.lang.Integer"
+    },
+    {
+      "type": "java.lang.Iterable"
+    },
+    {
+      "type": "java.lang.Long"
+    },
+    {
+      "type": "java.lang.Number"
+    },
+    {
+      "type": "java.lang.Object"
+    },
+    {
+      "type": "java.lang.Object[]"
+    },
+    {
+      "type": "java.lang.Runtime",
+      "methods": [
+        {
+          "name": "version",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "java.lang.Runtime$Version",
+      "methods": [
+        {
+          "name": "build",
+          "parameterTypes": []
+        },
+        {
+          "name": "major",
+          "parameterTypes": []
+        },
+        {
+          "name": "minor",
+          "parameterTypes": []
+        },
+        {
+          "name": "pre",
+          "parameterTypes": []
+        },
+        {
+          "name": "security",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "java.lang.Short"
+    },
+    {
+      "type": "java.lang.String"
+    },
+    {
+      "type": "java.lang.Throwable"
+    },
+    {
+      "type": "java.lang.Void"
+    },
+    {
+      "type": "java.lang.annotation.Annotation"
+    },
+    {
+      "type": "java.util.Collection"
+    },
+    {
+      "type": "java.util.Iterator"
+    },
+    {
+      "type": "java.util.List"
+    },
+    {
+      "type": "java.util.ListIterator"
+    },
+    {
+      "type": "java.util.Map"
+    },
+    {
+      "type": "java.util.Map.Entry"
+    },
+    {
+      "type": "java.util.Optional",
+      "methods": [
+        {
+          "name": "isPresent",
+          "parameterTypes": []
+        },
+        {
+          "name": "orElse",
+          "parameterTypes": [
+            "java.lang.Object"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "java.util.Set"
+    },
+    {
+      "type": "java.util.zip.Inflater",
+      "methods": [
+        {
+          "name": "inflate",
+          "parameterTypes": [
+            "java.nio.ByteBuffer"
+          ]
+        },
+        {
+          "name": "setInput",
+          "parameterTypes": [
+            "java.nio.ByteBuffer"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "jdk.internal.jrtfs.JrtFileSystemProvider"
+    },
+    {
+      "type": "jdk.internal.misc.Unsafe"
+    },
+    {
+      "type": "jdk.internal.vm.VMSupport",
+      "methods": [
+        {
+          "name": "getAgentProperties",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "kotlin.Any"
+    },
+    {
+      "type": "kotlin.Boolean"
+    },
+    {
+      "type": "kotlin.Metadata",
+      "methods": [
+        {
+          "name": "bv",
+          "parameterTypes": []
+        },
+        {
+          "name": "d1",
+          "parameterTypes": []
+        },
+        {
+          "name": "d2",
+          "parameterTypes": []
+        },
+        {
+          "name": "k",
+          "parameterTypes": []
+        },
+        {
+          "name": "mv",
+          "parameterTypes": []
+        },
+        {
+          "name": "pn",
+          "parameterTypes": []
+        },
+        {
+          "name": "xi",
+          "parameterTypes": []
+        },
+        {
+          "name": "xs",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "kotlin.SafePublicationLazyImpl"
+    },
+    {
+      "type": "kotlin.jvm.internal.BooleanCompanionObject"
+    },
+    {
+      "type": "kotlin.jvm.internal.ByteCompanionObject"
+    },
+    {
+      "type": "kotlin.jvm.internal.CharCompanionObject"
+    },
+    {
+      "type": "kotlin.jvm.internal.DefaultConstructorMarker"
+    },
+    {
+      "type": "kotlin.jvm.internal.DoubleCompanionObject"
+    },
+    {
+      "type": "kotlin.jvm.internal.EnumCompanionObject"
+    },
+    {
+      "type": "kotlin.jvm.internal.FloatCompanionObject"
+    },
+    {
+      "type": "kotlin.jvm.internal.IntCompanionObject"
+    },
+    {
+      "type": "kotlin.jvm.internal.LongCompanionObject"
+    },
+    {
+      "type": "kotlin.jvm.internal.ShortCompanionObject"
+    },
+    {
+      "type": "kotlin.jvm.internal.StringCompanionObject"
+    },
+    {
+      "type": "kotlin.metadata.jvm.internal.JvmMetadataExtensions"
+    },
+    {
+      "type": "kotlin.reflect.jvm.internal.ReflectionFactoryImpl",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "kotlin.reflect.jvm.internal.impl.load.java.ErasedOverridabilityCondition"
+    },
+    {
+      "type": "kotlin.reflect.jvm.internal.impl.load.java.FieldOverridabilityCondition"
+    },
+    {
+      "type": "kotlin.reflect.jvm.internal.impl.load.java.JavaIncompatibilityRulesOverridabilityCondition"
+    },
+    {
+      "type": "kotlin.reflect.jvm.internal.impl.resolve.scopes.DescriptorKindFilter",
+      "fields": [
+        {
+          "name": "ALL"
+        },
+        {
+          "name": "CALLABLES"
+        },
+        {
+          "name": "CLASSIFIERS"
+        },
+        {
+          "name": "Companion"
+        },
+        {
+          "name": "FUNCTIONS"
+        },
+        {
+          "name": "NON_SINGLETON_CLASSIFIERS"
+        },
+        {
+          "name": "PACKAGES"
+        },
+        {
+          "name": "SINGLETON_CLASSIFIERS"
+        },
+        {
+          "name": "TYPE_ALIASES"
+        },
+        {
+          "name": "VALUES"
+        },
+        {
+          "name": "VARIABLES"
+        }
+      ]
+    },
+    {
+      "type": "kotlinx.coroutines.CancellableContinuationImpl"
+    },
+    {
+      "type": "kotlinx.coroutines.CompletedExceptionally"
+    },
+    {
+      "type": "kotlinx.coroutines.EventLoopImplBase"
+    },
+    {
+      "type": "kotlinx.coroutines.JobSupport"
+    },
+    {
+      "type": "kotlinx.coroutines.JobSupport$Finishing"
+    },
+    {
+      "type": "kotlinx.coroutines.channels.BufferedChannel"
+    },
+    {
+      "type": "kotlinx.coroutines.flow.StateFlowImpl"
+    },
+    {
+      "type": "kotlinx.coroutines.internal.AtomicOp"
+    },
+    {
+      "type": "kotlinx.coroutines.internal.ConcurrentLinkedListNode"
+    },
+    {
+      "type": "kotlinx.coroutines.internal.DispatchedContinuation"
+    },
+    {
+      "type": "kotlinx.coroutines.internal.LimitedDispatcher"
+    },
+    {
+      "type": "kotlinx.coroutines.internal.LockFreeLinkedListNode"
+    },
+    {
+      "type": "kotlinx.coroutines.internal.LockFreeTaskQueue"
+    },
+    {
+      "type": "kotlinx.coroutines.internal.LockFreeTaskQueueCore"
+    },
+    {
+      "type": "kotlinx.coroutines.internal.Segment"
+    },
+    {
+      "type": "kotlinx.coroutines.scheduling.CoroutineScheduler"
+    },
+    {
+      "type": "org.jetbrains.kotlin.KtNodeTypes",
+      "fields": [
+        {
+          "name": "ANNOTATED_EXPRESSION"
+        },
+        {
+          "name": "ANNOTATION"
+        },
+        {
+          "name": "ANNOTATION_ENTRY"
+        },
+        {
+          "name": "ANNOTATION_TARGET"
+        },
+        {
+          "name": "ARRAY_ACCESS_EXPRESSION"
+        },
+        {
+          "name": "BACKING_FIELD"
+        },
+        {
+          "name": "BINARY_EXPRESSION"
+        },
+        {
+          "name": "BINARY_WITH_TYPE"
+        },
+        {
+          "name": "BLOCK"
+        },
+        {
+          "name": "BLOCK_CODE_FRAGMENT"
+        },
+        {
+          "name": "BODY"
+        },
+        {
+          "name": "BOOLEAN_CONSTANT"
+        },
+        {
+          "name": "BREAK"
+        },
+        {
+          "name": "CALLABLE_REFERENCE_EXPRESSION"
+        },
+        {
+          "name": "CALL_EXPRESSION"
+        },
+        {
+          "name": "CATCH"
+        },
+        {
+          "name": "CHARACTER_CONSTANT"
+        },
+        {
+          "name": "CLASS"
+        },
+        {
+          "name": "CLASS_BODY"
+        },
+        {
+          "name": "CLASS_INITIALIZER"
+        },
+        {
+          "name": "CLASS_LITERAL_EXPRESSION"
+        },
+        {
+          "name": "COLLECTION_LITERAL_EXPRESSION"
+        },
+        {
+          "name": "COMPANION_BLOCK"
+        },
+        {
+          "name": "CONDITION"
+        },
+        {
+          "name": "CONSTRUCTOR_CALLEE"
+        },
+        {
+          "name": "CONSTRUCTOR_DELEGATION_CALL"
+        },
+        {
+          "name": "CONSTRUCTOR_DELEGATION_REFERENCE"
+        },
+        {
+          "name": "CONTEXT_PARAMETER_LIST"
+        },
+        {
+          "name": "CONTEXT_RECEIVER"
+        },
+        {
+          "name": "CONTINUE"
+        },
+        {
+          "name": "CONTRACT_EFFECT"
+        },
+        {
+          "name": "CONTRACT_EFFECT_LIST"
+        },
+        {
+          "name": "DELEGATED_SUPER_TYPE_ENTRY"
+        },
+        {
+          "name": "DESTRUCTURING_DECLARATION"
+        },
+        {
+          "name": "DESTRUCTURING_DECLARATION_ENTRY"
+        },
+        {
+          "name": "DOT_QUALIFIED_EXPRESSION"
+        },
+        {
+          "name": "DO_WHILE"
+        },
+        {
+          "name": "DYNAMIC_TYPE"
+        },
+        {
+          "name": "ELSE"
+        },
+        {
+          "name": "ENUM_ENTRY"
+        },
+        {
+          "name": "ENUM_ENTRY_SUPERCLASS_REFERENCE_EXPRESSION"
+        },
+        {
+          "name": "ERROR_SAFE_ACCESS_EXPRESSION"
+        },
+        {
+          "name": "ESCAPE_STRING_TEMPLATE_ENTRY"
+        },
+        {
+          "name": "EXPRESSION_CODE_FRAGMENT"
+        },
+        {
+          "name": "FILE"
+        },
+        {
+          "name": "FILE_ANNOTATION_LIST"
+        },
+        {
+          "name": "FINALLY"
+        },
+        {
+          "name": "FLOAT_CONSTANT"
+        },
+        {
+          "name": "FOR"
+        },
+        {
+          "name": "FUN"
+        },
+        {
+          "name": "FUNCTION_LITERAL"
+        },
+        {
+          "name": "FUNCTION_TYPE"
+        },
+        {
+          "name": "FUNCTION_TYPE_RECEIVER"
+        },
+        {
+          "name": "IF"
+        },
+        {
+          "name": "IMPORT_ALIAS"
+        },
+        {
+          "name": "IMPORT_DIRECTIVE"
+        },
+        {
+          "name": "IMPORT_LIST"
+        },
+        {
+          "name": "INDICES"
+        },
+        {
+          "name": "INITIALIZER_LIST"
+        },
+        {
+          "name": "INTEGER_CONSTANT"
+        },
+        {
+          "name": "INTERSECTION_TYPE"
+        },
+        {
+          "name": "IS_EXPRESSION"
+        },
+        {
+          "name": "LABEL"
+        },
+        {
+          "name": "LABELED_EXPRESSION"
+        },
+        {
+          "name": "LABEL_QUALIFIER"
+        },
+        {
+          "name": "LAMBDA_ARGUMENT"
+        },
+        {
+          "name": "LAMBDA_EXPRESSION"
+        },
+        {
+          "name": "LITERAL_STRING_TEMPLATE_ENTRY"
+        },
+        {
+          "name": "LONG_STRING_TEMPLATE_ENTRY"
+        },
+        {
+          "name": "LOOP_RANGE"
+        },
+        {
+          "name": "MODIFIER_LIST"
+        },
+        {
+          "name": "NULL"
+        },
+        {
+          "name": "NULLABLE_TYPE"
+        },
+        {
+          "name": "OBJECT_DECLARATION"
+        },
+        {
+          "name": "OBJECT_LITERAL"
+        },
+        {
+          "name": "OPERATION_REFERENCE"
+        },
+        {
+          "name": "PACKAGE_DIRECTIVE"
+        },
+        {
+          "name": "PARENTHESIZED"
+        },
+        {
+          "name": "POSTFIX_EXPRESSION"
+        },
+        {
+          "name": "PREFIX_EXPRESSION"
+        },
+        {
+          "name": "PRIMARY_CONSTRUCTOR"
+        },
+        {
+          "name": "PROPERTY"
+        },
+        {
+          "name": "PROPERTY_ACCESSOR"
+        },
+        {
+          "name": "PROPERTY_DELEGATE"
+        },
+        {
+          "name": "REFERENCE_EXPRESSION"
+        },
+        {
+          "name": "RETURN"
+        },
+        {
+          "name": "SAFE_ACCESS_EXPRESSION"
+        },
+        {
+          "name": "SCRIPT"
+        },
+        {
+          "name": "SCRIPT_INITIALIZER"
+        },
+        {
+          "name": "SECONDARY_CONSTRUCTOR"
+        },
+        {
+          "name": "SHORT_STRING_TEMPLATE_ENTRY"
+        },
+        {
+          "name": "STRING_INTERPOLATION_PREFIX"
+        },
+        {
+          "name": "STRING_TEMPLATE"
+        },
+        {
+          "name": "SUPER_EXPRESSION"
+        },
+        {
+          "name": "SUPER_TYPE_CALL_ENTRY"
+        },
+        {
+          "name": "SUPER_TYPE_ENTRY"
+        },
+        {
+          "name": "SUPER_TYPE_LIST"
+        },
+        {
+          "name": "THEN"
+        },
+        {
+          "name": "THIS_EXPRESSION"
+        },
+        {
+          "name": "THROW"
+        },
+        {
+          "name": "TRY"
+        },
+        {
+          "name": "TYPEALIAS"
+        },
+        {
+          "name": "TYPE_ARGUMENT_LIST"
+        },
+        {
+          "name": "TYPE_CODE_FRAGMENT"
+        },
+        {
+          "name": "TYPE_CONSTRAINT"
+        },
+        {
+          "name": "TYPE_CONSTRAINT_LIST"
+        },
+        {
+          "name": "TYPE_PARAMETER"
+        },
+        {
+          "name": "TYPE_PARAMETER_LIST"
+        },
+        {
+          "name": "TYPE_PROJECTION"
+        },
+        {
+          "name": "TYPE_REFERENCE"
+        },
+        {
+          "name": "UNION_TYPE"
+        },
+        {
+          "name": "USER_TYPE"
+        },
+        {
+          "name": "VALUE_ARGUMENT"
+        },
+        {
+          "name": "VALUE_ARGUMENT_LIST"
+        },
+        {
+          "name": "VALUE_ARGUMENT_NAME"
+        },
+        {
+          "name": "VALUE_PARAMETER"
+        },
+        {
+          "name": "VALUE_PARAMETER_LIST"
+        },
+        {
+          "name": "WHEN"
+        },
+        {
+          "name": "WHEN_CONDITION_EXPRESSION"
+        },
+        {
+          "name": "WHEN_CONDITION_IN_RANGE"
+        },
+        {
+          "name": "WHEN_CONDITION_IS_PATTERN"
+        },
+        {
+          "name": "WHEN_ENTRY"
+        },
+        {
+          "name": "WHEN_ENTRY_GUARD"
+        },
+        {
+          "name": "WHILE"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.kotlin.KtPsiSourceElement"
+    },
+    {
+      "type": "org.jetbrains.kotlin.cli.common.ModuleVisibilityHelperImpl"
+    },
+    {
+      "type": "org.jetbrains.kotlin.cli.common.arguments.CommonCompilerArguments",
+      "methods": [
+        {
+          "name": "setPluginClasspaths",
+          "parameterTypes": [
+            "java.lang.String[]"
+          ]
+        },
+        {
+          "name": "setPluginOptions",
+          "parameterTypes": [
+            "java.lang.String[]"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.kotlin.cli.common.arguments.CommonToolArguments"
+    },
+    {
+      "type": "org.jetbrains.kotlin.cli.common.arguments.Freezable"
+    },
+    {
+      "type": "org.jetbrains.kotlin.cli.common.arguments.K2JVMCompilerArguments",
+      "methods": [
+        {
+          "name": "setClasspath",
+          "parameterTypes": [
+            "java.lang.String"
+          ]
+        },
+        {
+          "name": "setDestination",
+          "parameterTypes": [
+            "java.lang.String"
+          ]
+        },
+        {
+          "name": "setJdkHome",
+          "parameterTypes": [
+            "java.lang.String"
+          ]
+        },
+        {
+          "name": "setModuleName",
+          "parameterTypes": [
+            "java.lang.String"
+          ]
+        },
+        {
+          "name": "setNoReflect",
+          "parameterTypes": [
+            "boolean"
+          ]
+        },
+        {
+          "name": "setNoStdlib",
+          "parameterTypes": [
+            "boolean"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.kotlin.cli.common.arguments.RemovedCompilerArguments"
+    },
+    {
+      "type": "org.jetbrains.kotlin.com.intellij.AbstractBundle",
+      "methods": [
+        {
+          "name": "getLazyMessage",
+          "parameterTypes": [
+            "java.lang.String",
+            "java.lang.Object[]"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.kotlin.com.intellij.DynamicBundle",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.Class",
+            "java.lang.String"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.kotlin.com.intellij.codeInsight.ContainerProvider"
+    },
+    {
+      "type": "org.jetbrains.kotlin.com.intellij.codeInsight.multiverse.CodeInsightContextProvider"
+    },
+    {
+      "type": "org.jetbrains.kotlin.com.intellij.codeInsight.multiverse.MultiverseEnabler"
+    },
+    {
+      "type": "org.jetbrains.kotlin.com.intellij.concurrency.VarHandleWrapperImpl",
+      "methods": [
+        {
+          "name": "useVarHandlesInConcurrentCollections",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.kotlin.com.intellij.java.syntax.JavaSyntaxBundle"
+    },
+    {
+      "type": "org.jetbrains.kotlin.com.intellij.lang.MetaLanguage"
+    },
+    {
+      "type": "org.jetbrains.kotlin.com.intellij.lang.jvm.facade.JvmElementProvider"
+    },
+    {
+      "type": "org.jetbrains.kotlin.com.intellij.openapi.editor.event.DocumentListener[]"
+    },
+    {
+      "type": "org.jetbrains.kotlin.com.intellij.openapi.editor.impl.LockFreeCOWSortedArray",
+      "fields": [
+        {
+          "name": "array"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.kotlin.com.intellij.openapi.editor.impl.RedBlackTree",
+      "fields": [
+        {
+          "name": "modCount"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.kotlin.com.intellij.openapi.extensions.impl.ExtensionPointImpl"
+    },
+    {
+      "type": "org.jetbrains.kotlin.com.intellij.openapi.fileTypes.BinaryFileTypeDecompilers",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.kotlin.com.intellij.openapi.projectRoots.JavaSdkVersion[]"
+    },
+    {
+      "type": "org.jetbrains.kotlin.com.intellij.openapi.util.SimpleModificationTracker"
+    },
+    {
+      "type": "org.jetbrains.kotlin.com.intellij.openapi.util.UserDataHolderBase",
+      "fields": [
+        {
+          "name": "value"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.kotlin.com.intellij.openapi.vfs.PersistentFSConstants",
+      "fields": [
+        {
+          "name": "ourMaxIntellisenseFileSize"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.kotlin.com.intellij.openapi.vfs.transformer.TextPresentationTransformers",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.kotlin.com.intellij.psi.JavaResolveResult[]"
+    },
+    {
+      "type": "org.jetbrains.kotlin.com.intellij.psi.LanguageSubstitutors",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.kotlin.com.intellij.psi.PsiElementFinder"
+    },
+    {
+      "type": "org.jetbrains.kotlin.com.intellij.psi.PsiMethod[]"
+    },
+    {
+      "type": "org.jetbrains.kotlin.com.intellij.psi.SingleRootFileViewProvider"
+    },
+    {
+      "type": "org.jetbrains.kotlin.com.intellij.psi.augment.PsiAugmentProvider"
+    },
+    {
+      "type": "org.jetbrains.kotlin.com.intellij.psi.compiled.ClassFileDecompilers",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.kotlin.com.intellij.psi.compiled.ClassFileDecompilers$Decompiler"
+    },
+    {
+      "type": "org.jetbrains.kotlin.com.intellij.psi.impl.cache.TypeInfo[]"
+    },
+    {
+      "type": "org.jetbrains.kotlin.com.intellij.psi.impl.java.stubs.JavaStubElementTypePsiElementMappingRegistry",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.kotlin.com.intellij.psi.impl.source.tree.CompositeElement"
+    },
+    {
+      "type": "org.jetbrains.kotlin.com.intellij.psi.stubs.StubBase"
+    },
+    {
+      "type": "org.jetbrains.kotlin.com.intellij.psi.stubs.StubRegistryExtension"
+    },
+    {
+      "type": "org.jetbrains.kotlin.com.intellij.util.KeyedLazyInstanceEP"
+    },
+    {
+      "type": "org.jetbrains.kotlin.com.intellij.util.QueryExecutor"
+    },
+    {
+      "type": "org.jetbrains.kotlin.com.intellij.util.containers.ConcurrentIntObjectHashMap",
+      "fields": [
+        {
+          "name": "baseCount"
+        },
+        {
+          "name": "cellsBusy"
+        },
+        {
+          "name": "sizeCtl"
+        },
+        {
+          "name": "transferIndex"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.kotlin.com.intellij.util.containers.ConcurrentLongObjectHashMap",
+      "fields": [
+        {
+          "name": "baseCount"
+        },
+        {
+          "name": "cellsBusy"
+        },
+        {
+          "name": "sizeCtl"
+        },
+        {
+          "name": "transferIndex"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.kotlin.com.intellij.util.containers.LockFreeCopyOnWriteArrayList",
+      "fields": [
+        {
+          "name": "array"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.kotlin.extensions.PreprocessedVirtualFileFactoryExtension"
+    },
+    {
+      "type": "org.jetbrains.kotlin.extensions.PreprocessedVirtualFileFactoryExtension[]"
+    },
+    {
+      "type": "org.jetbrains.kotlin.jvm.abi.JvmAbiCommandLineProcessor",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.kotlin.jvm.abi.JvmAbiComponentRegistrar",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.kotlin.load.java.ErasedOverridabilityCondition"
+    },
+    {
+      "type": "org.jetbrains.kotlin.load.java.FieldOverridabilityCondition"
+    },
+    {
+      "type": "org.jetbrains.kotlin.load.java.JavaIncompatibilityRulesOverridabilityCondition"
+    },
+    {
+      "type": "org.jetbrains.kotlin.load.java.structure.impl.JavaClassifierTypeImpl"
+    },
+    {
+      "type": "org.jetbrains.kotlin.load.java.structure.impl.source.JavaFixedElementSourceFactory",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.kotlin.parcelize.ParcelizeCommandLineProcessor",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.kotlin.parcelize.ParcelizeComponentRegistrar",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.kotlin.psi.impl.KotlinElementTypeProviderImpl",
+      "fields": [
+        {
+          "name": "INSTANCE"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.kotlin.scripting.compiler.plugin.ScriptingK2CompilerPluginRegistrar"
+    },
+    {
+      "type": "org.jetbrains.kotlin.serialization.deserialization.builtins.BuiltInsLoaderImpl"
+    },
+    {
+      "type": "sun.management.VMManagementImpl",
+      "jniAccessible": true,
+      "fields": [
+        {
+          "name": "compTimeMonitoringSupport"
+        },
+        {
+          "name": "currentThreadCpuTimeSupport"
+        },
+        {
+          "name": "objectMonitorUsageSupport"
+        },
+        {
+          "name": "otherThreadCpuTimeSupport"
+        },
+        {
+          "name": "remoteDiagnosticCommandsSupport"
+        },
+        {
+          "name": "synchronizerUsageSupport"
+        },
+        {
+          "name": "threadAllocatedMemorySupport"
+        },
+        {
+          "name": "threadContentionMonitoringSupport"
+        }
+      ]
+    },
+    {
+      "type": "sun.misc.Unsafe",
+      "fields": [
+        {
+          "name": "theUnsafe"
+        }
+      ],
+      "methods": [
+        {
+          "name": "invokeCleaner",
+          "parameterTypes": [
+            "java.nio.ByteBuffer"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "sun.text.resources.CollationData"
+    },
+    {
+      "type": "sun.text.resources.cldr.FormatData"
+    },
+    {
+      "type": "sun.text.resources.cldr.FormatData_en"
+    },
+    {
+      "type": {
+        "proxy": [
+          "org.jetbrains.kotlin.com.intellij.openapi.command.CommandListener"
+        ]
+      }
+    },
+    {
+      "type": {
+        "proxy": [
+          "org.jetbrains.kotlin.com.intellij.openapi.vfs.VirtualFileListener"
+        ]
+      }
+    },
+    {
+      "type": {
+        "proxy": [
+          "org.jetbrains.kotlin.com.intellij.psi.util.PsiModificationTracker$Listener"
+        ]
+      }
+    }
+  ],
+  "resources": [
+    {
+      "glob": "META-INF/allow-configuring-from-environment"
+    },
+    {
+      "glob": "META-INF/compiler.version"
+    },
+    {
+      "glob": "META-INF/services/com.sun.source.util.Plugin"
+    },
+    {
+      "glob": "META-INF/services/com.sun.tools.javac.platform.PlatformProvider"
+    },
+    {
+      "glob": "META-INF/services/java.nio.file.spi.FileSystemProvider"
+    },
+    {
+      "glob": "META-INF/services/java.time.zone.ZoneRulesProvider"
+    },
+    {
+      "glob": "META-INF/services/javax.annotation.processing.Processor"
+    },
+    {
+      "glob": "META-INF/services/kotlin.metadata.internal.extensions.MetadataExtensions"
+    },
+    {
+      "glob": "META-INF/services/kotlin.reflect.jvm.internal.impl.resolve.ExternalOverridabilityCondition"
+    },
+    {
+      "glob": "META-INF/services/kotlin.reflect.jvm.internal.impl.util.ModuleVisibilityHelper"
+    },
+    {
+      "glob": "META-INF/services/org.jetbrains.kotlin.builtins.BuiltInsLoader"
+    },
+    {
+      "glob": "META-INF/services/org.jetbrains.kotlin.com.intellij.platform.diagnostic.telemetry.TelemetryManager"
+    },
+    {
+      "glob": "META-INF/services/org.jetbrains.kotlin.resolve.ExternalOverridabilityCondition"
+    },
+    {
+      "glob": "META-INF/services/org.jetbrains.kotlin.util.ModuleVisibilityHelper"
+    },
+    {
+      "glob": "com/sun/tools/javac/resources/compiler_en.properties"
+    },
+    {
+      "glob": "com/sun/tools/javac/resources/compiler_en_GB.properties"
+    },
+    {
+      "glob": "com/sun/tools/javac/resources/javac_en.properties"
+    },
+    {
+      "glob": "com/sun/tools/javac/resources/javac_en_GB.properties"
+    },
+    {
+      "glob": "com/sun/tools/javac/resources/version_en.properties"
+    },
+    {
+      "glob": "com/sun/tools/javac/resources/version_en_GB.properties"
+    },
+    {
+      "glob": "kotlin/annotation/annotation.kotlin_builtins"
+    },
+    {
+      "glob": "kotlin/collections/collections.kotlin_builtins"
+    },
+    {
+      "glob": "kotlin/concurrent/atomics/atomics.kotlin_builtins"
+    },
+    {
+      "glob": "kotlin/coroutines/coroutines.kotlin_builtins"
+    },
+    {
+      "glob": "kotlin/internal/internal.kotlin_builtins"
+    },
+    {
+      "glob": "kotlin/kotlin.kotlin_builtins"
+    },
+    {
+      "glob": "kotlin/ranges/ranges.kotlin_builtins"
+    },
+    {
+      "glob": "kotlin/reflect/reflect.kotlin_builtins"
+    },
+    {
+      "glob": "misc/registry.override.properties"
+    },
+    {
+      "glob": "misc/registry.properties"
+    },
+    {
+      "glob": "org/jetbrains/kotlin/org/fusesource/jansi/internal/native/Mac/arm64/libjansi.jnilib"
+    },
+    {
+      "glob": "org/jetbrains/kotlin/org/fusesource/jansi/jansi.properties"
+    },
+    {
+      "module": "java.base",
+      "glob": "jdk/internal/icu/impl/data/icudt76b/nfc.nrm"
+    },
+    {
+      "module": "jdk.compiler",
+      "glob": "com/sun/tools/javac/resources/compiler_en.properties"
+    },
+    {
+      "module": "jdk.compiler",
+      "glob": "com/sun/tools/javac/resources/compiler_en_GB.properties"
+    },
+    {
+      "module": "jdk.compiler",
+      "glob": "com/sun/tools/javac/resources/javac_en.properties"
+    },
+    {
+      "module": "jdk.compiler",
+      "glob": "com/sun/tools/javac/resources/javac_en_GB.properties"
+    },
+    {
+      "module": "jdk.compiler",
+      "glob": "com/sun/tools/javac/resources/version_en.properties"
+    },
+    {
+      "module": "jdk.compiler",
+      "glob": "com/sun/tools/javac/resources/version_en_GB.properties"
+    },
+    {
+      "bundle": "com.sun.tools.javac.resources.compiler"
+    },
+    {
+      "bundle": "com.sun.tools.javac.resources.javac"
+    },
+    {
+      "bundle": "com.sun.tools.javac.resources.version"
+    }
+  ]
+}

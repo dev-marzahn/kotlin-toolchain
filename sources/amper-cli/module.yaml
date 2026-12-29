@@ -122,9 +122,18 @@ plugins:
           - //sources/extensibility/amper-extensibility-api
           - //sources/extensibility/amper-extensibility-sdk-stub
         includeIfFileNameContains: [ amper-extensibility ]
+      "kotlin-abi-plugin":
+        classpath: [ $libs.kotlin.plugins.abiGen ]
+        includeIfFileNameContains: [ jvm-abi-gen ]
     embedClasspathAsResources:
       classpath: [ //sources/amper-junit-listeners ]
       resourceDirName: "junit-listeners"
+    nativeCompiler:
+      classpath: [ //sources/amper-native-compiler ]
+      configurationDir: ../amper-native-compiler/native-image
+    konanCompiler:
+      classpath: [ //sources/amper-konan-compiler ]
+      configurationDir: ../amper-konan-compiler/native-image
 
 settings:
   kotlin:

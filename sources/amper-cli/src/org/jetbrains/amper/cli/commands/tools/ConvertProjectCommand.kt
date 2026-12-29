@@ -13,6 +13,7 @@ import com.github.ajalt.clikt.parameters.types.path
 import org.jetbrains.amper.cli.AmperVersion
 import org.jetbrains.amper.cli.commands.AmperSubcommand
 import org.jetbrains.amper.cli.createProblemReporterForCli
+import org.jetbrains.amper.cli.runtime.requireJvmRuntime
 import org.jetbrains.amper.cli.userReadableError
 import org.jetbrains.amper.maven.MavenProjectConvertor
 import org.jetbrains.amper.maven.contributor.MavenRootNotFoundException
@@ -47,6 +48,7 @@ internal class ConvertProjectCommand : AmperSubcommand(name = "convert-project")
             if (!pathToPomXml.exists()) {
                 userReadableError("pom.xml file not found at: $pathToPomXml")
             }
+            requireJvmRuntime("reading Maven projects discovers Maven components at run time")
             spanBuilder("Convert Maven Project to use the Kotlin Toolchain").use {
                 context(createProblemReporterForCli(terminal, null)) {
                     MavenProjectConvertor.convert(

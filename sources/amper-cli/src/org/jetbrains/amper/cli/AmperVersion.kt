@@ -7,18 +7,23 @@ package org.jetbrains.amper.cli
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.format
 import org.jetbrains.amper.buildinfo.AmperBuild
+import org.jetbrains.amper.cli.lazyload.findDistributionFile
 import org.jetbrains.amper.incrementalcache.computeClassPathHash
 import org.jetbrains.amper.telemetry.spanBuilder
 import org.jetbrains.amper.telemetry.useWithoutCoroutines
 import org.jetbrains.amper.util.toLocalDateTimeInDefaultTimezone
+import kotlin.io.path.readText
 
 object AmperVersion {
 
-    private val distributionHash by lazy {
+    private val distributionHash: String by lazy {
+        findDistributionFile("distribution-hash.txt")?.readText() ?: hashOfRunningClasspath()
+    }
+
+    private fun hashOfRunningClasspath(): String =
         spanBuilder("Compute classpath hash").useWithoutCoroutines {
             computeClassPathHash()
         }
-    }
 
     /**
      * The Amper product name and version.

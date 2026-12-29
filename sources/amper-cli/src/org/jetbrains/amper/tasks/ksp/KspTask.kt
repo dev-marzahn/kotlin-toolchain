@@ -139,7 +139,7 @@ internal class KspTask(
         val kspProcessorClasspath = dependenciesResult.filterIsInstance<KspProcessorClasspathTask.Result>()
             .flatMap { it.processorClasspath }
 
-        val compileJvmModuleDependencies = dependenciesResult.filterIsInstance<JvmCompileTask.Result>().flatMap { it.classesOutputRoots }
+        val compileJvmModuleDependencies = dependenciesResult.filterIsInstance<JvmCompileTask.Result>().flatMap { it.abiRoots }
         val compileNativeModuleDependencies = dependenciesResult.filterIsInstance<NativeCompileKlibTask.Result>()
             .flatMap { it.dependencyKlibs + listOfNotNull(it.compiledKlib) }
         val compileWebModuleDependencies = dependenciesResult.filterIsInstance<WebCompileKlibTask.Result>()

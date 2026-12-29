@@ -19,6 +19,7 @@ import kotlinx.coroutines.withContext
 import org.jetbrains.amper.cli.SoftTaskFailureException
 import org.jetbrains.amper.cli.UserReadableError
 import org.jetbrains.amper.cli.runtime.JvmRuntimeRequiredException
+import org.jetbrains.amper.cli.runtime.requireJvmRuntime
 import org.jetbrains.amper.cli.userReadableError
 import org.jetbrains.amper.core.extract.DirectoryInUseException
 import org.jetbrains.amper.events.sink.BuildEventSink
@@ -44,6 +45,7 @@ class TaskExecutor(
 ) {
     class ExecutionPlan(
         val totalTasksCount: Int,
+        val needsJvmRuntime: Boolean,
     )
 
     // TODO Should be configurable
@@ -91,6 +93,7 @@ class TaskExecutor(
             .setAttribute("root-tasks", tasksToRun.joinToString { it.value })
             .use {
                 val executionPlan = buildExecutionPlan(tasksToRun)
+                if (executionPlan.needsJvmRuntime) requireJvmRuntime("some of the tasks load code at run time")
                 val hookManager = DefaultTaskGraphExecutionUtils()
                 buildEventScope(
                     totalTaskCount = executionPlan.totalTasksCount,
@@ -239,14 +242,16 @@ class TaskExecutor(
         }
     }
 
-    private fun buildExecutionPlan(
-        initialTaskNames: Collection<TaskId>,
-    ) = ExecutionPlan(
-        totalTasksCount = depthFirstNodeSequence(
+    private fun buildExecutionPlan(initialTaskNames: Collection<TaskId>): ExecutionPlan {
+        val taskIds = depthFirstNodeSequence(
             roots = initialTaskNames,
             adjacent = { graph.dependencies[it] ?: emptyList() }
-        ).onEach(::assertTaskIsKnown).count()
-    )
+        ).onEach(::assertTaskIsKnown).toList()
+        return ExecutionPlan(
+            totalTasksCount = taskIds.size,
+            needsJvmRuntime = taskIds.any { graph.nameToTask.getValue(it).needsJvmRuntime },
+        )
+    }
 
     private suspend inline fun <R> withTaskSemaphore(
         task: Task,

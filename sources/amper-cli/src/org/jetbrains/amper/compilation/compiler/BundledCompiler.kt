@@ -1,0 +1,38 @@
+package org.jetbrains.amper.compilation.compiler
+
+import org.jetbrains.amper.cli.lazyload.distributionRoot
+import org.jetbrains.amper.frontend.schema.KotlinVersion
+import org.jetbrains.amper.jdk.provisioning.Jdk
+import org.jetbrains.amper.jdk.provisioning.majorVersion
+import java.nio.file.Path
+import kotlin.io.path.pathString
+
+private val bundledJavaVersion = Runtime.version().feature()
+
+private val pluginIds: Set<String> = standalonePluginIds + "org.jetbrains.kotlin.parcelize"
+
+private val prefixesOfJavacOptionsLoadingClasses: List<String> = ["-J", "-proc", "--processor", "-Xplugin"]
+
+internal class BundledCompiler private constructor(private val executable: Path) {
+
+    fun kotlinCompiler(version: KotlinVersion): StandaloneKotlinCompiler? {
+        if (version != bundledKotlinVersion) return null
+        return StandaloneKotlinCompiler(
+            command = [executable.pathString, "kotlinc"],
+            home = distributionRoot,
+            sourceExtensions = ["kt", "java"],
+            pluginIds = pluginIds,
+            generatesAbi = true,
+        )
+    }
+
+    fun javacCommand(jdk: Jdk, options: List<String>): List<String>? {
+        val loadsClasses = options.any { option -> prefixesOfJavacOptionsLoadingClasses.any(option::startsWith) }
+        if (loadsClasses || jdk.majorVersion != bundledJavaVersion) return null
+        return [executable.pathString, "-Djava.home=${jdk.homeDir.pathString}", "javac"]
+    }
+
+    companion object {
+        fun findInDistribution(): BundledCompiler? = findBundledExecutable("kotlin-compiler")?.let(::BundledCompiler)
+    }
+}

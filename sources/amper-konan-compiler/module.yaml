@@ -1,0 +1,15 @@
+product: jvm/lib
+
+description: |
+  The compiler plugins that go into the native executable of the Kotlin/Native compiler. The compiler itself comes from
+  the Kotlin/Native distribution of the host, because its jar matches the native libraries of that distribution.
+
+apply:
+  - //sources/common.module-template.yaml
+
+dependencies:
+  - $libs.kotlin.plugins.allopen
+  - $libs.kotlin.plugins.compose
+  - $libs.kotlin.plugins.noarg
+  - $libs.kotlin.plugins.powerAssert
+  - $libs.kotlin.plugins.serialization

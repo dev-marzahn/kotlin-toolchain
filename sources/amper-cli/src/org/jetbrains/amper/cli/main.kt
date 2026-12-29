@@ -91,11 +91,12 @@ suspend fun main(args: Array<String>) {
     } catch (e: UserReadableError) {
         handleUserError(e)
     } catch (_: JvmRuntimeRequiredException) {
-        exitProcess(rerunOnJvmRuntime(args.asList()))
+        exitProcess(rerunOnJvmRuntime(args.asList(), logsDirOfThisRun = null))
     } catch (e: LogsDirAwareInternalError) {
         when (val effectiveException = e.cause) {
             is UserReadableError -> handleUserError(effectiveException)
-            is JvmRuntimeRequiredException -> exitProcess(rerunOnJvmRuntime(args.asList()))
+            is JvmRuntimeRequiredException ->
+                exitProcess(rerunOnJvmRuntime(args.asList(), logsDirOfThisRun = e.logsDir))
             else -> {
                 printInternalError(effectiveException, e.logsDir)
                 exitProcess(1)

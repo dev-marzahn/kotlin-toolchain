@@ -69,6 +69,9 @@ class MavenPublishTask(
     override val executionPool: ExecutionPool
         get() = ExecutionPool.IoIntensive
 
+    override val needsJvmRuntime: Boolean
+        get() = true
+
     override val targetRepositoryId: String
         get() = targetRepository.id
 

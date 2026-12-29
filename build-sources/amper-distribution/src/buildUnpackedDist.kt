@@ -6,6 +6,7 @@ import org.jetbrains.amper.plugins.Classpath
 import org.jetbrains.amper.plugins.Input
 import org.jetbrains.amper.plugins.Output
 import org.jetbrains.amper.plugins.TaskAction
+import org.jetbrains.amper.stdlib.hashing.hash
 import org.jetbrains.amper.stdlib.io.path.clean
 import org.jetbrains.amper.wrapper.AmperWrappers
 import java.nio.file.Path
@@ -27,6 +28,7 @@ fun buildUnpackedDist(
     (outputDir / "kotlin-cli.args").writeText(argFileContents())
 
     copyWithDeduplication(outputDir / "lib", baseClasspath.resolvedFiles.uniqueRealPaths())
+    (outputDir / "distribution-hash.txt").writeText((outputDir / "lib").hash("md5").toHexString())
 
     // The index and jars layout must match what is expected by org.jetbrains.amper.cli.lazyload.ExtraClasspath.
     generateDeduplicatedClasspaths(
