@@ -1,0 +1,17 @@
+product:
+  type: kmp/lib
+  platforms: [ jvm, android ]
+
+apply:
+  - //common.module-template.yaml
+  - //koin.module-template.yaml
+
+dependencies:
+  - //logic: exported
+  - $compose.foundation: exported
+  - $compose.material3: exported
+
+settings:
+  compose: enabled
+  android:
+    namespace: recipes.ui

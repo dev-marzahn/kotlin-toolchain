@@ -22,7 +22,7 @@ dependencies:
   - $libs.slf4j.api
 
 test-dependencies:
-  - //sources/test-base
+  - $libs.junit.jupiter.api
 
 settings:
   kotlin:

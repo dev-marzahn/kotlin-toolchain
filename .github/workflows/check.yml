@@ -1,0 +1,22 @@
+name: Check
+
+on:
+  pull_request:
+    branches: [no-gradle]
+  merge_group:
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    permissions:
+      contents: read
+      issues: write
+    uses: dev-marzahn/conventions/.github/workflows/command-check.yml@109.0.0
+    with:
+      bun-version: '1.5.0'
+      node-version: '26.15.1'
+      install: ''
+      run: bun fork/check.ts

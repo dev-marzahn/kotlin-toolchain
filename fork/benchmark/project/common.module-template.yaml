@@ -1,0 +1,7 @@
+settings:
+  kotlin:
+    allWarningsAsErrors: true
+  jvm:
+    release: 17
+  android:
+    minSdk: 31

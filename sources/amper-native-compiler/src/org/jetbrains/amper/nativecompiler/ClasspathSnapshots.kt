@@ -48,8 +48,8 @@ internal class ClasspathSnapshots(private val directory: Path) {
         val state = fileStatesOf(classpathEntry) + KotlinCompilerVersion.VERSION
         val snapshot = directory / "$namePrefix${hashOf(state)}.bin"
         if (!snapshot.exists()) {
-            val outdatedSnapshots = directory.listDirectoryEntries("$namePrefix*")
             write(classpathEntry, snapshot)
+            val outdatedSnapshots = directory.listDirectoryEntries("$namePrefix*").minusElement(snapshot)
             outdatedSnapshots.forEach { it.deleteIfExists() }
         }
         return snapshot
