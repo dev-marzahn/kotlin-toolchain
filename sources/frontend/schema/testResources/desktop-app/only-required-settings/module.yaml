@@ -1,0 +1,7 @@
+product: jvm/app
+
+settings:
+  jvm:
+    desktopApp:
+      macos:
+        bundleId: com.example.app

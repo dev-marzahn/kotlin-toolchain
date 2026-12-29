@@ -257,6 +257,7 @@ settings@jvm:
     freeCompilerArgs: []  # default
   junit: junit-5  # default
   jvm:
+    desktopApp: null  # default
     jdk:
       acknowledgedLicenses: []  # default
       distributions: null  # default

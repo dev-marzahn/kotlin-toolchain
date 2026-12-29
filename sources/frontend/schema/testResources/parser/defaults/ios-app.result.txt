@@ -78,6 +78,7 @@ Fragments:
       }
       junit: <default> junit-5
       jvm: <default> {
+        desktopApp: <default> null
         jdk: <default> {
           acknowledgedLicenses: <default> [
           ]
@@ -291,6 +292,7 @@ Fragments:
       }
       junit: <default> junit-5
       jvm: <default> {
+        desktopApp: <default> null
         jdk: <default> {
           acknowledgedLicenses: <default> [
           ]
@@ -500,6 +502,7 @@ Fragments:
       }
       junit: <default> junit-5
       jvm: <default> {
+        desktopApp: <default> null
         jdk: <default> {
           acknowledgedLicenses: <default> [
           ]
@@ -712,6 +715,7 @@ Fragments:
       }
       junit: <default> junit-5
       jvm: <default> {
+        desktopApp: <default> null
         jdk: <default> {
           acknowledgedLicenses: <default> [
           ]
@@ -922,6 +926,7 @@ Fragments:
       }
       junit: <default> junit-5
       jvm: <default> {
+        desktopApp: <default> null
         jdk: <default> {
           acknowledgedLicenses: <default> [
           ]
@@ -1132,6 +1137,7 @@ Fragments:
       }
       junit: <default> junit-5
       jvm: <default> {
+        desktopApp: <default> null
         jdk: <default> {
           acknowledgedLicenses: <default> [
           ]
@@ -1345,6 +1351,7 @@ Fragments:
       }
       junit: <default> junit-5
       jvm: <default> {
+        desktopApp: <default> null
         jdk: <default> {
           acknowledgedLicenses: <default> [
           ]
@@ -1555,6 +1562,7 @@ Fragments:
       }
       junit: <default> junit-5
       jvm: <default> {
+        desktopApp: <default> null
         jdk: <default> {
           acknowledgedLicenses: <default> [
           ]
@@ -1768,6 +1776,7 @@ Fragments:
       }
       junit: <default> junit-5
       jvm: <default> {
+        desktopApp: <default> null
         jdk: <default> {
           acknowledgedLicenses: <default> [
           ]
@@ -1981,6 +1990,7 @@ Fragments:
       }
       junit: <default> junit-5
       jvm: <default> {
+        desktopApp: <default> null
         jdk: <default> {
           acknowledgedLicenses: <default> [
           ]
@@ -2191,6 +2201,7 @@ Fragments:
       }
       junit: <default> junit-5
       jvm: <default> {
+        desktopApp: <default> null
         jdk: <default> {
           acknowledgedLicenses: <default> [
           ]
@@ -2404,6 +2415,7 @@ Fragments:
       }
       junit: <default> junit-5
       jvm: <default> {
+        desktopApp: <default> null
         jdk: <default> {
           acknowledgedLicenses: <default> [
           ]

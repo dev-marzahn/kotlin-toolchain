@@ -1,0 +1,6 @@
+product: jvm/app
+
+settings:
+  jvm:
+    desktopApp:
+      <![Error] A desktop app needs a bundle ID on macOS. Set `settings.jvm.desktopApp.macos.bundleId`, for example to `com.example.app`.!>macos: { }<!>

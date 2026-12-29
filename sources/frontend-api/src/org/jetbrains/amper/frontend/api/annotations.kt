@@ -122,7 +122,8 @@ annotation class PlatformSpecific(
 @Target(AnnotationTarget.PROPERTY)
 @Retention(AnnotationRetention.RUNTIME)
 annotation class ProductTypeSpecific(
-    vararg val productTypes: ProductType
+    vararg val productTypes: ProductType,
+    val isErrorInOtherProducts: Boolean = false,
 )
 
 /**
