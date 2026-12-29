@@ -1,0 +1,2733 @@
+{
+  "reflection": [
+    {
+      "type": "android.os.Build"
+    },
+    {
+      "type": "android.os.Build$VERSION"
+    },
+    {
+      "type": "apple.security.AppleProvider",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.android.apksig.internal.pkcs7.AlgorithmIdentifier",
+      "fields": [
+        {
+          "name": "algorithm"
+        },
+        {
+          "name": "parameters"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.android.apksig.internal.pkcs7.ContentInfo",
+      "fields": [
+        {
+          "name": "content"
+        },
+        {
+          "name": "contentType"
+        }
+      ]
+    },
+    {
+      "type": "com.android.apksig.internal.pkcs7.EncapsulatedContentInfo",
+      "fields": [
+        {
+          "name": "content"
+        },
+        {
+          "name": "contentType"
+        }
+      ]
+    },
+    {
+      "type": "com.android.apksig.internal.pkcs7.IssuerAndSerialNumber",
+      "fields": [
+        {
+          "name": "certificateSerialNumber"
+        },
+        {
+          "name": "issuer"
+        }
+      ]
+    },
+    {
+      "type": "com.android.apksig.internal.pkcs7.SignedData",
+      "fields": [
+        {
+          "name": "certificates"
+        },
+        {
+          "name": "crls"
+        },
+        {
+          "name": "digestAlgorithms"
+        },
+        {
+          "name": "encapContentInfo"
+        },
+        {
+          "name": "signerInfos"
+        },
+        {
+          "name": "version"
+        }
+      ]
+    },
+    {
+      "type": "com.android.apksig.internal.pkcs7.SignerIdentifier",
+      "fields": [
+        {
+          "name": "issuerAndSerialNumber"
+        },
+        {
+          "name": "subjectKeyIdentifier"
+        }
+      ]
+    },
+    {
+      "type": "com.android.apksig.internal.pkcs7.SignerInfo",
+      "fields": [
+        {
+          "name": "digestAlgorithm"
+        },
+        {
+          "name": "sid"
+        },
+        {
+          "name": "signature"
+        },
+        {
+          "name": "signatureAlgorithm"
+        },
+        {
+          "name": "signedAttrs"
+        },
+        {
+          "name": "unsignedAttrs"
+        },
+        {
+          "name": "version"
+        }
+      ]
+    },
+    {
+      "type": "com.android.apksig.internal.x509.RSAPublicKey",
+      "fields": [
+        {
+          "name": "modulus"
+        },
+        {
+          "name": "publicExponent"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.android.apksig.internal.x509.SubjectPublicKeyInfo",
+      "fields": [
+        {
+          "name": "algorithmIdentifier"
+        },
+        {
+          "name": "subjectPublicKey"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.android.repository.api.Channel"
+    },
+    {
+      "type": "com.android.repository.api.Checksum"
+    },
+    {
+      "type": "com.android.repository.api.Dependency"
+    },
+    {
+      "type": "com.android.repository.api.License"
+    },
+    {
+      "type": "com.android.repository.api.Repository"
+    },
+    {
+      "type": "com.android.repository.impl.generated.generic.v1.GenericDetailsType"
+    },
+    {
+      "type": "com.android.repository.impl.generated.generic.v1.ObjectFactory"
+    },
+    {
+      "type": "com.android.repository.impl.generated.generic.v2.GenericDetailsType",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.android.repository.impl.generated.generic.v2.ObjectFactory"
+    },
+    {
+      "type": "com.android.repository.impl.generated.generic.v3.ObjectFactory"
+    },
+    {
+      "type": "com.android.repository.impl.generated.v1.ArchiveType"
+    },
+    {
+      "type": "com.android.repository.impl.generated.v1.ArchivesType"
+    },
+    {
+      "type": "com.android.repository.impl.generated.v1.ChannelRefType"
+    },
+    {
+      "type": "com.android.repository.impl.generated.v1.ChannelType"
+    },
+    {
+      "type": "com.android.repository.impl.generated.v1.CompleteType"
+    },
+    {
+      "type": "com.android.repository.impl.generated.v1.DependenciesType"
+    },
+    {
+      "type": "com.android.repository.impl.generated.v1.DependencyType"
+    },
+    {
+      "type": "com.android.repository.impl.generated.v1.LicenseRefType"
+    },
+    {
+      "type": "com.android.repository.impl.generated.v1.LicenseType"
+    },
+    {
+      "type": "com.android.repository.impl.generated.v1.LocalPackage"
+    },
+    {
+      "type": "com.android.repository.impl.generated.v1.ObjectFactory"
+    },
+    {
+      "type": "com.android.repository.impl.generated.v1.PatchType"
+    },
+    {
+      "type": "com.android.repository.impl.generated.v1.PatchesType"
+    },
+    {
+      "type": "com.android.repository.impl.generated.v1.RemotePackage"
+    },
+    {
+      "type": "com.android.repository.impl.generated.v1.RepositoryType"
+    },
+    {
+      "type": "com.android.repository.impl.generated.v1.RevisionType"
+    },
+    {
+      "type": "com.android.repository.impl.generated.v1.TypeDetails"
+    },
+    {
+      "type": "com.android.repository.impl.generated.v2.ArchiveType"
+    },
+    {
+      "type": "com.android.repository.impl.generated.v2.ArchivesType"
+    },
+    {
+      "type": "com.android.repository.impl.generated.v2.ChannelRefType"
+    },
+    {
+      "type": "com.android.repository.impl.generated.v2.ChannelType"
+    },
+    {
+      "type": "com.android.repository.impl.generated.v2.ChecksumType"
+    },
+    {
+      "type": "com.android.repository.impl.generated.v2.CompleteType"
+    },
+    {
+      "type": "com.android.repository.impl.generated.v2.DependenciesType"
+    },
+    {
+      "type": "com.android.repository.impl.generated.v2.DependencyType"
+    },
+    {
+      "type": "com.android.repository.impl.generated.v2.LicenseRefType",
+      "fields": [
+        {
+          "name": "ref"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.android.repository.impl.generated.v2.LicenseType",
+      "fields": [
+        {
+          "name": "id"
+        },
+        {
+          "name": "type"
+        },
+        {
+          "name": "value"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.android.repository.impl.generated.v2.LocalPackage",
+      "fields": [
+        {
+          "name": "displayName"
+        },
+        {
+          "name": "obsolete"
+        },
+        {
+          "name": "path"
+        },
+        {
+          "name": "revision"
+        },
+        {
+          "name": "typeDetails"
+        },
+        {
+          "name": "usesLicense"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.android.repository.impl.generated.v2.ObjectFactory"
+    },
+    {
+      "type": "com.android.repository.impl.generated.v2.PatchType"
+    },
+    {
+      "type": "com.android.repository.impl.generated.v2.PatchesType"
+    },
+    {
+      "type": "com.android.repository.impl.generated.v2.RemotePackage"
+    },
+    {
+      "type": "com.android.repository.impl.generated.v2.RepositoryType",
+      "fields": [
+        {
+          "name": "license"
+        },
+        {
+          "name": "localPackage"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.android.repository.impl.generated.v2.RevisionType",
+      "fields": [
+        {
+          "name": "major"
+        },
+        {
+          "name": "micro"
+        },
+        {
+          "name": "minor"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.android.repository.impl.generated.v2.TypeDetails"
+    },
+    {
+      "type": "com.android.repository.impl.generated.v3.ObjectFactory"
+    },
+    {
+      "type": "com.android.repository.impl.meta.Archive"
+    },
+    {
+      "type": "com.android.repository.impl.meta.Archive$ArchiveFile"
+    },
+    {
+      "type": "com.android.repository.impl.meta.Archive$CompleteType"
+    },
+    {
+      "type": "com.android.repository.impl.meta.Archive$PatchType"
+    },
+    {
+      "type": "com.android.repository.impl.meta.Archive$PatchesType"
+    },
+    {
+      "type": "com.android.repository.impl.meta.LocalPackageImpl"
+    },
+    {
+      "type": "com.android.repository.impl.meta.RemotePackageImpl"
+    },
+    {
+      "type": "com.android.repository.impl.meta.RemotePackageImpl$ChannelRef"
+    },
+    {
+      "type": "com.android.repository.impl.meta.RepoPackageImpl"
+    },
+    {
+      "type": "com.android.repository.impl.meta.RepoPackageImpl$Archives"
+    },
+    {
+      "type": "com.android.repository.impl.meta.RepoPackageImpl$Dependencies"
+    },
+    {
+      "type": "com.android.repository.impl.meta.RepoPackageImpl$UsesLicense"
+    },
+    {
+      "type": "com.android.repository.impl.meta.RevisionType"
+    },
+    {
+      "type": "com.android.repository.impl.meta.TrimStringAdapter",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.android.repository.impl.meta.TypeDetails"
+    },
+    {
+      "type": "com.android.sdklib.repository.IdDisplay"
+    },
+    {
+      "type": "com.android.sdklib.repository.generated.addon.v1.AddonDetailsType"
+    },
+    {
+      "type": "com.android.sdklib.repository.generated.addon.v1.ExtraDetailsType"
+    },
+    {
+      "type": "com.android.sdklib.repository.generated.addon.v1.LibrariesType"
+    },
+    {
+      "type": "com.android.sdklib.repository.generated.addon.v1.MavenType"
+    },
+    {
+      "type": "com.android.sdklib.repository.generated.addon.v1.ObjectFactory"
+    },
+    {
+      "type": "com.android.sdklib.repository.generated.addon.v2.AddonDetailsType"
+    },
+    {
+      "type": "com.android.sdklib.repository.generated.addon.v2.ExtraDetailsType"
+    },
+    {
+      "type": "com.android.sdklib.repository.generated.addon.v2.LibrariesType"
+    },
+    {
+      "type": "com.android.sdklib.repository.generated.addon.v2.MavenType"
+    },
+    {
+      "type": "com.android.sdklib.repository.generated.addon.v2.ObjectFactory"
+    },
+    {
+      "type": "com.android.sdklib.repository.generated.addon.v3.AddonDetailsType"
+    },
+    {
+      "type": "com.android.sdklib.repository.generated.addon.v3.ExtraDetailsType"
+    },
+    {
+      "type": "com.android.sdklib.repository.generated.addon.v3.LibrariesType"
+    },
+    {
+      "type": "com.android.sdklib.repository.generated.addon.v3.MavenType"
+    },
+    {
+      "type": "com.android.sdklib.repository.generated.addon.v3.ObjectFactory"
+    },
+    {
+      "type": "com.android.sdklib.repository.generated.addon.v4.AddonDetailsType"
+    },
+    {
+      "type": "com.android.sdklib.repository.generated.addon.v4.ExtraDetailsType"
+    },
+    {
+      "type": "com.android.sdklib.repository.generated.addon.v4.LibrariesType"
+    },
+    {
+      "type": "com.android.sdklib.repository.generated.addon.v4.MavenType"
+    },
+    {
+      "type": "com.android.sdklib.repository.generated.addon.v4.ObjectFactory"
+    },
+    {
+      "type": "com.android.sdklib.repository.generated.addon.v5.ObjectFactory"
+    },
+    {
+      "type": "com.android.sdklib.repository.generated.common.v1.ApiDetailsType"
+    },
+    {
+      "type": "com.android.sdklib.repository.generated.common.v1.IdDisplayType"
+    },
+    {
+      "type": "com.android.sdklib.repository.generated.common.v1.LibraryType"
+    },
+    {
+      "type": "com.android.sdklib.repository.generated.common.v1.ObjectFactory"
+    },
+    {
+      "type": "com.android.sdklib.repository.generated.common.v2.ApiDetailsType"
+    },
+    {
+      "type": "com.android.sdklib.repository.generated.common.v2.IdDisplayType"
+    },
+    {
+      "type": "com.android.sdklib.repository.generated.common.v2.LibraryType"
+    },
+    {
+      "type": "com.android.sdklib.repository.generated.common.v2.ObjectFactory"
+    },
+    {
+      "type": "com.android.sdklib.repository.generated.common.v3.ApiDetailsType",
+      "fields": [
+        {
+          "name": "apiLevelString"
+        },
+        {
+          "name": "baseExtension"
+        },
+        {
+          "name": "codename"
+        },
+        {
+          "name": "extensionLevel"
+        }
+      ]
+    },
+    {
+      "type": "com.android.sdklib.repository.generated.common.v3.IdDisplayType"
+    },
+    {
+      "type": "com.android.sdklib.repository.generated.common.v3.LibraryType"
+    },
+    {
+      "type": "com.android.sdklib.repository.generated.common.v3.ObjectFactory"
+    },
+    {
+      "type": "com.android.sdklib.repository.generated.common.v4.ApiDetailsType"
+    },
+    {
+      "type": "com.android.sdklib.repository.generated.common.v4.IdDisplayType"
+    },
+    {
+      "type": "com.android.sdklib.repository.generated.common.v4.LibraryType"
+    },
+    {
+      "type": "com.android.sdklib.repository.generated.common.v4.ObjectFactory"
+    },
+    {
+      "type": "com.android.sdklib.repository.generated.common.v5.ObjectFactory"
+    },
+    {
+      "type": "com.android.sdklib.repository.generated.repository.v1.LayoutlibType"
+    },
+    {
+      "type": "com.android.sdklib.repository.generated.repository.v1.ObjectFactory"
+    },
+    {
+      "type": "com.android.sdklib.repository.generated.repository.v1.PlatformDetailsType"
+    },
+    {
+      "type": "com.android.sdklib.repository.generated.repository.v1.SourceDetailsType"
+    },
+    {
+      "type": "com.android.sdklib.repository.generated.repository.v2.LayoutlibType"
+    },
+    {
+      "type": "com.android.sdklib.repository.generated.repository.v2.ObjectFactory"
+    },
+    {
+      "type": "com.android.sdklib.repository.generated.repository.v2.PlatformDetailsType"
+    },
+    {
+      "type": "com.android.sdklib.repository.generated.repository.v2.SourceDetailsType"
+    },
+    {
+      "type": "com.android.sdklib.repository.generated.repository.v3.LayoutlibType",
+      "fields": [
+        {
+          "name": "api"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.android.sdklib.repository.generated.repository.v3.ObjectFactory"
+    },
+    {
+      "type": "com.android.sdklib.repository.generated.repository.v3.PlatformDetailsType",
+      "fields": [
+        {
+          "name": "layoutlib"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.android.sdklib.repository.generated.repository.v3.SourceDetailsType"
+    },
+    {
+      "type": "com.android.sdklib.repository.generated.repository.v4.LayoutlibType"
+    },
+    {
+      "type": "com.android.sdklib.repository.generated.repository.v4.ObjectFactory"
+    },
+    {
+      "type": "com.android.sdklib.repository.generated.repository.v4.PlatformDetailsType"
+    },
+    {
+      "type": "com.android.sdklib.repository.generated.repository.v4.SourceDetailsType"
+    },
+    {
+      "type": "com.android.sdklib.repository.generated.repository.v5.ObjectFactory"
+    },
+    {
+      "type": "com.android.sdklib.repository.generated.sysimg.v1.ObjectFactory"
+    },
+    {
+      "type": "com.android.sdklib.repository.generated.sysimg.v1.SysImgDetailsType"
+    },
+    {
+      "type": "com.android.sdklib.repository.generated.sysimg.v2.ObjectFactory"
+    },
+    {
+      "type": "com.android.sdklib.repository.generated.sysimg.v2.SysImgDetailsType"
+    },
+    {
+      "type": "com.android.sdklib.repository.generated.sysimg.v3.ObjectFactory"
+    },
+    {
+      "type": "com.android.sdklib.repository.generated.sysimg.v3.SysImgDetailsType"
+    },
+    {
+      "type": "com.android.sdklib.repository.generated.sysimg.v4.ObjectFactory"
+    },
+    {
+      "type": "com.android.sdklib.repository.generated.sysimg.v4.SysImgDetailsType"
+    },
+    {
+      "type": "com.android.sdklib.repository.generated.sysimg.v5.ObjectFactory"
+    },
+    {
+      "type": "com.android.sdklib.repository.generated.sysimg.v5.SysImgDetailsType"
+    },
+    {
+      "type": "com.android.sdklib.repository.generated.sysimg.v6.ObjectFactory"
+    },
+    {
+      "type": "com.android.sdklib.repository.meta.DetailsTypes$AddonDetailsType$Libraries"
+    },
+    {
+      "type": "com.android.sdklib.repository.meta.DetailsTypes$PlatformDetailsType$LayoutlibType"
+    },
+    {
+      "type": "com.android.sdklib.repository.meta.Library"
+    },
+    {
+      "type": "com.android.tools.r8.graph.k3[]"
+    },
+    {
+      "type": "com.android.tools.r8.graph.s1[]"
+    },
+    {
+      "type": "com.android.tools.r8.internal.pp1"
+    },
+    {
+      "type": "com.android.tools.r8.threading.providers.blocking.ThreadingModuleBlockingProvider",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.fasterxml.aalto.stax.InputFactoryImpl"
+    },
+    {
+      "type": "com.github.ajalt.mordant.terminal.terminalinterface.ffm.TerminalInterfaceProviderFfm"
+    },
+    {
+      "type": "com.github.ajalt.mordant.terminal.terminalinterface.jna.TerminalInterfaceProviderJna"
+    },
+    {
+      "type": "com.github.ajalt.mordant.terminal.terminalinterface.nativeimage.TerminalInterfaceProviderNativeImage"
+    },
+    {
+      "type": "com.google.gson.internal.bind.JavaTimeTypeAdapters",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.google.protobuf.ExtensionRegistry",
+      "methods": [
+        {
+          "name": "getEmptyRegistry",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.intellij.codeInsight.multiverse.CodeInsightContextProvider"
+    },
+    {
+      "type": "com.intellij.codeInsight.multiverse.MultiverseEnabler"
+    },
+    {
+      "type": "com.intellij.concurrency.VarHandleWrapperImpl"
+    },
+    {
+      "type": "com.intellij.openapi.editor.event.DocumentListener[]"
+    },
+    {
+      "type": "com.intellij.openapi.editor.impl.LockFreeCOWSortedArray"
+    },
+    {
+      "type": "com.intellij.openapi.editor.impl.RedBlackTree"
+    },
+    {
+      "type": "com.intellij.openapi.extensions.impl.ExtensionPointImpl"
+    },
+    {
+      "type": "com.intellij.openapi.util.SimpleModificationTracker"
+    },
+    {
+      "type": "com.intellij.openapi.util.UserDataHolderBase"
+    },
+    {
+      "type": "com.intellij.openapi.vfs.transformer.TextPresentationTransformers",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.intellij.platform.util.impl.EelPlatformUtilFallbackAccessor"
+    },
+    {
+      "type": "com.intellij.psi.LanguageSubstitutors",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.intellij.psi.SingleRootFileViewProvider"
+    },
+    {
+      "type": "com.intellij.psi.impl.source.tree.CompositeElement"
+    },
+    {
+      "type": "com.intellij.util.KeyedLazyInstanceEP"
+    },
+    {
+      "type": "com.intellij.util.containers.ConcurrentLongObjectHashMap"
+    },
+    {
+      "type": "com.intellij.util.containers.LockFreeCopyOnWriteArrayList"
+    },
+    {
+      "type": "com.intellij.util.ui.EDT",
+      "fields": [
+        {
+          "name": "ourDisableEdtChecks"
+        }
+      ]
+    },
+    {
+      "type": "com.sun.crypto.provider.AESCipher$General",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.sun.crypto.provider.ARCFOURCipher",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.sun.crypto.provider.ChaCha20Cipher$ChaCha20Poly1305",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.sun.crypto.provider.DESCipher",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.sun.crypto.provider.DESedeCipher",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.sun.crypto.provider.DHParameters",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.sun.crypto.provider.GaloisCounterMode$AESGCM",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.sun.crypto.provider.HKDFKeyDerivation$HKDFSHA256",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "javax.crypto.KDFParameters"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "com.sun.crypto.provider.HKDFKeyDerivation$HKDFSHA384",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "javax.crypto.KDFParameters"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "com.sun.crypto.provider.HmacCore$HmacSHA256",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.sun.crypto.provider.HmacCore$HmacSHA384",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.sun.crypto.provider.HmacPKCS12PBECore$HmacPKCS12PBE_SHA256",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.sun.crypto.provider.PBEKeyFactory$PBEWithMD5AndDES",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.sun.crypto.provider.PBES2Core$HmacSHA256AndAES_256",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.sun.crypto.provider.PBES2Parameters$General",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.sun.crypto.provider.TlsMasterSecretGenerator",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.sun.org.apache.xerces.internal.jaxp.DocumentBuilderFactoryImpl",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.sun.org.apache.xerces.internal.jaxp.SAXParserFactoryImpl",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.sun.xml.bind.v2.ContextFactory",
+      "methods": [
+        {
+          "name": "createContext",
+          "parameterTypes": [
+            "java.lang.String",
+            "java.lang.ClassLoader",
+            "java.util.Map"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "com.sun.xml.bind.v2.model.nav.ReflectionNavigator",
+      "methods": [
+        {
+          "name": "getInstance",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.sun.xml.bind.v2.runtime.property.ArrayElementLeafProperty",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "com.sun.xml.bind.v2.runtime.JAXBContextImpl",
+            "com.sun.xml.bind.v2.model.runtime.RuntimeElementPropertyInfo"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "com.sun.xml.bind.v2.runtime.property.ArrayElementNodeProperty",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "com.sun.xml.bind.v2.runtime.JAXBContextImpl",
+            "com.sun.xml.bind.v2.model.runtime.RuntimeElementPropertyInfo"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "com.sun.xml.bind.v2.runtime.property.ArrayReferenceNodeProperty"
+    },
+    {
+      "type": "com.sun.xml.bind.v2.runtime.property.SingleElementLeafProperty",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "com.sun.xml.bind.v2.runtime.JAXBContextImpl",
+            "com.sun.xml.bind.v2.model.runtime.RuntimeElementPropertyInfo"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "com.sun.xml.bind.v2.runtime.property.SingleElementNodeProperty",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "com.sun.xml.bind.v2.runtime.JAXBContextImpl",
+            "com.sun.xml.bind.v2.model.runtime.RuntimeElementPropertyInfo"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "com.sun.xml.bind.v2.runtime.property.SingleMapNodeProperty"
+    },
+    {
+      "type": "com.sun.xml.bind.v2.runtime.property.SingleReferenceNodeProperty"
+    },
+    {
+      "type": "gnu.trove.TObjectHashingStrategy"
+    },
+    {
+      "type": "io.ktor.client.HttpClient"
+    },
+    {
+      "type": "io.ktor.client.call.HttpClientCall"
+    },
+    {
+      "type": "io.ktor.client.engine.HttpClientEngineBase"
+    },
+    {
+      "type": "io.ktor.client.plugins.HttpTimeoutKt$applyRequestTimeout$killer$1",
+      "fields": [
+        {
+          "name": "label"
+        }
+      ]
+    },
+    {
+      "type": "io.ktor.util.collections.CopyOnWriteHashMap"
+    },
+    {
+      "type": "io.ktor.utils.io.ByteChannel"
+    },
+    {
+      "type": "io.ktor.utils.io.ByteWriteChannelOperationsKt$writer$job$1",
+      "fields": [
+        {
+          "name": "label"
+        }
+      ]
+    },
+    {
+      "type": "io.ktor.utils.io.pool.DefaultPool"
+    },
+    {
+      "type": "io.opentelemetry.api.incubator.ExtendedOpenTelemetry"
+    },
+    {
+      "type": "io.opentelemetry.api.incubator.metrics.ExtendedDefaultMeterProvider"
+    },
+    {
+      "type": "io.opentelemetry.api.incubator.trace.ExtendedDefaultTracerProvider"
+    },
+    {
+      "type": "io.opentelemetry.sdk.trace.internal.shaded.jctools.queues.atomic.MpscAtomicArrayQueueConsumerIndexField"
+    },
+    {
+      "type": "io.opentelemetry.sdk.trace.internal.shaded.jctools.queues.atomic.MpscAtomicArrayQueueProducerIndexField"
+    },
+    {
+      "type": "io.opentelemetry.sdk.trace.internal.shaded.jctools.queues.atomic.MpscAtomicArrayQueueProducerLimitField"
+    },
+    {
+      "type": "java.lang.Boolean",
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "getBoolean",
+          "parameterTypes": [
+            "java.lang.String"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "java.lang.Class",
+      "methods": [
+        {
+          "name": "getModule",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "java.lang.ClassValue"
+    },
+    {
+      "type": "java.lang.Deprecated"
+    },
+    {
+      "type": "java.lang.Exception"
+    },
+    {
+      "type": "java.lang.IllegalStateException"
+    },
+    {
+      "type": "java.lang.Module",
+      "methods": [
+        {
+          "name": "getDescriptor",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "java.lang.Object"
+    },
+    {
+      "type": "java.lang.Object[]"
+    },
+    {
+      "type": "java.lang.ProcessHandle",
+      "methods": [
+        {
+          "name": "current",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "java.lang.RuntimeException"
+    },
+    {
+      "type": "java.lang.Throwable"
+    },
+    {
+      "type": "java.lang.annotation.Annotation",
+      "methods": [
+        {
+          "name": "annotationType",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "java.lang.module.ModuleDescriptor"
+    },
+    {
+      "type": "java.nio.Buffer",
+      "fields": [
+        {
+          "name": "address"
+        }
+      ]
+    },
+    {
+      "type": "java.nio.file.Files",
+      "methods": [
+        {
+          "name": "readString",
+          "parameterTypes": [
+            "java.nio.file.Path",
+            "java.nio.charset.Charset"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "java.security.AlgorithmParametersSpi"
+    },
+    {
+      "type": "java.security.KeyStoreSpi"
+    },
+    {
+      "type": "java.security.MessageDigestSpi"
+    },
+    {
+      "type": "java.security.interfaces.ECPrivateKey"
+    },
+    {
+      "type": "java.security.interfaces.ECPublicKey"
+    },
+    {
+      "type": "java.security.interfaces.RSAPrivateKey"
+    },
+    {
+      "type": "java.security.interfaces.RSAPublicKey"
+    },
+    {
+      "type": "java.sql.Date"
+    },
+    {
+      "type": "java.util.ArrayList",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "java.util.concurrent.CancellationException",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "javax.xml.bind.annotation.XmlAccessorType",
+      "methods": [
+        {
+          "name": "value",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "javax.xml.bind.annotation.XmlElement",
+      "methods": [
+        {
+          "name": "type",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "javax.xml.bind.annotation.XmlElementDecl",
+      "methods": [
+        {
+          "name": "scope",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "javax.xml.bind.annotation.XmlID"
+    },
+    {
+      "type": "javax.xml.bind.annotation.XmlIDREF"
+    },
+    {
+      "type": "javax.xml.bind.annotation.XmlRegistry"
+    },
+    {
+      "type": "javax.xml.bind.annotation.XmlType",
+      "methods": [
+        {
+          "name": "factoryClass",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "javax.xml.bind.annotation.adapters.CollapsedStringAdapter",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "javax.xml.bind.annotation.adapters.XmlJavaTypeAdapter",
+      "methods": [
+        {
+          "name": "type",
+          "parameterTypes": []
+        },
+        {
+          "name": "value",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "jdk.internal.vm.VMSupport",
+      "methods": [
+        {
+          "name": "getAgentProperties",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "kotlin.SafePublicationLazyImpl"
+    },
+    {
+      "type": "kotlin.coroutines.jvm.internal.BaseContinuationImpl"
+    },
+    {
+      "type": "kotlin.jvm.internal.DefaultConstructorMarker"
+    },
+    {
+      "type": "kotlin.reflect.jvm.internal.ReflectionFactoryImpl",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "kotlinx.coroutines.AwaitAll"
+    },
+    {
+      "type": "kotlinx.coroutines.AwaitAll$AwaitAllNode"
+    },
+    {
+      "type": "kotlinx.coroutines.CancellableContinuationImpl"
+    },
+    {
+      "type": "kotlinx.coroutines.CancelledContinuation"
+    },
+    {
+      "type": "kotlinx.coroutines.CompletedExceptionally"
+    },
+    {
+      "type": "kotlinx.coroutines.DelayKt$awaitCancellation$1",
+      "fields": [
+        {
+          "name": "label"
+        }
+      ]
+    },
+    {
+      "type": "kotlinx.coroutines.DispatchedCoroutine"
+    },
+    {
+      "type": "kotlinx.coroutines.EventLoopImplBase"
+    },
+    {
+      "type": "kotlinx.coroutines.InvokeOnCancelling"
+    },
+    {
+      "type": "kotlinx.coroutines.JobSupport"
+    },
+    {
+      "type": "kotlinx.coroutines.JobSupport$Finishing"
+    },
+    {
+      "type": "kotlinx.coroutines.ThreadState"
+    },
+    {
+      "type": "kotlinx.coroutines.channels.BufferedChannel"
+    },
+    {
+      "type": "kotlinx.coroutines.flow.StateFlowImpl"
+    },
+    {
+      "type": "kotlinx.coroutines.internal.ConcurrentLinkedListNode"
+    },
+    {
+      "type": "kotlinx.coroutines.internal.DispatchedContinuation"
+    },
+    {
+      "type": "kotlinx.coroutines.internal.LimitedDispatcher"
+    },
+    {
+      "type": "kotlinx.coroutines.internal.LockFreeLinkedListNode"
+    },
+    {
+      "type": "kotlinx.coroutines.internal.LockFreeTaskQueue"
+    },
+    {
+      "type": "kotlinx.coroutines.internal.LockFreeTaskQueueCore"
+    },
+    {
+      "type": "kotlinx.coroutines.internal.Segment"
+    },
+    {
+      "type": "kotlinx.coroutines.internal.StackTraceRecoveryKt"
+    },
+    {
+      "type": "kotlinx.coroutines.internal.ThreadSafeHeap"
+    },
+    {
+      "type": "kotlinx.coroutines.scheduling.CoroutineScheduler"
+    },
+    {
+      "type": "kotlinx.coroutines.scheduling.CoroutineScheduler$Worker"
+    },
+    {
+      "type": "kotlinx.coroutines.scheduling.WorkQueue"
+    },
+    {
+      "type": "kotlinx.coroutines.sync.MutexImpl"
+    },
+    {
+      "type": "kotlinx.coroutines.sync.SemaphoreAndMutexImpl"
+    },
+    {
+      "type": "libcore.io.Memory"
+    },
+    {
+      "type": "org.jetbrains.amper.cli.MainKt",
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "main",
+          "parameterTypes": [
+            "java.lang.String[]"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.amper.cli.logging.DynamicFileWriter",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.util.Map"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.amper.cli.logging.DynamicLevelConsoleWriter",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.util.Map"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.amper.cli.logging.LastLogMonitoringWriter",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.util.Map"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.amper.compose.reload.HotReloadLogWriter",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.util.Map"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.amper.concurrency.DoubleLockKt$getOrComputeWithDoubleLock$1",
+      "fields": [
+        {
+          "name": "label"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.amper.concurrency.DoubleLockKt$withRetry$1",
+      "fields": [
+        {
+          "name": "label"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.amper.core.downloader.DownloadProgressTracker$run$1",
+      "fields": [
+        {
+          "name": "label"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.amper.core.downloader.Downloader$downloadFileToCacheLocation$2$1$1$response$2$1$progressJob$1",
+      "fields": [
+        {
+          "name": "label"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.amper.dependency.resolution.ConflictResolver$registerAndDetectConflicts$1",
+      "fields": [
+        {
+          "name": "label"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.amper.dependency.resolution.ConflictResolver$registerAndDetectConflictsWithChildren$1",
+      "fields": [
+        {
+          "name": "label"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.amper.dependency.resolution.DependencyFileImpl$LocalStorageHashSource$Companion$getExpectedHash$1",
+      "fields": [
+        {
+          "name": "label"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.amper.dependency.resolution.DependencyFileImpl$LocalStorageHashSource$Companion$getExpectedHash$2",
+      "fields": [
+        {
+          "name": "label"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.amper.dependency.resolution.DependencyFileImpl$LocalStorageHashSource$File$getExpectedHash$1",
+      "fields": [
+        {
+          "name": "label"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.amper.dependency.resolution.DependencyFileImpl$LocalStorageHashSource$getExpectedHash$1",
+      "fields": [
+        {
+          "name": "label"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.amper.dependency.resolution.DependencyFileImpl$download$2",
+      "fields": [
+        {
+          "name": "label"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.amper.dependency.resolution.DependencyFileImpl$download$3",
+      "fields": [
+        {
+          "name": "label"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.amper.dependency.resolution.DependencyFileImpl$downloadAndVerifyHash$1",
+      "fields": [
+        {
+          "name": "label"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.amper.dependency.resolution.DependencyFileImpl$downloadHash$1",
+      "fields": [
+        {
+          "name": "label"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.amper.dependency.resolution.DependencyFileImpl$downloadHash$3",
+      "fields": [
+        {
+          "name": "label"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.amper.dependency.resolution.DependencyFileImpl$downloadHash$6",
+      "fields": [
+        {
+          "name": "label"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.amper.dependency.resolution.DependencyFileImpl$downloadHash$expectedHashPath$2",
+      "fields": [
+        {
+          "name": "label"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.amper.dependency.resolution.DependencyFileImpl$downloadHashUnlessArtifactIsMissing$2",
+      "fields": [
+        {
+          "name": "label"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.amper.dependency.resolution.DependencyFileImpl$downloadHashUnlessArtifactIsMissing$2$downloadHashTask$1",
+      "fields": [
+        {
+          "name": "label"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.amper.dependency.resolution.DependencyFileImpl$downloadHashUnlessArtifactIsMissing$2$headTask$1",
+      "fields": [
+        {
+          "name": "label"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.amper.dependency.resolution.DependencyFileImpl$downloadUnderFileLock$1",
+      "fields": [
+        {
+          "name": "label"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.amper.dependency.resolution.DependencyFileImpl$downloadUnderFileLock$3",
+      "fields": [
+        {
+          "name": "label"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.amper.dependency.resolution.DependencyFileImpl$getExpectedHash$1",
+      "fields": [
+        {
+          "name": "label"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.amper.dependency.resolution.DependencyFileImpl$getPath$2",
+      "fields": [
+        {
+          "name": "label"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.amper.dependency.resolution.DependencyFileImpl$hasMatchingChecksumLocally$$inlined$use$1",
+      "fields": [
+        {
+          "name": "label"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.amper.dependency.resolution.DependencyFileImpl$hasMatchingChecksumLocally$1",
+      "fields": [
+        {
+          "name": "label"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.amper.dependency.resolution.DependencyFileImpl$hasMatchingChecksumLocally$lambda$1$$inlined$use$1",
+      "fields": [
+        {
+          "name": "label"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.amper.dependency.resolution.DependencyFileImpl$httpRequest$1",
+      "fields": [
+        {
+          "name": "label"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.amper.dependency.resolution.DependencyFileImpl$httpRequest$4",
+      "fields": [
+        {
+          "name": "label"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.amper.dependency.resolution.DependencyFileImpl$httpRequest$4$invokeSuspend$$inlined$use$1",
+      "fields": [
+        {
+          "name": "label"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.amper.dependency.resolution.DependencyFileImpl$isDownloaded$1",
+      "fields": [
+        {
+          "name": "label"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.amper.dependency.resolution.DependencyFileImpl$isDownloadedOrDownload$1",
+      "fields": [
+        {
+          "name": "label"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.amper.dependency.resolution.DependencyFileImpl$isDownloadedWithVerification$1",
+      "fields": [
+        {
+          "name": "label"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.amper.dependency.resolution.DependencyFileImpl$readText$1",
+      "fields": [
+        {
+          "name": "label"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.amper.dependency.resolution.DependencyFileImpl$tryDownloadFromRepository$1",
+      "fields": [
+        {
+          "name": "label"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.amper.dependency.resolution.DependencyFileImpl$verifyHashes$1",
+      "fields": [
+        {
+          "name": "label"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.amper.dependency.resolution.MavenDependencyImpl$parseModuleMetadata$1",
+      "fields": [
+        {
+          "name": "label"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.amper.dependency.resolution.MavenDependencyImpl$resolve$1",
+      "fields": [
+        {
+          "name": "label"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.amper.dependency.resolution.MavenDependencyImpl$resolveChildren$1",
+      "fields": [
+        {
+          "name": "label"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.amper.dependency.resolution.MavenDependencyImpl$resolveChildren$lambda$0$$inlined$use$1",
+      "fields": [
+        {
+          "name": "label"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.amper.dependency.resolution.MavenDependencyImpl$resolveUsingMetadata$1",
+      "fields": [
+        {
+          "name": "label"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.amper.dependency.resolution.MavenDependencyImpl$resolveUsingPom$1",
+      "fields": [
+        {
+          "name": "label"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.amper.dependency.resolution.Resolver$launchRecursiveResolution$job$1",
+      "fields": [
+        {
+          "name": "label"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.amper.dependency.resolution.Resolver$resolveRecursively$1",
+      "fields": [
+        {
+          "name": "label"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.amper.dependency.resolution.files.FileLocksKt$produceResultWithDoubleLock$1",
+      "fields": [
+        {
+          "name": "label"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.amper.dependency.resolution.files.FileLocksKt$produceResultWithDoubleLock$2",
+      "fields": [
+        {
+          "name": "label"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.amper.dependency.resolution.files.FileLocksKt$produceResultWithTempFile$1",
+      "fields": [
+        {
+          "name": "label"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.amper.dependency.resolution.files.FileUtilsKt$fileOperationWithRetry$3",
+      "fields": [
+        {
+          "name": "label"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.amper.dependency.resolution.maven.PomResolverKt$resolvePom$1",
+      "fields": [
+        {
+          "name": "label"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.amper.frontend.dr.resolver.AmperDrSerializableTypesProvider"
+    },
+    {
+      "type": "org.jetbrains.amper.frontend.schema.KeystoreProperty[]"
+    },
+    {
+      "type": "org.jetbrains.amper.processes.ProcessBuilderExtensionsKt$run$3$invokeSuspend$$inlined$withGuaranteedTermination-dWUq8MI$default$1$1",
+      "fields": [
+        {
+          "name": "label"
+        }
+      ]
+    },
+    {
+      "type": "org.robolectric.Robolectric"
+    },
+    {
+      "type": "org.tinylog.configuration.PropertiesConfigurationLoader",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.tinylog.core.TinylogLoggingProvider",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.tinylog.slf4j.TinylogSlf4jServiceProvider"
+    },
+    {
+      "type": "sun.misc.Unsafe",
+      "fields": [
+        {
+          "name": "theUnsafe"
+        }
+      ],
+      "methods": [
+        {
+          "name": "arrayBaseOffset",
+          "parameterTypes": [
+            "java.lang.Class"
+          ]
+        },
+        {
+          "name": "arrayIndexScale",
+          "parameterTypes": [
+            "java.lang.Class"
+          ]
+        },
+        {
+          "name": "compareAndSwapInt",
+          "parameterTypes": [
+            "java.lang.Object",
+            "long",
+            "int",
+            "int"
+          ]
+        },
+        {
+          "name": "compareAndSwapLong",
+          "parameterTypes": [
+            "java.lang.Object",
+            "long",
+            "long",
+            "long"
+          ]
+        },
+        {
+          "name": "compareAndSwapObject",
+          "parameterTypes": [
+            "java.lang.Object",
+            "long",
+            "java.lang.Object",
+            "java.lang.Object"
+          ]
+        },
+        {
+          "name": "getAndAddInt",
+          "parameterTypes": [
+            "java.lang.Object",
+            "long",
+            "int"
+          ]
+        },
+        {
+          "name": "getIntVolatile",
+          "parameterTypes": [
+            "java.lang.Object",
+            "long"
+          ]
+        },
+        {
+          "name": "getObjectVolatile",
+          "parameterTypes": [
+            "java.lang.Object",
+            "long"
+          ]
+        },
+        {
+          "name": "objectFieldOffset",
+          "parameterTypes": [
+            "java.lang.reflect.Field"
+          ]
+        },
+        {
+          "name": "putObjectVolatile",
+          "parameterTypes": [
+            "java.lang.Object",
+            "long",
+            "java.lang.Object"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "sun.security.pkcs12.PKCS12KeyStore",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.security.pkcs12.PKCS12KeyStore$DualFormatPKCS12",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.security.provider.DSA$SHA224withDSA",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.security.provider.DSA$SHA256withDSA",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.security.provider.JavaKeyStore$DualFormatJKS",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.security.provider.JavaKeyStore$JKS",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.security.provider.MD5",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.security.provider.NativePRNG",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.security.SecureRandomParameters"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "sun.security.provider.SHA",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.security.provider.SHA2$SHA224",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.security.provider.SHA2$SHA256",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.security.provider.SHA5$SHA384",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.security.provider.SHA5$SHA512",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.security.provider.X509Factory",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.security.provider.certpath.PKIXCertPathValidator",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.security.rsa.PSSParameters",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.security.rsa.RSAKeyFactory$Legacy",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.security.rsa.RSAPSSSignature",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.security.rsa.RSASignature$SHA1withRSA",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.security.rsa.RSASignature$SHA224withRSA",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.security.rsa.RSASignature$SHA256withRSA",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.security.ssl.KeyManagerFactoryImpl$SunX509",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.security.ssl.SSLContextImpl$DefaultSSLContext",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.security.ssl.SSLContextImpl$TLSContext",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.security.ssl.TrustManagerFactoryImpl$PKIXFactory",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.security.x509.AuthorityInfoAccessExtension",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.Boolean",
+            "java.lang.Object"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "sun.security.x509.AuthorityKeyIdentifierExtension",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.Boolean",
+            "java.lang.Object"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "sun.security.x509.BasicConstraintsExtension",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.Boolean",
+            "java.lang.Object"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "sun.security.x509.CRLDistributionPointsExtension",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.Boolean",
+            "java.lang.Object"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "sun.security.x509.CertificatePoliciesExtension",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.Boolean",
+            "java.lang.Object"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "sun.security.x509.ExtendedKeyUsageExtension",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.Boolean",
+            "java.lang.Object"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "sun.security.x509.KeyUsageExtension",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.Boolean",
+            "java.lang.Object"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "sun.security.x509.NetscapeCertTypeExtension",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.Boolean",
+            "java.lang.Object"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "sun.security.x509.PrivateKeyUsageExtension",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.Boolean",
+            "java.lang.Object"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "sun.security.x509.SubjectAlternativeNameExtension",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.Boolean",
+            "java.lang.Object"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "sun.security.x509.SubjectKeyIdentifierExtension",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.Boolean",
+            "java.lang.Object"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "sun.text.resources.cldr.FormatData"
+    },
+    {
+      "type": "sun.text.resources.cldr.FormatData_en"
+    },
+    {
+      "type": "sun.text.resources.cldr.FormatData_en_US"
+    },
+    {
+      "type": "sun.util.resources.cldr.CalendarData"
+    },
+    {
+      "type": {
+        "proxy": [
+          "com.intellij.openapi.command.CommandListener"
+        ]
+      }
+    },
+    {
+      "type": {
+        "proxy": [
+          "com.intellij.openapi.vfs.VirtualFileListener"
+        ]
+      }
+    },
+    {
+      "type": {
+        "proxy": [
+          "com.intellij.psi.util.PsiModificationTracker$Listener"
+        ]
+      }
+    },
+    {
+      "type": {
+        "proxy": [
+          "java.lang.Deprecated",
+          "com.sun.xml.bind.v2.model.annotation.Locatable"
+        ]
+      }
+    },
+    {
+      "type": {
+        "proxy": [
+          "javax.xml.bind.annotation.XmlAccessorType",
+          "com.sun.xml.bind.v2.model.annotation.Locatable"
+        ]
+      }
+    },
+    {
+      "type": {
+        "proxy": [
+          "javax.xml.bind.annotation.XmlID",
+          "com.sun.xml.bind.v2.model.annotation.Locatable"
+        ]
+      }
+    },
+    {
+      "type": {
+        "proxy": [
+          "javax.xml.bind.annotation.XmlIDREF",
+          "com.sun.xml.bind.v2.model.annotation.Locatable"
+        ]
+      }
+    },
+    {
+      "type": {
+        "proxy": [
+          "javax.xml.bind.annotation.XmlRegistry",
+          "com.sun.xml.bind.v2.model.annotation.Locatable"
+        ]
+      }
+    },
+    {
+      "type": {
+        "proxy": [
+          "javax.xml.bind.annotation.adapters.XmlJavaTypeAdapter",
+          "com.sun.xml.bind.v2.model.annotation.Locatable"
+        ]
+      }
+    }
+  ],
+  "resources": [
+    {
+      "glob": "META-INF/services/com.android.tools.r8.internal.wd2"
+    },
+    {
+      "glob": "META-INF/services/com.github.ajalt.mordant.terminal.TerminalInterfaceProvider"
+    },
+    {
+      "glob": "META-INF/services/com.intellij.platform.diagnostic.telemetry.TelemetryManager"
+    },
+    {
+      "glob": "META-INF/services/com.intellij.platform.eel.EelSharedSecrets$EelFilesAccessor"
+    },
+    {
+      "glob": "META-INF/services/com.intellij.platform.eel.EelSharedSecrets$PlatformUtilAccessor"
+    },
+    {
+      "glob": "META-INF/services/io.opentelemetry.context.ContextStorageProvider"
+    },
+    {
+      "glob": "META-INF/services/java.net.spi.InetAddressResolverProvider"
+    },
+    {
+      "glob": "META-INF/services/java.net.spi.URLStreamHandlerProvider"
+    },
+    {
+      "glob": "META-INF/services/java.nio.channels.spi.SelectorProvider"
+    },
+    {
+      "glob": "META-INF/services/java.time.zone.ZoneRulesProvider"
+    },
+    {
+      "glob": "META-INF/services/java.util.spi.ResourceBundleControlProvider"
+    },
+    {
+      "glob": "META-INF/services/javax.xml.bind.JAXBContext"
+    },
+    {
+      "glob": "META-INF/services/javax.xml.bind.JAXBContextFactory"
+    },
+    {
+      "glob": "META-INF/services/javax.xml.parsers.DocumentBuilderFactory"
+    },
+    {
+      "glob": "META-INF/services/javax.xml.parsers.SAXParserFactory"
+    },
+    {
+      "glob": "META-INF/services/javax.xml.stream.XMLInputFactory"
+    },
+    {
+      "glob": "META-INF/services/org.jetbrains.amper.dependency.resolution.GraphSerializableTypesProvider"
+    },
+    {
+      "glob": "META-INF/services/org.slf4j.spi.SLF4JServiceProvider"
+    },
+    {
+      "glob": "META-INF/services/org.tinylog.configuration.ConfigurationLoader"
+    },
+    {
+      "glob": "META-INF/services/org.tinylog.provider.LoggingProvider"
+    },
+    {
+      "glob": "META-INF/services/org.tinylog.writers.Writer"
+    },
+    {
+      "glob": "com/android/repository/impl/generated/generic/v1/jaxb.index"
+    },
+    {
+      "glob": "com/android/repository/impl/generated/generic/v1/jaxb.properties"
+    },
+    {
+      "glob": "com/android/repository/impl/generated/generic/v2/jaxb.index"
+    },
+    {
+      "glob": "com/android/repository/impl/generated/generic/v2/jaxb.properties"
+    },
+    {
+      "glob": "com/android/repository/impl/generated/v1/jaxb.index"
+    },
+    {
+      "glob": "com/android/repository/impl/generated/v1/jaxb.properties"
+    },
+    {
+      "glob": "com/android/repository/impl/generated/v2/jaxb.index"
+    },
+    {
+      "glob": "com/android/repository/impl/generated/v2/jaxb.properties"
+    },
+    {
+      "glob": "com/android/sdklib/repository/generated/addon/v1/jaxb.index"
+    },
+    {
+      "glob": "com/android/sdklib/repository/generated/addon/v1/jaxb.properties"
+    },
+    {
+      "glob": "com/android/sdklib/repository/generated/addon/v2/jaxb.index"
+    },
+    {
+      "glob": "com/android/sdklib/repository/generated/addon/v2/jaxb.properties"
+    },
+    {
+      "glob": "com/android/sdklib/repository/generated/addon/v3/jaxb.index"
+    },
+    {
+      "glob": "com/android/sdklib/repository/generated/addon/v3/jaxb.properties"
+    },
+    {
+      "glob": "com/android/sdklib/repository/generated/addon/v4/jaxb.index"
+    },
+    {
+      "glob": "com/android/sdklib/repository/generated/addon/v4/jaxb.properties"
+    },
+    {
+      "glob": "com/android/sdklib/repository/generated/common/v1/jaxb.index"
+    },
+    {
+      "glob": "com/android/sdklib/repository/generated/common/v1/jaxb.properties"
+    },
+    {
+      "glob": "com/android/sdklib/repository/generated/common/v2/jaxb.index"
+    },
+    {
+      "glob": "com/android/sdklib/repository/generated/common/v2/jaxb.properties"
+    },
+    {
+      "glob": "com/android/sdklib/repository/generated/common/v3/jaxb.index"
+    },
+    {
+      "glob": "com/android/sdklib/repository/generated/common/v3/jaxb.properties"
+    },
+    {
+      "glob": "com/android/sdklib/repository/generated/common/v4/jaxb.index"
+    },
+    {
+      "glob": "com/android/sdklib/repository/generated/common/v4/jaxb.properties"
+    },
+    {
+      "glob": "com/android/sdklib/repository/generated/repository/v1/jaxb.index"
+    },
+    {
+      "glob": "com/android/sdklib/repository/generated/repository/v1/jaxb.properties"
+    },
+    {
+      "glob": "com/android/sdklib/repository/generated/repository/v2/jaxb.index"
+    },
+    {
+      "glob": "com/android/sdklib/repository/generated/repository/v2/jaxb.properties"
+    },
+    {
+      "glob": "com/android/sdklib/repository/generated/repository/v3/jaxb.index"
+    },
+    {
+      "glob": "com/android/sdklib/repository/generated/repository/v3/jaxb.properties"
+    },
+    {
+      "glob": "com/android/sdklib/repository/generated/repository/v4/jaxb.index"
+    },
+    {
+      "glob": "com/android/sdklib/repository/generated/repository/v4/jaxb.properties"
+    },
+    {
+      "glob": "com/android/sdklib/repository/generated/sysimg/v1/jaxb.index"
+    },
+    {
+      "glob": "com/android/sdklib/repository/generated/sysimg/v1/jaxb.properties"
+    },
+    {
+      "glob": "com/android/sdklib/repository/generated/sysimg/v2/jaxb.index"
+    },
+    {
+      "glob": "com/android/sdklib/repository/generated/sysimg/v2/jaxb.properties"
+    },
+    {
+      "glob": "com/android/sdklib/repository/generated/sysimg/v3/jaxb.index"
+    },
+    {
+      "glob": "com/android/sdklib/repository/generated/sysimg/v3/jaxb.properties"
+    },
+    {
+      "glob": "com/android/sdklib/repository/generated/sysimg/v4/jaxb.index"
+    },
+    {
+      "glob": "com/android/sdklib/repository/generated/sysimg/v4/jaxb.properties"
+    },
+    {
+      "glob": "com/android/sdklib/repository/generated/sysimg/v5/jaxb.index"
+    },
+    {
+      "glob": "com/android/sdklib/repository/generated/sysimg/v5/jaxb.properties"
+    },
+    {
+      "glob": "junit-listeners/amper-junit-event-protocol-jvm.jar"
+    },
+    {
+      "glob": "junit-listeners/amper-junit-listeners-jvm.jar"
+    },
+    {
+      "glob": "junit-listeners/annotations-13.0.jar"
+    },
+    {
+      "glob": "junit-listeners/classpath.txt"
+    },
+    {
+      "glob": "junit-listeners/kotlin-stdlib-2.4.21.jar"
+    },
+    {
+      "glob": "messages/DependencyResolutionBundle.properties"
+    },
+    {
+      "glob": "messages/DependencyResolutionBundle_en.properties"
+    },
+    {
+      "glob": "messages/DependencyResolutionBundle_en_GB.properties"
+    },
+    {
+      "glob": "messages/ProjectTemplatesBundle.properties"
+    },
+    {
+      "glob": "messages/ProjectTemplatesBundle_en.properties"
+    },
+    {
+      "glob": "messages/ProjectTemplatesBundle_en_GB.properties"
+    },
+    {
+      "glob": "messages/SchemaBundle.properties"
+    },
+    {
+      "glob": "messages/SchemaBundle_en.properties"
+    },
+    {
+      "glob": "messages/SchemaBundle_en_GB.properties"
+    },
+    {
+      "glob": "misc/registry.override.properties"
+    },
+    {
+      "glob": "misc/registry.properties"
+    },
+    {
+      "glob": "r8-version.properties"
+    },
+    {
+      "glob": "templates/templates.json"
+    },
+    {
+      "glob": "tinylog-dev.properties"
+    },
+    {
+      "glob": "tinylog-test.properties"
+    },
+    {
+      "glob": "tinylog.properties"
+    },
+    {
+      "module": "java.base",
+      "glob": "jdk/internal/icu/impl/data/icudt76b/nfc.nrm"
+    },
+    {
+      "module": "java.base",
+      "glob": "jdk/internal/icu/impl/data/icudt76b/nfkc.nrm"
+    },
+    {
+      "module": "java.base",
+      "glob": "jdk/internal/icu/impl/data/icudt76b/uprops.icu"
+    },
+    {
+      "module": "java.base",
+      "glob": "sun/net/idn/uidna.spp"
+    },
+    {
+      "bundle": "messages.DependencyResolutionBundle"
+    },
+    {
+      "bundle": "messages.ProjectTemplatesBundle"
+    },
+    {
+      "bundle": "messages.SchemaBundle"
+    }
+  ],
+  "foreign": {
+    "downcalls": [
+      {
+        "returnType": "jint",
+        "parameterTypes": [
+          "jint"
+        ]
+      }
+    ]
+  }
+}

@@ -6,6 +6,13 @@
 
 set -e -u
 
+script_path=$(realpath "$0")
+kotlin_cli_dist_dir=${script_path%/bin/*}
+native_cli="$kotlin_cli_dist_dir/bin/kotlin-cli"
+if [ -x "$native_cli" ] && [ "${KOTLIN_CLI_RUNTIME:-native}" != "jvm" ] && [ -z "${KOTLIN_CLI_JAVA_OPTIONS:-}" ]; then
+  KOTLIN_TOOLCHAIN_DISTRIBUTION_DIR="$kotlin_cli_dist_dir" exec "$native_cli" "$@"
+fi
+
 KOTLIN_CLI_JRE_DOWNLOAD_ROOT="${KOTLIN_CLI_JRE_DOWNLOAD_ROOT:-https:/}"
 
 {{include:common.template.sh}}
@@ -121,13 +128,6 @@ java_exe="$effective_kotlin_cli_java_home/bin/$java_binary"
 if [ '!' -x "$java_exe" ]; then
   die "Unable to find bin/java executable at $java_exe"
 fi
-
-# ********** Distribution path detection **********
-
-# We might need to resolve symbolic links here
-script_path=$(realpath "$0")
-# $0 = "$kotlin_cli_dist_dir/bin/launcher.sh", so need two levels higher to get to the root.
-kotlin_cli_dist_dir=$(dirname "$(dirname "$script_path")")
 
 # ********** Launch the Kotlin CLI **********
 

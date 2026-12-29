@@ -17,6 +17,7 @@ import java.util.zip.GZIPOutputStream
 import kotlin.io.path.createDirectories
 import kotlin.io.path.createParentDirectories
 import kotlin.io.path.inputStream
+import kotlin.io.path.isExecutable
 import kotlin.io.path.isRegularFile
 import kotlin.io.path.outputStream
 import kotlin.io.path.pathString
@@ -54,8 +55,11 @@ private fun Path.tarGzTo(archivePath: Path) {
     } 
 }
 
+private val executableFileMode = "755".toInt(radix = 8)
+
 private fun TarArchiveOutputStream.writeFile(file: Path, pathInTar: String) {
     val entry = TarArchiveEntry(file, pathInTar)
+    if (file.isExecutable()) entry.mode = executableFileMode
     putArchiveEntry(entry)
     file.inputStream().use { input -> input.copyTo(this) }
     closeArchiveEntry()

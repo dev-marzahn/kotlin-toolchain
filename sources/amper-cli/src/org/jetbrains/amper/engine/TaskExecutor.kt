@@ -18,6 +18,7 @@ import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import org.jetbrains.amper.cli.SoftTaskFailureException
 import org.jetbrains.amper.cli.UserReadableError
+import org.jetbrains.amper.cli.runtime.JvmRuntimeRequiredException
 import org.jetbrains.amper.cli.userReadableError
 import org.jetbrains.amper.core.extract.DirectoryInUseException
 import org.jetbrains.amper.events.sink.BuildEventSink
@@ -194,6 +195,8 @@ class TaskExecutor(
     ): ExecutionResult = try {
         val taskResult = runSingleTask(taskId, dependencyResults)
         ExecutionResult.Success(taskId, taskResult)
+    } catch (e: JvmRuntimeRequiredException) {
+        throw e
     } catch (e: Exception) {
         currentCoroutineContext().ensureActive() // cooperate with cancellations
         when (mode) {

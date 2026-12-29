@@ -11,6 +11,7 @@ import org.eclipse.aether.artifact.DefaultArtifact
 import org.eclipse.aether.repository.RemoteRepository
 import org.eclipse.aether.util.repository.AuthenticationBuilder
 import org.jetbrains.amper.cli.logging.infoNoConsole
+import org.jetbrains.amper.cli.runtime.requireJvmRuntime
 import org.jetbrains.amper.cli.terminal.printSuccessfulPublicationToMavenLocal
 import org.jetbrains.amper.cli.terminal.printSuccessfulPublicationToRemoteMaven
 import org.jetbrains.amper.cli.userReadableError
@@ -193,6 +194,7 @@ class MavenPublishTask(
         context(executionContext: TaskGraphExecutionContext)
         suspend fun getPlexusContainer(): PlexusContainer =
             plexusContainerCache.getOrPut(executionContext.executionUtils.executionId) {
+                requireJvmRuntime("Maven publishing discovers its components at run time")
                 createPlexusContainer().also { container ->
                     executionContext.executionUtils.addPostGraphExecutionHook {
                         spanBuilder("Dispose of Maven's PlexusContainer").use {

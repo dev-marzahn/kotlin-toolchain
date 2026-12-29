@@ -23,6 +23,7 @@ import org.jetbrains.amper.system.info.SystemInfo
 import org.slf4j.LoggerFactory
 import java.nio.file.Path
 import kotlin.io.path.div
+import kotlin.io.path.extension
 import kotlin.io.path.pathString
 
 private val kotlinReleases = CustomizableUrl(
@@ -42,7 +43,8 @@ internal class StandaloneKotlinCompiler(private val home: Path) {
     private val executable: Path
         get() = home / "bin" / if (OsFamily.current.isWindows) "kotlinc-native-image.exe" else "kotlinc-native-image"
 
-    fun supports(plugins: List<ResolvedCompilerPlugin>): Boolean = plugins.all { it.config.id in builtInPluginIds }
+    fun supports(sourceFiles: List<Path>, plugins: List<ResolvedCompilerPlugin>): Boolean =
+        sourceFiles.all { it.extension == "kt" } && plugins.all { it.config.id in builtInPluginIds }
 
     context(problemReporter: ProblemReporter)
     suspend fun compile(

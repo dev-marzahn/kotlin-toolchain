@@ -452,7 +452,8 @@ internal class JvmCompileTask(
             friendPaths = friendPaths,
         )
 
-        val standaloneCompiler = kotlinToolchainsResult.standaloneCompiler?.takeIf { it.supports(compilerPlugins) }
+        val standaloneCompiler = kotlinToolchainsResult.standaloneCompiler
+            ?.takeIf { it.supports(sourceFiles, compilerPlugins) }
         if (standaloneCompiler != null) {
             return compileKotlinWithStandaloneCompiler(standaloneCompiler, jdk, sourceFiles, compilerArgs, tempRoot)
         }

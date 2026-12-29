@@ -18,6 +18,8 @@ import org.jetbrains.amper.cli.analytics.toInvokedCommand
 import org.jetbrains.amper.cli.commands.LogsDirAwareInternalError
 import org.jetbrains.amper.cli.commands.RootCommand
 import org.jetbrains.amper.cli.logging.withoutConsoleLogging
+import org.jetbrains.amper.cli.runtime.JvmRuntimeRequiredException
+import org.jetbrains.amper.cli.runtime.rerunOnJvmRuntime
 import org.jetbrains.amper.cli.shutdown.CliShutdownManager
 import org.jetbrains.amper.cli.telemetry.TelemetryEnvironment
 import org.jetbrains.amper.cli.terminal.createMordantTerminal
@@ -88,13 +90,16 @@ suspend fun main(args: Array<String>) {
         exitProcess(e.exitCode)
     } catch (e: UserReadableError) {
         handleUserError(e)
+    } catch (_: JvmRuntimeRequiredException) {
+        exitProcess(rerunOnJvmRuntime(args.asList()))
     } catch (e: LogsDirAwareInternalError) {
-        val effectiveException = e.cause
-        if (effectiveException is UserReadableError) {
-            handleUserError(effectiveException)
-        } else {
-            printInternalError(effectiveException, e.logsDir)
-            exitProcess(1)
+        when (val effectiveException = e.cause) {
+            is UserReadableError -> handleUserError(effectiveException)
+            is JvmRuntimeRequiredException -> exitProcess(rerunOnJvmRuntime(args.asList()))
+            else -> {
+                printInternalError(effectiveException, e.logsDir)
+                exitProcess(1)
+            }
         }
     } catch (_: CancellationException) {
         // We reach this place when the CliShutdownManager cancels the commandChainExecutionScope (which makes the scope

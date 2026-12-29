@@ -9,6 +9,7 @@ import io.opentelemetry.api.OpenTelemetry
 import org.jetbrains.amper.buildinfo.AmperBuild
 import org.jetbrains.amper.cli.UserReadableError
 import org.jetbrains.amper.cli.context.ProjectCliContext
+import org.jetbrains.amper.cli.runtime.requireJvmRuntime
 import org.jetbrains.amper.cli.userReadableError
 import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.frontend.Model
@@ -31,6 +32,7 @@ import kotlin.io.path.pathString
  * @throws UserReadableError if any error (or fatal error) is diagnosed in the model
  */
 internal suspend fun ProjectCliContext.preparePluginsAndReadModel(): Model {
+    if (projectContext.usesPlugins()) requireJvmRuntime("the project uses plugins")
     val pluginData = spanBuilder("Prepare plugins")
         .use { preparePlugins(context = this@preparePluginsAndReadModel) }
     val mavenPluginsWithXmls = spanBuilder("Prepare Maven plugins").use {
@@ -64,6 +66,9 @@ internal suspend fun ProjectCliContext.preparePluginsAndReadModel(): Model {
     checkUniqueModuleNames(model.modules)
     return model
 }
+
+private fun AmperProjectContext.usesPlugins(): Boolean =
+    enabledLocalAmperPluginModuleFiles.isNotEmpty() || externalMavenPlugins.isNotEmpty()
 
 /**
  * Dedicated incremental cache for downloading maven plugins meta-information.

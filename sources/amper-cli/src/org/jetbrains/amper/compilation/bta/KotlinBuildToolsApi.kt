@@ -10,6 +10,7 @@ import com.github.ajalt.mordant.terminal.Terminal
 import org.apache.maven.artifact.versioning.ComparableVersion
 import org.jetbrains.amper.cli.lazyload.ExtraClasspath
 import org.jetbrains.amper.cli.logging.withoutConsoleLogging
+import org.jetbrains.amper.cli.runtime.requireJvmRuntime
 import org.jetbrains.amper.compilation.KotlinArtifactsDownloader
 import org.jetbrains.amper.concurrency.AsyncConcurrentMap
 import org.jetbrains.amper.frontend.AmperModule
@@ -42,6 +43,7 @@ internal suspend fun KotlinToolchains.Companion.loadMaybeCachedImpl(
     kotlinVersion: KotlinVersion,
     downloader: KotlinArtifactsDownloader,
 ): KotlinToolchains = KotlinBuildToolsImplCache.computeIfAbsent(kotlinVersion.notation) {
+    requireJvmRuntime("the Kotlin Build Tools API is loaded into the current process")
     val effectiveJars = buildList {
         addAll(downloader.downloadKotlinBuildToolsImpl(kotlinVersion))
 

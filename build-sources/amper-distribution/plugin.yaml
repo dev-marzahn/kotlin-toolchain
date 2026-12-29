@@ -13,7 +13,13 @@ tasks:
         cliTgz: ${taskOutputDir}/cli.tgz
         wrappersDir: ${taskOutputDir}/wrappers
         installersDir: ${taskOutputDir}/installers
-      unpackedDistDir: ${tasks.buildUnpacked.action.outputDir}
+      unpackedDistDir: ${tasks.buildNative.action.outputDir}
+
+  buildNative:
+    action: !addNativeCli
+      jvmDistributionDir: ${tasks.buildUnpacked.action.outputDir}
+      metadataDir: ${module.rootDir}/native-image
+      outputDir: ${taskOutputDir}/dist
 
   buildUnpacked:
     action: !buildUnpackedDist
@@ -70,6 +76,9 @@ commands:
 
   - name: buildUnpackedDistribution
     performedBy: buildUnpacked
+
+  - name: buildNativeDistribution
+    performedBy: buildNative
 
   - buildSdkmanArchive
 

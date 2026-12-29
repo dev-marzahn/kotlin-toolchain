@@ -1,0 +1,26 @@
+{
+  "resources": [
+    { "glob": "fus-metadata/**" },
+    { "glob": "junit-listeners/**" },
+    { "glob": "messages/**" },
+    { "glob": "templates/**" },
+    { "glob": "wrappers/**" },
+    { "bundle": "messages.AnalysisBundle" },
+    { "bundle": "messages.AndroidSdkProvisioningBundle" },
+    { "bundle": "messages.CliBundle" },
+    { "bundle": "messages.CoreBundle" },
+    { "bundle": "messages.CoreDeprecatedMessagesBundle" },
+    { "bundle": "messages.DependencyResolutionBundle" },
+    { "bundle": "messages.FrontendDrBundle" },
+    { "bundle": "messages.FrontendTaskGraphBundle" },
+    { "bundle": "messages.JdkProvisioningBundle" },
+    { "bundle": "messages.MavenConverterBundle" },
+    { "bundle": "messages.ProjectTemplatesBundle" },
+    { "bundle": "messages.SchemaBundle" },
+    { "bundle": "messages.SchemaProcessorBundle" },
+    { "bundle": "messages.TomlBundle" },
+    { "bundle": "messages.UtilBundle" },
+    { "bundle": "messages.XcodeCoreBundle" },
+    { "bundle": "messages.YAMLBundle" }
+  ]
+}
