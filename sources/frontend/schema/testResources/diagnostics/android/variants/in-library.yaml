@@ -1,0 +1,8 @@
+product:
+  type: kmp/lib
+  platforms: [ jvm, android ]
+
+<![Error] Only `android/app` modules have variants. Remove `variants` from this `kmp/lib` module.!>variants:
+  debug:
+    dependencies:
+      - com.example:inspector:1.0<!>

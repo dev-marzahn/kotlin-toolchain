@@ -1,0 +1,51 @@
+package org.jetbrains.amper.frontend.schema.diagnostics
+
+import org.jetbrains.amper.frontend.helpers.FrontendTestCaseBase
+import org.jetbrains.amper.frontend.helpers.diagnosticsTest
+import org.junit.jupiter.api.Tag
+import kotlin.io.path.Path
+import kotlin.io.path.div
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+@Tag("gold-file")
+class AndroidVariantDiagnosticsTest :
+    FrontendTestCaseBase(Path("testResources") / "diagnostics" / "android" / "variants") {
+
+    @Test
+    fun `a library cannot have variants`() {
+        diagnosticsTest("in-library")
+    }
+
+    @Test
+    fun `a template cannot have variants`() {
+        diagnosticsTest("in-template") { problems ->
+            assertEquals(["Unknown property `variants`"], problems.map { it.message })
+        }
+    }
+
+    @Test
+    fun `an added variant is based on another existing variant`() {
+        diagnosticsTest("based-on")
+    }
+
+    @Test
+    fun `a variant name fits into folder and task names`() {
+        diagnosticsTest("names")
+    }
+
+    @Test
+    fun `dependencies of a variant exist and have no qualifier`() {
+        diagnosticsTest("dependencies")
+    }
+
+    @Test
+    fun `nothing inside a variant has a platform qualifier`() {
+        diagnosticsTest("qualifiers")
+    }
+
+    @Test
+    fun `the signing of a variant is either a key or an enabled keystore`() {
+        diagnosticsTest("signing")
+    }
+}

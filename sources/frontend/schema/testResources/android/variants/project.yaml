@@ -1,0 +1,5 @@
+modules:
+  - app
+  - app-without-variants
+  - demo
+  - library
