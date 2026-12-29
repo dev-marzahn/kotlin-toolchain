@@ -19,7 +19,7 @@ internal class NativeImage(
     val sharedMetadataDirs: List<Path> = emptyList(),
     val preservedPackages: List<String>,
     val classesInitializedAtBuildTime: List<String>,
-    val options: List<String>,
+    val options: List<String> = emptyList(),
 )
 
 internal fun NativeImage.build(executable: Path) {

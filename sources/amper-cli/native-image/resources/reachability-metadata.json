@@ -1,6 +1,5 @@
 {
   "resources": [
-    { "glob": "driver/package/**" },
     { "glob": "fus-metadata/**" },
     { "glob": "junit-listeners/**" },
     { "glob": "messages/**" },
@@ -22,7 +21,13 @@
     { "bundle": "messages.TomlBundle" },
     { "bundle": "messages.UtilBundle" },
     { "bundle": "messages.XcodeCoreBundle" },
-    { "bundle": "messages.YAMLBundle" }
+    { "bundle": "messages.YAMLBundle" },
+    { "bundle": "org.eclipse.jgit.gitrepo.internal.RepoText" },
+    { "bundle": "org.eclipse.jgit.internal.JGitText" },
+    { "bundle": "org.eclipse.jgit.internal.storage.dfs.DfsText" }
+  ],
+  "reflection": [
+    { "type": "io.ktor.network.selector.InterestSuspensionsMap", "allDeclaredFields": true }
   ],
   "foreign": {
     "downcalls": [

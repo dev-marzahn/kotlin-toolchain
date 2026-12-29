@@ -28,7 +28,6 @@ fun addNativeCli(
         preservedPackages = listOf(
             "com.intellij.*",
             "com.jetbrains.cidr.*",
-            "com.microsoft.playwright.*",
             "jetbrains.buildServer.messages.*",
             "kotlinx.coroutines.*",
             "org.eclipse.jgit.*",
@@ -38,6 +37,5 @@ fun addNativeCli(
         ),
         classesInitializedAtBuildTime =
             listOf("com.google.common", "org.xml.sax", "sun.misc.Unsafe\$MemoryAccessOption"),
-        options = listOf("-Ob", "--initialize-at-run-time=io.netty"),
     ).build(outputDir / "bin" / "kotlin-cli")
 }

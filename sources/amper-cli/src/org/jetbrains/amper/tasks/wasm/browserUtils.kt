@@ -5,9 +5,9 @@
 package org.jetbrains.amper.tasks.wasm
 
 import io.ktor.http.*
+import io.ktor.server.cio.*
 import io.ktor.server.engine.*
 import io.ktor.server.http.content.*
-import io.ktor.server.netty.*
 import io.ktor.server.routing.*
 import kotlinx.coroutines.CoroutineScope
 import java.net.InetAddress
@@ -29,7 +29,7 @@ internal fun CoroutineScope.setupServer(
     appDirectory: Path,
 ): EmbeddedServer<out ApplicationEngine, out ApplicationEngine.Configuration> {
     return embeddedServer(
-        Netty,
+        CIO,
         host = InetAddress.getLoopbackAddress().hostAddress,
         port = port
     ) {

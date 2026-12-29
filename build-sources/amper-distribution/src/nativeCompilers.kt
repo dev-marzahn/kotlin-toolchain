@@ -21,7 +21,15 @@ private val preservedPsiPackages = listOf(
     "org.jetbrains.kotlin.com.intellij.psi.*",
 )
 
-private val classesInitializedAtBuildTime = listOf("sun.misc.Unsafe\$MemoryAccessOption")
+private val preservedInteropPackages = listOf(
+    "clang",
+    "llvm",
+    "kotlinx.cinterop.*",
+    "org.jetbrains.kotlin.backend.konan.llvm",
+    "org.jetbrains.kotlin.native.interop.indexer",
+)
+
+private val classesInitializedAtBuildTime= listOf("sun.misc.Unsafe\$MemoryAccessOption")
 
 private val compilerOptions = listOf(
     "-H:+AddAllCharsets",
@@ -68,7 +76,8 @@ fun buildKonanCompiler(
         classpath = konanCompilerClasspath(pluginsClasspath, DefaultVersions.kotlin),
         configurationDir = configurationDir,
         sharedMetadataDirs = listOf(sharedMetadataDir),
-        preservedPackages = preservedPsiPackages + "org.jetbrains.kotlin.cli.common.arguments",
+        preservedPackages = preservedPsiPackages + preservedInteropPackages +
+                "org.jetbrains.kotlin.cli.common.arguments",
         classesInitializedAtBuildTime = classesInitializedAtBuildTime,
         options = compilerOptions,
     ).build(outputDir / "konan-compiler")

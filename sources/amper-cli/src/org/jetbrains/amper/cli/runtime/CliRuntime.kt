@@ -2,9 +2,6 @@ package org.jetbrains.amper.cli.runtime
 
 import org.jetbrains.amper.cli.lazyload.distributionRoot
 import org.jetbrains.amper.system.info.OsFamily
-import java.net.URI
-import java.nio.file.FileSystemAlreadyExistsException
-import java.nio.file.FileSystems
 import java.nio.file.Path
 import kotlin.io.path.deleteRecursively
 import kotlin.io.path.div
@@ -16,15 +13,6 @@ internal class JvmRuntimeRequiredException(reason: String) : RuntimeException("T
 
 internal fun requireJvmRuntime(reason: String) {
     if (isNativeExecutable) throw JvmRuntimeRequiredException(reason)
-}
-
-internal fun openEmbeddedResourcesAsFiles() {
-    if (!isNativeExecutable) return
-    try {
-        val _ = FileSystems.newFileSystem(URI("resource:/"), emptyMap<String, Any>())
-    } catch (_: FileSystemAlreadyExistsException) {
-        return
-    }
 }
 
 internal fun rerunOnJvmRuntime(args: List<String>, logsDirOfThisRun: Path?): Int {
