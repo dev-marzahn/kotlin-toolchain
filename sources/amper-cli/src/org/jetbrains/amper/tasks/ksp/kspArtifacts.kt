@@ -6,7 +6,9 @@ package org.jetbrains.amper.tasks.ksp
 
 import org.jetbrains.amper.cli.context.AmperBuildOutputRoot
 import org.jetbrains.amper.frontend.Fragment
+import org.jetbrains.amper.tasks.artifacts.JvmResourcesDirArtifact
 import org.jetbrains.amper.tasks.artifacts.KotlinJavaSourceDirArtifact
+import org.jetbrains.amper.util.BuildVariant
 import java.nio.file.Path
 
 /**
@@ -16,7 +18,18 @@ class KspGeneratedKotlinJavaSourceDirArtifact(
     buildOutputRoot: AmperBuildOutputRoot,
     fragment: Fragment,
     override val conventionPath: Path?,
+    override val androidVariant: BuildVariant?,
 ) : KotlinJavaSourceDirArtifact(
+    buildOutputRoot,
+    fragment,
+)
+
+class KspGeneratedJvmResourcesDirArtifact(
+    buildOutputRoot: AmperBuildOutputRoot,
+    fragment: Fragment,
+    override val conventionPath: Path?,
+    override val androidVariant: BuildVariant?,
+) : JvmResourcesDirArtifact(
     buildOutputRoot,
     fragment,
 )

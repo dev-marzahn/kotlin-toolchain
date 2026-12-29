@@ -13,26 +13,26 @@ import org.jetbrains.amper.frontend.LeafFragment
 import org.jetbrains.amper.frontend.Platform
 import org.jetbrains.amper.frontend.isDescendantOf
 import org.jetbrains.amper.tasks.native.NativeTaskType
-import org.jetbrains.amper.util.BuildType
+import org.jetbrains.amper.util.BuildVariant
 
 internal fun compilationTaskNameFor(
     module: AmperModule,
     platform: Platform,
     isTest: Boolean,
-    buildType: BuildType,
+    variant: BuildVariant,
 ): TaskName = when {
     platform.isDescendantOf(Platform.ANDROID) -> CommonTaskType.Compile.getTaskName(
         module = module,
         platform = platform,
         isTest = isTest,
-        buildType = buildType,
+        variant = variant,
     )
 
     platform.isDescendantOf(Platform.NATIVE) -> NativeTaskType.CompileKLib.getTaskName(
         module = module,
         platform = platform,
         isTest = isTest,
-        buildType = buildType,
+        buildType = variant.buildType,
     )
 
     else -> CommonTaskType.Compile.getTaskName(

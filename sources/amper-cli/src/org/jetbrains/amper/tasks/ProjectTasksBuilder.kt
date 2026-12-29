@@ -37,14 +37,19 @@ import org.jetbrains.amper.tasks.native.swiftpm.setupSwiftPMTasks
 import org.jetbrains.amper.tasks.wasm.setupWasmJsTasks
 import org.jetbrains.amper.tasks.wasm.setupWasmWasiTasks
 import org.jetbrains.amper.util.BuildType
+import org.jetbrains.amper.util.BuildVariant
+import org.jetbrains.amper.util.androidBuildVariants
 
 data class ModuleSequenceCtx(
     val module: AmperModule,
     val moduleDependencies: ModuleDependencies,
     val platform: Platform = Platform.COMMON,
     val isTest: Boolean = false,
-    val buildType: BuildType = BuildType.Debug,
-)
+    val variant: BuildVariant = BuildVariant.Debug,
+) {
+    val buildType: BuildType
+        get() = variant.buildType
+}
 
 data class ModuleDependencySequenceCtx(
     val module: AmperModule,
@@ -74,14 +79,14 @@ class ProjectTasksBuilder(
         setupCommonTasks(moduleDependenciesMap)
         setupJvmTasks(moduleDependenciesMap)
         setupMavenCompatibilityTasks()
-        setupAndroidTasks(moduleDependenciesMap)
+        setupAndroidTasks()
         setupNativeTasks(moduleDependenciesMap)
         setupSwiftPMTasks()
         setupWasmJsTasks(moduleDependenciesMap)
         setupWasmWasiTasks()
         setupJsTasks()
         setupIosTasks(moduleDependenciesMap)
-        setupKspTasks(moduleDependenciesMap)
+        setupKspTasks()
         setupJavaAnnotationProcessingTasks()
         setupComposeTasks()
         setupAmperPluginTasks()
@@ -143,7 +148,10 @@ class ProjectTasksBuilder(
     }
 
     fun Sequence<ModuleSequenceCtx>.alsoBuildTypes(buildTypes: List<BuildType> = BuildType.entries) =
-        flatMap { ctx -> buildTypes.map { ctx.copy(buildType = it) } }
+        flatMap { ctx -> buildTypes.map { ctx.copy(variant = BuildVariant(it)) } }
+
+    internal fun Sequence<ModuleSequenceCtx>.alsoAndroidVariants() =
+        flatMap { ctx -> ctx.module.androidBuildVariants.map { ctx.copy(variant = it) } }
 
     fun Sequence<ModuleSequenceCtx>.filterModuleType(type: (ProductType) -> Boolean) =
         filter { type(it.module.type) }

@@ -49,10 +49,10 @@ import org.jetbrains.amper.tasks.ClasspathProvider
 import org.jetbrains.amper.tasks.TaskOutputRoot
 import org.jetbrains.amper.tasks.TaskResult
 import org.jetbrains.amper.tasks.artifacts.ArtifactTaskBase
-import org.jetbrains.amper.tasks.artifacts.JvmResourcesDirArtifact
 import org.jetbrains.amper.tasks.artifacts.KotlinJavaSourceDirArtifact
 import org.jetbrains.amper.tasks.artifacts.Selectors
 import org.jetbrains.amper.tasks.artifacts.api.Quantifier
+import org.jetbrains.amper.tasks.artifacts.generatedCodeRoot
 import org.jetbrains.amper.tasks.identificationPhrase
 import org.jetbrains.amper.tasks.jvm.JvmCompileTask
 import org.jetbrains.amper.tasks.jvm.ProvideJdkTask
@@ -61,6 +61,7 @@ import org.jetbrains.amper.tasks.native.requireKotlinNativeCompiler
 import org.jetbrains.amper.tasks.web.WebCompileKlibTask
 import org.jetbrains.amper.telemetry.spanBuilder
 import org.jetbrains.amper.telemetry.use
+import org.jetbrains.amper.util.BuildVariant
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 import java.io.IOException
@@ -75,7 +76,8 @@ internal class KspTask(
     private val isTest: Boolean,
     private val fragments: List<Fragment>,
     private val platform: Platform,
-    private val buildOutputRoot: AmperBuildOutputRoot,
+    androidVariant: BuildVariant?,
+    buildOutputRoot: AmperBuildOutputRoot,
     private val userCacheRoot: AmperUserCacheRoot,
     private val tempRoot: AmperProjectTempRoot,
     private val taskOutputRoot: TaskOutputRoot,
@@ -110,22 +112,27 @@ internal class KspTask(
         )
     }
 
+    private val generatedCodeRoot = buildOutputRoot.generatedCodeRoot(androidVariant)
+
     private val generatedKotlinSourceDir by KspGeneratedKotlinJavaSourceDirArtifact(
         buildOutputRoot,
         fragment = leafFragment,
-        conventionPath = leafFragment.kspGeneratedKotlinSourcesPath(buildOutputRoot.path),
+        conventionPath = leafFragment.kspGeneratedKotlinSourcesPath(generatedCodeRoot),
+        androidVariant = androidVariant,
     )
 
     private val generatedJavaSourceDir by KspGeneratedKotlinJavaSourceDirArtifact(
         buildOutputRoot,
         fragment = leafFragment,
-        conventionPath = leafFragment.kspGeneratedJavaSourcesPath(buildOutputRoot.path),
+        conventionPath = leafFragment.kspGeneratedJavaSourcesPath(generatedCodeRoot),
+        androidVariant = androidVariant,
     )
 
-    private val generatedJvmResourcesDir by JvmResourcesDirArtifact(
+    private val generatedJvmResourcesDir by KspGeneratedJvmResourcesDirArtifact(
         buildOutputRoot,
         fragment = leafFragment,
-        conventionPath = leafFragment.kspGeneratedResourcesPath(buildOutputRoot.path),
+        conventionPath = leafFragment.kspGeneratedResourcesPath(generatedCodeRoot),
+        androidVariant = androidVariant,
     )
 
     context(executionContext: TaskGraphExecutionContext)
@@ -169,7 +176,7 @@ internal class KspTask(
             kotlinSourcesDir = generatedKotlinSourceDir.path,
             javaSourcesDir = generatedJavaSourceDir.path,
             resourcesDir = generatedJvmResourcesDir.path,
-            classesDir = leafFragment.kspGeneratedClassesPath(buildOutputRoot.path),
+            classesDir = leafFragment.kspGeneratedClassesPath(generatedCodeRoot),
         )
         ksp.runKsp(
             compileLibraries = compileLibraries,

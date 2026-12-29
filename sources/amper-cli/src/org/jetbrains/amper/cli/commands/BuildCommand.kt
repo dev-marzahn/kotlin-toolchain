@@ -8,7 +8,7 @@ import com.github.ajalt.clikt.core.Context
 import com.github.ajalt.clikt.parameters.options.multiple
 import com.github.ajalt.clikt.parameters.options.unique
 import org.jetbrains.amper.cli.context.ProjectCliContext
-import org.jetbrains.amper.cli.options.buildTypeOption
+import org.jetbrains.amper.cli.options.variantOption
 import org.jetbrains.amper.cli.options.leafPlatformOption
 import org.jetbrains.amper.cli.options.moduleOption
 import org.jetbrains.amper.cli.withBackend
@@ -26,7 +26,7 @@ internal class BuildCommand : AmperModelAwareCommand(name = "build") {
                 "By default, sources are built for all platforms."
     ).multiple().unique()
 
-    private val buildTypes by buildTypeOption(
+    private val variants by variantOption(
         help = "Build the specified variant. This option can be repeated to build several variants. " +
                 "Debug variant is built by default.",
     ).multiple().unique()
@@ -38,7 +38,7 @@ internal class BuildCommand : AmperModelAwareCommand(name = "build") {
             backend.build(
                 platforms = platforms.takeIf { it.isNotEmpty() },
                 modules = modules.takeIf { it.isNotEmpty() },
-                buildTypes = buildTypes.takeIf { it.isNotEmpty() },
+                variants = variants.takeIf { it.isNotEmpty() },
             )
         }
         printSuccessfulCommandConclusion("Build successful")

@@ -68,6 +68,7 @@ import org.jetbrains.amper.tasks.native.swiftpm.checkNoPublishedLocalSwiftPackag
 import org.jetbrains.amper.telemetry.spanBuilder
 import org.jetbrains.amper.telemetry.useWithoutCoroutines
 import org.jetbrains.amper.util.BuildType
+import org.jetbrains.amper.util.BuildVariant
 import org.jetbrains.amper.util.currentHostRunnablePlatforms
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
@@ -145,13 +146,11 @@ class AmperBackend(
      * If [platforms] is specified, only compilation/linking for those platforms should be run.
      *
      * If [modules] is specified, only compilation/linking for those modules should be run.
-     *
-     * If [buildTypes] are specified, only compilation/linking
      */
     suspend fun build(
         platforms: Set<Platform>? = null,
         modules: Set<String>? = null,
-        buildTypes: Set<BuildType>? = null,
+        variants: Set<String>? = null,
     ) {
         val possibleCompilationPlatforms = if (OsFamily.current.isMac) {
             Platform.leafPlatforms
@@ -162,6 +161,7 @@ class AmperBackend(
 
         val platformsToCompile = platforms ?: possibleCompilationPlatforms
         val modulesToCompile = (modules?.map { model.getModuleByName(it) } ?: model.modules).toSet()
+        val requestedVariants = variants?.let { modulesToCompile.requireVariants(it) }
 
         val tasksOfModules = taskGraph
             .tasks
@@ -170,10 +170,11 @@ class AmperBackend(
 
         val tasksOfModulesAndPlatforms = tasksOfModules.filter { it.platform in platformsToCompile }
 
+        requestedVariants?.let { tasksOfModulesAndPlatforms.warnAboutModulesWithout(it) }
         val tasks = tasksOfModulesAndPlatforms
-            .filterByBuildTypeAndReport(
-                explicit = buildTypes,
-                default = BuildType.Debug,
+            .filterByVariantAndReport(
+                explicit = requestedVariants,
+                default = BuildVariant.Debug,
             )
 
         // TODO select platforms and modules to compile up front in the command, and move the FUS event there
@@ -182,7 +183,7 @@ class AmperBackend(
             modulesFiltered = modules != null
             builtPlatforms = tasks.map { it.platform.toFusPlatform() }
             requestedPlatforms = platforms?.map { it.toFusPlatform() }
-            requestedBuildTypes = buildTypes?.map { it.toFusBuildType() }
+            requestedBuildTypes = requestedVariants?.mapToSet { it.buildType.toFusBuildType() }?.toList()
         }
 
         val taskIds = tasks.mapToSet { it.id }
@@ -211,14 +212,12 @@ class AmperBackend(
      *
      * If [modules] is specified, only packaging for those modules should be run.
      *
-     * If [buildTypes] are specified, only packaging for those build types should be run.
-     *
      * If [formats] is specified, only packaging in those formats should be run.
      */
     suspend fun `package`(
         platforms: Set<Platform>? = null,
         modules: Set<String>? = null,
-        buildTypes: Set<BuildType>? = null,
+        variants: Set<String>? = null,
         formats: Set<PackageTask.Format>? = null,
     ): List<Path> {
         val possiblePlatforms = if (OsFamily.current.isMac) {
@@ -230,22 +229,26 @@ class AmperBackend(
 
         val platformsToPackage = platforms ?: possiblePlatforms
         val modulesToPackage = (modules?.map { model.getModuleByName(it) } ?: model.modules).toSet()
+        val requestedVariants = variants?.let { modulesToPackage.requireVariants(it) }
         val formatsToPackage = formats ?: PackageTask.Format.entries.toSet()
 
         if (formats != null && PackageTask.Format.Ipa in formats) {
             checkIpaPackagingIsPossible(explicitModules = modules?.let { modulesToPackage })
         }
 
-        val selectedPackageTasks = taskGraph
+        val packageTasks = taskGraph
             .tasks
             .filterIsInstance<PackageTask>()
             .filter {
                 it.module in modulesToPackage &&
                 (it.platform == null || it.platform in platformsToPackage) &&
                 it.format in formatsToPackage
-            }.filterByBuildTypeAndReport(
-                explicit = buildTypes,
-                default = BuildType.Release,
+            }
+        requestedVariants?.let { packageTasks.warnAboutModulesWithout(it) }
+        val selectedPackageTasks = packageTasks
+            .filterByVariantAndReport(
+                explicit = requestedVariants,
+                default = BuildVariant.Release,
             )
 
         if (selectedPackageTasks.any { it.format == PackageTask.Format.Ipa }) {
@@ -254,9 +257,13 @@ class AmperBackend(
         }
         val taskIds = selectedPackageTasks.map { it.id }.toSet()
 
+        val missingBundles = requestedVariants
+            ?.takeIf { Platform.ANDROID in platformsToPackage && PackageTask.Format.Aab in formatsToPackage }
+            ?.let { modulesToPackage.explainMissingBundles(it) }
         if (taskIds.isEmpty()) {
-            userReadableError("No package tasks were found")
+            userReadableError(listOfNotNull("No package tasks were found", missingBundles).joinToString(". "))
         }
+        missingBundles?.let(logger::warn)
 
         logger.debug("Selected tasks to package: ${formatTaskNames(taskIds)}")
         val results = taskExecutor.runTasksAndReportOnFailure(taskIds)
@@ -371,12 +378,17 @@ class AmperBackend(
         includeModules: Set<String>?,
         requestedPlatforms: Set<Platform>?,
         excludeModules: Set<String>,
-        buildType: BuildType?,
+        variant: String?,
     ) {
         require(requestedPlatforms == null || requestedPlatforms.isNotEmpty())
 
         val moduleNamesToCheck = (includeModules ?: emptySet()) + excludeModules
         moduleNamesToCheck.forEach { model.getModuleByName(it) }
+
+        val selectedModules = model.modules
+            .filter { includeModules == null || it.userReadableName in includeModules }
+            .filter { it.userReadableName !in excludeModules }
+        val requestedVariants = variant?.let { selectedModules.requireVariants(setOf(it)) }
 
         requestedPlatforms
             ?.filter { it !in currentHostRunnablePlatforms }
@@ -397,11 +409,14 @@ class AmperBackend(
         }
 
         val platformsToTest = requestedPlatforms ?: currentHostRunnablePlatforms
-        val platformTestTasks = allTestTasks
-            .filter { it.platform in platformsToTest }
-            .filterByBuildTypeAndReport(
-                explicit = buildType?.let(::setOf),
-                default = BuildType.Debug,
+        val testTasksOfPlatforms = allTestTasks.filter { it.platform in platformsToTest }
+        requestedVariants?.let { variants ->
+            testTasksOfPlatforms.filter { it.module in selectedModules }.warnAboutModulesWithout(variants)
+        }
+        val platformTestTasks = testTasksOfPlatforms
+            .filterByVariantAndReport(
+                explicit = requestedVariants,
+                default = BuildVariant.Debug,
             )
         requestedPlatforms?.filter { requestedPlatform ->
             platformTestTasks.none { it.platform == requestedPlatform }
@@ -436,7 +451,7 @@ class AmperBackend(
             modulesFiltered = includeModules != null || excludeModules.isNotEmpty()
             testedPlatforms = testTasks.mapToSet { it.platform.toFusPlatform() }.toList()
             this.requestedPlatforms = requestedPlatforms?.map { it.toFusPlatform() } ?: []
-            requestedBuildType = buildType?.toFusBuildType()
+            requestedBuildType = requestedVariants?.first()?.buildType?.toFusBuildType()
             usedTestFilterKinds = runSettings.testFilters.fusTestFilterKinds().toList()
         }
 
@@ -481,9 +496,9 @@ class AmperBackend(
                 CheckEntry.Tests ->
                     taskGraph.tasks.filterIsInstance<TestTask>().filter {
                         it.module in selectedModules && it.platform in currentHostRunnablePlatforms
-                    }.filterByBuildTypeAndReport(
+                    }.filterByVariantAndReport(
                         explicit = null,
-                        default = BuildType.Debug,
+                        default = BuildVariant.Debug,
                     ).map { it.id }
             }
         }.toSet()
@@ -547,7 +562,7 @@ class AmperBackend(
             .flatMap { result -> result.changes }
     }
 
-    suspend fun runApplication(moduleToRun: AmperModule, platform: Platform, buildType: BuildType?) {
+    suspend fun runApplication(moduleToRun: AmperModule, platform: Platform, variant: String?) {
         if (platform !in moduleToRun.leafPlatforms) {
             userReadableError("""
                 Platform '${platform.pretty}' is not found for module '${moduleToRun.userReadableName}'.
@@ -563,9 +578,9 @@ class AmperBackend(
             .filterIsInstance<RunTask>()
             .filterIf(runSettings.composeHotReloadMode) { it is JvmHotRunTask }
             .filter { it.module == moduleToRun && it.platform == platform }
-            .filterByBuildTypeAndReport(
-                explicit = buildType?.let(::setOf),
-                default = BuildType.Debug,
+            .filterByVariantAndReport(
+                explicit = variant?.let { [moduleToRun].requireVariants(setOf(it)) },
+                default = BuildVariant.Debug,
             )
 
         if (moduleRunTasks.isEmpty()) {
@@ -681,21 +696,21 @@ class AmperBackend(
         )
     }
 
-    private fun <T> List<T>.filterByBuildTypeAndReport(
-        explicit: Set<BuildType>?,
-        default: BuildType,
+    private fun <T> List<T>.filterByVariantAndReport(
+        explicit: Set<BuildVariant>?,
+        default: BuildVariant,
     ): List<T> where T : MaybeBuildTypeAware, T : MaybePlatformAware {
         return if (explicit != null) {
             require(explicit.isNotEmpty())
-            val matchingTasks = filter { it.buildType == null || it.buildType in explicit }
-            if (matchingTasks.isNotEmpty() && matchingTasks.all { it.buildType == null }) {
+            val matchingTasks = filter { it.variant == null || it.variant in explicit }
+            if (matchingTasks.isNotEmpty() && matchingTasks.all { it.variant == null }) {
                 val allPlatforms = matchingTasks.mapNotNull(MaybePlatformAware::platform).distinct()
                 logger.warn("Explicit -v/--variant argument is ignored because " +
                         "none of the selected platforms (${formatPlatforms(allPlatforms)}) support build variants.")
             }
             matchingTasks
         } else {
-            filter { it.buildType == null || it.buildType == default }
+            filter { it.variant == null || it.variant == default }
         }
     }
 

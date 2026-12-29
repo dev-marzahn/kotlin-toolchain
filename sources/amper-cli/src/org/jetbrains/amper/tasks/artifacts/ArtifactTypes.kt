@@ -14,6 +14,7 @@ import org.jetbrains.amper.stdlib.io.path.listDirectoryEntriesIfExistsOrEmpty
 import org.jetbrains.amper.tasks.ProjectTasksBuilder.Companion.testSuffix
 import org.jetbrains.amper.tasks.artifacts.api.Artifact
 import org.jetbrains.amper.tasks.native.NativeCInteropGenerateKlibTask
+import org.jetbrains.amper.util.BuildVariant
 import java.io.Serializable
 import java.nio.file.Path
 import kotlin.io.path.div
@@ -54,6 +55,7 @@ abstract class FragmentScopedArtifact(
     val fragmentName get() = fragment.name
     val isTest get() = fragment.isTest
     val platforms get() = fragment.platforms
+    open val androidVariant: BuildVariant? get() = null
 
     override fun idComponents() = listOf(module.userReadableName, fragmentName)
 }

@@ -48,4 +48,9 @@ class AndroidVariantDiagnosticsTest :
     fun `the signing of a variant is either a key or an enabled keystore`() {
         diagnosticsTest("signing")
     }
+
+    @Test
+    fun `a missing or incomplete keystore is reported at the variant that names it`() {
+        diagnosticsTest("keystore")
+    }
 }

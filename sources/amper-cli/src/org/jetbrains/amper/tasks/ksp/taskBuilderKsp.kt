@@ -5,33 +5,34 @@
 package org.jetbrains.amper.tasks.ksp
 
 import org.jetbrains.amper.dependency.resolution.ResolutionScope
-import org.jetbrains.amper.frontend.AmperModule
+import org.jetbrains.amper.engine.TaskName
+import org.jetbrains.amper.frontend.Fragment
 import org.jetbrains.amper.frontend.Platform
-import org.jetbrains.amper.frontend.dr.resolver.ModuleDependencies
 import org.jetbrains.amper.frontend.isDescendantOf
 import org.jetbrains.amper.frontend.kotlinVersion
 import org.jetbrains.amper.frontend.schema.UnscopedModuleDependency
 import org.jetbrains.amper.frontend.schema.enabled
 import org.jetbrains.amper.tasks.CommonTaskType
+import org.jetbrains.amper.tasks.ModuleSequenceCtx
 import org.jetbrains.amper.tasks.ProjectTasksBuilder
 import org.jetbrains.amper.tasks.ProjectTasksBuilder.Companion.getTaskOutputPath
 import org.jetbrains.amper.tasks.android.AndroidModuleTaskType
 import org.jetbrains.amper.tasks.compilationTaskNameFor
-import org.jetbrains.amper.tasks.getModuleDependencies
 import org.jetbrains.amper.tasks.getTaskName
 import org.jetbrains.amper.tasks.jvm.provideJdkTaskName
+import org.jetbrains.amper.tasks.modulesInScope
 import org.jetbrains.amper.tasks.native.kotlinNativeCompilerProvisionTaskName
-import org.jetbrains.amper.util.BuildType
+import org.jetbrains.amper.util.BuildVariant
+import org.jetbrains.amper.util.androidBuildVariants
 
-fun ProjectTasksBuilder.setupKspTasks(moduleDependenciesMap: Map<AmperModule, ModuleDependencies>) {
-    allModules()
+fun ProjectTasksBuilder.setupKspTasks() {
+    val kspCompilations = allModules()
         .alsoPlatforms()
         .alsoTests()
+        .filter { it.usesKsp }
+
+    kspCompilations
         .withEach {
-            val fragments = module.fragments.filter { it.isTest == isTest && it.platforms.contains(platform) }
-            if (fragments.none { it.settings.kotlin.ksp.enabled }) {
-                return@withEach
-            }
             val processorDRTaskName = CommonTaskType.KspProcessorDependencies.getTaskName(module, platform, isTest)
             tasks.registerTask(
                 task = ResolveKspProcessorDependenciesTask(
@@ -70,14 +71,19 @@ fun ProjectTasksBuilder.setupKspTasks(moduleDependenciesMap: Map<AmperModule, Mo
                     })
                 }
             )
+        }
 
-            val kspTaskName = CommonTaskType.Ksp.getTaskName(module, platform, isTest)
+    kspCompilations
+        .flatMap { it.kspVariants() }
+        .withEach {
+            val kspTaskName = kspTaskName()
             tasks.registerTask(
                 task = KspTask(
                     module = module,
                     isTest = isTest,
                     fragments = fragments,
                     platform = platform,
+                    androidVariant = variant.takeIf { platform == Platform.ANDROID },
                     buildOutputRoot = context.buildOutputRoot,
                     userCacheRoot = context.userCacheRoot,
                     taskOutputRoot = context.getTaskOutputPath(kspTaskName),
@@ -104,15 +110,10 @@ fun ProjectTasksBuilder.setupKspTasks(moduleDependenciesMap: Map<AmperModule, Mo
                     }
                     if (isTest) {
                         // test compilation depends on main classes
-                        add(compilationTaskNameFor(module, platform, isTest = false, buildType = BuildType.Debug))
+                        add(compilationTaskNameFor(module, platform, isTest = false, variant))
                     }
-                    val moduleDependencies = moduleDependenciesMap[module]!!
-                    moduleDependencies.getModuleDependencies(
-                        isTest = isTest,
-                        platform = platform,
-                        dependencyReason = ResolutionScope.COMPILE,
-                    ).forEach {
-                        add(compilationTaskNameFor(it, platform, isTest = false,  buildType = BuildType.Debug))
+                    modulesInScope(ResolutionScope.COMPILE).forEach {
+                        add(compilationTaskNameFor(it, platform, isTest = false, BuildVariant(buildType)))
 
                         // TODO add transitive 'exported' dependencies from module deps
                     }
@@ -123,3 +124,19 @@ fun ProjectTasksBuilder.setupKspTasks(moduleDependenciesMap: Map<AmperModule, Mo
     // TODO register KSP tasks on common fragments
     //   How? Should we do each fragment with more than 2 platforms + its fragment dependencies?
 }
+
+private val ModuleSequenceCtx.fragments: List<Fragment>
+    get() = module.fragments.filter { it.isTest == isTest && it.platforms.contains(platform) }
+
+private val ModuleSequenceCtx.usesKsp: Boolean
+    get() = fragments.any { it.settings.kotlin.ksp.enabled }
+
+private fun ModuleSequenceCtx.kspVariants(): List<ModuleSequenceCtx> =
+    if (platform == Platform.ANDROID) module.androidBuildVariants.map { copy(variant = it) } else [this]
+
+private fun ModuleSequenceCtx.kspTaskName(): TaskName =
+    if (variant == BuildVariant.Debug) {
+        CommonTaskType.Ksp.getTaskName(module, platform, isTest)
+    } else {
+        CommonTaskType.Ksp.getTaskName(module, platform, isTest, variant)
+    }
