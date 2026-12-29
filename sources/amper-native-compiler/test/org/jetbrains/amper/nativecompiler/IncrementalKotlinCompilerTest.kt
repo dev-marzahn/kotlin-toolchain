@@ -3,7 +3,16 @@ package org.jetbrains.amper.nativecompiler
 import org.jetbrains.kotlin.cli.common.ExitCode
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
+import java.util.jar.JarEntry
+import java.util.jar.JarOutputStream
+import kotlin.io.path.createParentDirectories
 import kotlin.io.path.div
+import kotlin.io.path.listDirectoryEntries
+import kotlin.io.path.name
+import kotlin.io.path.outputStream
+import kotlin.io.path.pathString
+import kotlin.io.path.readBytes
+import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
@@ -72,7 +81,7 @@ class IncrementalKotlinCompilerTest {
     }
 
     @Test
-    fun `an edit in common code compiles the platform code but no other common code`() {
+    fun `an edit in common code compiles neither platform code nor other common code`() {
         val project = TestCompilation(tempDir, platformFragment = "jvm")
         project.write("common/A.kt", "class A { fun value(): Int = 1 }")
         project.write("common/B.kt", "class B { fun value() = A().value() }")
@@ -81,7 +90,7 @@ class IncrementalKotlinCompilerTest {
 
         project.write("common/A.kt", "class A { fun value(): Int = 2 }")
 
-        assertEquals(setOf("A", "Platform"), project.compile())
+        assertEquals(setOf("A"), project.compile())
     }
 
     @Test
@@ -111,6 +120,54 @@ class IncrementalKotlinCompilerTest {
     }
 
     @Test
+    fun `common code never resolves to an overload in an actual class`() {
+        val project = TestCompilation(tempDir, platformFragment = "jvm")
+        project.extraArguments = ["-Xexpect-actual-classes"]
+        project.write("common/Expected.kt", "expect open class Printer() { fun print(value: Any): String }")
+        project.write("common/Create.kt", "class Derived : Printer()\nfun create() = Derived()")
+        project.write("common/Caller.kt", "class Caller { fun call() = create().print(1) }")
+        project.write(
+            "jvm/Printer.kt",
+            """
+                actual open class Printer {
+                    actual fun print(value: Any): String = "any"
+                    fun print(value: Int): String = "int"
+                }
+            """,
+        )
+        project.compile()
+
+        project.write("common/Caller.kt", "class Caller { fun call() = create().print(2) }")
+
+        assertContains(project.compile(), "Caller")
+    }
+
+    @Test
+    fun `common code that starts to use platform code is rejected`() {
+        val project = TestCompilation(tempDir, platformFragment = "jvm")
+        project.write("common/Caller.kt", "class Caller { fun call() = 1 }")
+        project.write("jvm/Platform.kt", "fun onlyOnPlatform() = 1")
+        project.compile()
+
+        project.write("common/Caller.kt", "class Caller { fun call() = onlyOnPlatform() }")
+
+        assertContains(project.tryCompile().output, "unresolved reference 'onlyOnPlatform'")
+    }
+
+    @Test
+    fun `an edit of a common signature compiles the platform code that uses it`() {
+        val project = TestCompilation(tempDir, platformFragment = "jvm")
+        project.write("common/A.kt", "class A { fun value() = 1 }")
+        project.write("jvm/User.kt", "class User { fun value() = A().value() }")
+        project.write("jvm/Other.kt", "class Other")
+        project.compile()
+
+        project.write("common/A.kt", "class A { fun value() = \"one\" }")
+
+        assertEquals(setOf("A", "User"), project.compile())
+    }
+
+    @Test
     fun `an edit of an actual declaration compiles its expect declaration`() {
         val project = TestCompilation(tempDir, platformFragment = "jvm")
         project.write("common/Expected.kt", "expect fun platformName(): String\nclass Next")
@@ -121,7 +178,7 @@ class IncrementalKotlinCompilerTest {
 
         project.write("jvm/Platform.kt", "actual fun platformName(): String = \"b\"")
 
-        assertEquals(setOf("Next", "PlatformKt", "Other"), project.compile())
+        assertEquals(setOf("Next", "PlatformKt"), project.compile())
     }
 
     @Test
@@ -138,6 +195,19 @@ class IncrementalKotlinCompilerTest {
         library.compile()
 
         assertEquals(setOf("A"), project.compile())
+    }
+
+    @Test
+    fun `a constant removed from a jar compiles the files that use it`() {
+        val resources = tempDir / "R.jar"
+        writeResourceClasses(resources, constant = "first_text")
+        val project = TestCompilation(tempDir / "project", dependencies = [resources])
+        project.write("app/A.kt", "package app\nclass A { fun value() = R.string.first_text }")
+        project.compile()
+
+        writeResourceClasses(resources, constant = "other_text")
+
+        assertContains(project.tryCompile().output, "unresolved reference 'first_text'")
     }
 
     @Test
@@ -164,7 +234,7 @@ class IncrementalKotlinCompilerTest {
 
         project.write("common/Added.kt", "fun describe(value: Int) = \"int\"")
 
-        assertEquals(setOf("AddedKt", "Caller", "Platform"), project.compile())
+        assertEquals(setOf("AddedKt", "Caller"), project.compile())
     }
 
     @Test
@@ -206,5 +276,19 @@ class IncrementalKotlinCompilerTest {
 
         project.write("A.kt", "class A { fun value(): Int = 2 }")
         assertEquals(setOf("A"), project.compile())
+    }
+
+    private fun writeResourceClasses(jar: Path, constant: String) {
+        val source = (tempDir / "resources/app/R.java").createParentDirectories()
+        source.writeText(
+            "package app; public final class R { public static final class string { public static final int $constant = 1; } }"
+        )
+        assertEquals(0, com.sun.tools.javac.Main.compile(arrayOf(source.pathString)))
+        JarOutputStream(jar.outputStream()).use { output ->
+            source.parent.listDirectoryEntries("*.class").forEach { classFile ->
+                output.putNextEntry(JarEntry("app/${classFile.name}"))
+                output.write(classFile.readBytes())
+            }
+        }
     }
 }

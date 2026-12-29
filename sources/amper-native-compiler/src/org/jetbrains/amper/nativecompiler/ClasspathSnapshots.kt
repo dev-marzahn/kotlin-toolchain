@@ -27,6 +27,12 @@ import kotlin.io.path.walk
 
 private const val hashLength = 16
 
+private val snapshotSettings = ClasspathEntrySnapshotter.Settings(
+    granularity = ClassSnapshotGranularity.CLASS_MEMBER_LEVEL,
+    parseInlinedLocalClasses = true,
+    expandTypeAliases = false,
+)
+
 internal class ClasspathSnapshots(private val directory: Path) {
 
     fun of(classpath: List<Path>): List<Path> {
@@ -53,21 +59,11 @@ internal class ClasspathSnapshots(private val directory: Path) {
         val temporaryFile = createTempFile(directory, "new-", ".bin")
         ClasspathEntrySnapshotExternalizer.saveToFile(
             temporaryFile.toFile(),
-            ClasspathEntrySnapshotter.snapshot(classpathEntry.toFile(), settingsFor(classpathEntry)),
+            ClasspathEntrySnapshotter.snapshot(classpathEntry.toFile(), snapshotSettings),
         )
         temporaryFile.moveTo(snapshot, ATOMIC_MOVE, REPLACE_EXISTING)
     }
 }
-
-private fun settingsFor(classpathEntry: Path) = ClasspathEntrySnapshotter.Settings(
-    granularity = if (classpathEntry.isDirectory()) {
-        ClassSnapshotGranularity.CLASS_MEMBER_LEVEL
-    } else {
-        ClassSnapshotGranularity.CLASS_LEVEL
-    },
-    parseInlinedLocalClasses = true,
-    expandTypeAliases = false,
-)
 
 private fun fileStatesOf(classpathEntry: Path): List<String> =
     classpathEntry.walk().sorted().map { "${it.pathString}|${it.fileSize()}|${it.getLastModifiedTime()}" }.toList()

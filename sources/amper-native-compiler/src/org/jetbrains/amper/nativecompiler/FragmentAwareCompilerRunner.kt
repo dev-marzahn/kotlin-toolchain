@@ -51,7 +51,7 @@ internal class FragmentAwareCompilerRunner(
         val mode = super.calculateSourcesToCompile(caches, changedFiles, args, messageCollector, classpathAbiSnapshots)
         if (mode is CompilationMode.Incremental) {
             val dirtySources = mode.dirtyFiles.toMutableLinkedSet() + alwaysCompiled
-            mode.dirtyFiles.add(sourcesCompiledTogetherWith(dirtySources, caches), reason = null)
+            mode.dirtyFiles.add(sourcesCompiledTogetherWith(dirtySources, caches, RecordedLookups(caches.lookupCache)), reason = null)
         }
         return mode
     }
@@ -85,15 +85,27 @@ internal class FragmentAwareCompilerRunner(
         services: Services,
     ): Iterable<File> =
         super.additionalDirtyFiles(caches, generatedFiles, services) +
-                sourcesCompiledTogetherWith(compiledSources, caches)
+                sourcesCompiledTogetherWith(compiledSources, caches, TrackedLookups(services))
 
     private tailrec fun sourcesCompiledTogetherWith(
         sources: Set<File>,
         caches: IncrementalJvmCachesManager,
+        lookups: SourceLookups,
     ): Set<File> {
         val expanded = sources +
                 caches.platformCache.getComplementaryFilesRecursive(sources) +
-                fragments.sourcesRefining(sources)
-        return if (expanded == sources) sources else sourcesCompiledTogetherWith(expanded, caches)
+                refiningSourcesSeenBy(sources, caches, lookups)
+        return if (expanded == sources) sources else sourcesCompiledTogetherWith(expanded, caches, lookups)
+    }
+
+    private fun refiningSourcesSeenBy(
+        sources: Set<File>,
+        caches: IncrementalJvmCachesManager,
+        lookups: SourceLookups,
+    ): Set<File> {
+        val refiningSources = fragments.sourcesRefining(sources)
+        val refiningSymbols = DeclaredSymbols.of(refiningSources - sources, caches.platformCache)
+        val areSeen = lookups.sourcesLookingUp(refiningSymbols).any { it in sources && fragments.isRefined(it) }
+        return if (areSeen) refiningSources else emptySet()
     }
 }

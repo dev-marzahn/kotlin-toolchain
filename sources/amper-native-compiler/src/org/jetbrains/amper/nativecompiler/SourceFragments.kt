@@ -15,6 +15,8 @@ internal class SourceFragments(
         .flatMapTo(mutableSetOf(), ::fragmentsRefining)
         .flatMapTo(mutableSetOf()) { sourcesByFragment[it].orEmpty() }
 
+    fun isRefined(source: File): Boolean = fragmentBySource[source]?.let(::fragmentsRefining).orEmpty().isNotEmpty()
+
     private fun fragmentsRefining(fragment: String): Set<String> {
         val direct = refinedByFragment.filterValues { fragment in it }.keys
         return direct + direct.flatMap(::fragmentsRefining)

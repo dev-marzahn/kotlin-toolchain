@@ -328,6 +328,25 @@ class AmperBuildTest : CliTestBase() {
     }
 
     @Test
+    fun `an edit only compiles the affected files with the bundled compiler`() = runSlowTest {
+        val projectDir = testProject("incremental-compilation")
+        projectDir.resolve("common.module-template.yaml")
+            .replaceInText("version: 2.4.0", "version: ${DefaultVersions.kotlin}")
+        (projectDir / "shared/src/Unrelated.kt").writeText("class Unrelated")
+        val classes = runCli(projectDir = projectDir, "build").buildDir / "artifacts/CompiledJvmArtifact/sharedjvm/kotlin-output"
+        val unrelatedClass = classes / "Unrelated.class"
+        val timeOfFirstBuild = unrelatedClass.getLastModifiedTime()
+
+        projectDir.resolve("shared/src/World.kt").replaceInText("\"World\"", "\"New World\"")
+        runCli(projectDir = projectDir, "run").assertStdoutContains("Hello, New World!")
+        assertEquals(timeOfFirstBuild, unrelatedClass.getLastModifiedTime(), "Unrelated.kt should not have been compiled again")
+
+        unrelatedClass.deleteExisting()
+        runCli(projectDir = projectDir, "build")
+        assertTrue(unrelatedClass.exists(), "Deleted output file '$unrelatedClass' should have been restored by recompilation")
+    }
+
+    @Test
     fun `incremental jvm build restores deleted output class files`() = runSlowTest {
         val projectDir = testProject("incremental-compilation")
         val resultRun = runCli(projectDir = projectDir, "run")
