@@ -1,0 +1,14 @@
+product: android/app
+
+apply:
+  - //common.module-template.yaml
+
+dependencies:
+  - //ui
+  - androidx.activity:activity-compose:1.13.1
+
+settings:
+  compose: enabled
+  android:
+    namespace: recipes.android
+    applicationId: recipes.android

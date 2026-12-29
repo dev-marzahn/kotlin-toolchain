@@ -1,0 +1,11 @@
+product:
+  type: kmp/lib
+  platforms: [ jvm, android ]
+
+apply:
+  - //common.module-template.yaml
+  - //koin.module-template.yaml
+
+settings:
+  android:
+    namespace: recipes.logic
