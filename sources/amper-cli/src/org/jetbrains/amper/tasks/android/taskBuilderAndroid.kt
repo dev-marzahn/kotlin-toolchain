@@ -374,6 +374,7 @@ internal enum class AndroidModuleTaskType(
     InstallSystemImage("installSystemImage", "installing Android System Image"),
     Aar("aar", "writing AAR"),
     ResolveDesugaredLibrary("resolveDesugaredLibrary", "resolving the core library for desugaring"),
+    CheckVariants("checkVariants", "checking Android variants"),
     Prepare("prepare", "processing Android resources"),
     Code("code", "converting classes to DEX"),
     StaticContent("staticContent", "packaging Android assets and native libraries"),

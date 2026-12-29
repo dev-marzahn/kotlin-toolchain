@@ -21,6 +21,7 @@ internal fun ProjectTasksBuilder.setupAndroidAppTasks() {
         .filterModuleType { it != ProductType.KMP_LIB }
         .withEach {
             if (module.androidMainFragment().settings.android.desugaring.enabled) registerDesugaredLibraryTask(module)
+            tasks.registerTask(AndroidVariantCheckTask(checkVariantsTask(module), module))
             module.androidVariants.forEach { androidVariant ->
                 val app = AndroidApp(module, androidVariant)
                 val runtimeModules = copy(variant = app.variant).modulesInScope(ResolutionScope.RUNTIME).toList()
@@ -65,9 +66,17 @@ private fun ProjectTasksBuilder.registerPrepareTask(app: AndroidApp, runtimeModu
             userCacheRoot = context.userCacheRoot,
             taskOutputRoot = context.getTaskOutputPath(taskName),
         ),
-        dependsOn = [app.buildToolsTask(), app.platformTask(), app.externalDependenciesTask()],
+        dependsOn = [
+            app.buildToolsTask(),
+            app.platformTask(),
+            app.externalDependenciesTask(),
+            checkVariantsTask(app.module),
+        ],
     )
 }
+
+private fun checkVariantsTask(module: AmperModule): TaskName =
+    AndroidModuleTaskType.CheckVariants.getTaskName(module, Platform.ANDROID, isTest = false)
 
 private fun ProjectTasksBuilder.registerStaticContentTask(app: AndroidApp, runtimeModules: List<AmperModule>) {
     val taskName = app.taskName(AndroidModuleTaskType.StaticContent)

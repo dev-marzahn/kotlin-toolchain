@@ -4,7 +4,9 @@ import com.github.ajalt.mordant.terminal.Terminal
 import org.jetbrains.amper.cli.AmperBackend
 import org.jetbrains.amper.cli.context.ProjectCliContext
 import org.jetbrains.amper.core.AmperUserCacheRoot
+import org.jetbrains.amper.engine.TaskGraph
 import org.jetbrains.amper.events.sink.NoopEventSink
+import org.jetbrains.amper.frontend.TaskId
 import org.jetbrains.amper.frontend.aomBuilder.readProjectModel
 import org.jetbrains.amper.frontend.project.AmperProjectContext
 import org.jetbrains.amper.problems.reporting.CollectingProblemReporter
@@ -44,4 +46,13 @@ internal class AndroidTestProject(private val rootDir: Path) {
             )
         }
     }
+}
+
+internal fun TaskGraph.withDependencies(root: TaskId): Set<TaskId> {
+    val found = linkedSetOf(root)
+    val pending = ArrayDeque(found)
+    while (pending.isNotEmpty()) {
+        pending += dependencies[pending.removeFirst()].orEmpty().filter(found::add)
+    }
+    return found
 }

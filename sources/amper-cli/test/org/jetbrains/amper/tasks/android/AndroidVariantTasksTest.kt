@@ -163,15 +163,6 @@ class AndroidVariantTasksTest {
             .filterIsInstance<JvmCompileTask>()
             .mapTo(mutableSetOf()) { "${it.module.userReadableName} ${it.taskName.id.value.substringAfterLast(':')}" }
 
-    private fun TaskGraph.withDependencies(root: TaskId): Set<TaskId> {
-        val found = linkedSetOf(root)
-        val pending = ArrayDeque(found)
-        while (pending.isNotEmpty()) {
-            pending += dependencies[pending.removeFirst()].orEmpty().filter(found::add)
-        }
-        return found
-    }
-
     private suspend fun backend(): AmperBackend {
         writeProject()
         return AndroidTestProject(tempDir).backend()
