@@ -32,6 +32,7 @@ import org.jetbrains.amper.compilation.bta.TerminalPrintingKotlinLogger
 import org.jetbrains.amper.compilation.bta.asKotlinLogger
 import org.jetbrains.amper.compilation.bta.makeClasspathEntrySnapshot
 import org.jetbrains.amper.compilation.bta.metrics.CombiningMetricsCollector
+import org.jetbrains.amper.compilation.compiler.StandaloneKotlinCompiler
 import org.jetbrains.amper.compilation.jvmModuleName
 import org.jetbrains.amper.compilation.kotlinJvmCompilerArgs
 import org.jetbrains.amper.compilation.serializableCompilationSettings
@@ -289,7 +290,7 @@ internal class JvmCompileTask(
                     sourceDirectories = nonEmptySourceDirs,
                     additionalSources = additionalSources,
                     userSettings = userSettings,
-                    kotlinToolchains = kotlinToolchainsResult.toolchains,
+                    kotlinToolchainsResult = kotlinToolchainsResult,
                     compilerPlugins = compilerPlugins,
                     classpath = classpath,
                     friendPaths = productionJvmCompileResult?.classesOutputRoots.orEmpty(),
@@ -365,7 +366,7 @@ internal class JvmCompileTask(
         sourceDirectories: List<Path>,
         additionalSources: List<SourceRoot>,
         userSettings: CompilationUserSettings,
-        kotlinToolchains: KotlinToolchains,
+        kotlinToolchainsResult: ProvideKotlinToolchainsTask.Result,
         compilerPlugins: List<ResolvedCompilerPlugin>,
         classpath: List<Path>,
         friendPaths: List<Path>,
@@ -392,7 +393,7 @@ internal class JvmCompileTask(
 
             val result = compileKotlinSources(
                 userSettings = userSettings,
-                kotlinToolchains = kotlinToolchains,
+                kotlinToolchainsResult = kotlinToolchainsResult,
                 compilerPlugins = compilerPlugins,
                 isMultiplatform = isMultiplatform,
                 classpath = classpath,
@@ -400,6 +401,7 @@ internal class JvmCompileTask(
                 sourceFiles = kotlinFilesToCompile + javaFilesToCompile,
                 additionalSourceRoots = additionalSources,
                 friendPaths = friendPaths,
+                tempRoot = tempRoot,
             )
             allCompilerProblems.addAll(result.problems)
             didCompileSomething = result.didCompileSomething
@@ -426,7 +428,7 @@ internal class JvmCompileTask(
     context(problemReporter: ProblemReporter)
     private suspend fun compileKotlinSources(
         userSettings: CompilationUserSettings,
-        kotlinToolchains: KotlinToolchains,
+        kotlinToolchainsResult: ProvideKotlinToolchainsTask.Result,
         compilerPlugins: List<ResolvedCompilerPlugin>,
         isMultiplatform: Boolean,
         classpath: List<Path>,
@@ -434,10 +436,75 @@ internal class JvmCompileTask(
         sourceFiles: List<Path>,
         additionalSourceRoots: List<SourceRoot>,
         friendPaths: List<Path>,
+        tempRoot: AmperProjectTempRoot,
     ): CompilationResult {
         logger.debug("Compiling Kotlin/JVM sources for module '${module.userReadableName}'...")
 
+        val compilerArgs = kotlinJvmCompilerArgs(
+            moduleName = module.jvmModuleName(userSettings.kotlin.compilerVersion, isTest),
+            isMultiplatform = isMultiplatform,
+            userSettings = userSettings,
+            classpath = classpath,
+            jdkHome = jdk.homeDir,
+            compilerPlugins = compilerPlugins,
+            fragments = fragments,
+            additionalSourceRoots = additionalSourceRoots,
+            friendPaths = friendPaths,
+        )
 
+        val standaloneCompiler = kotlinToolchainsResult.standaloneCompiler?.takeIf { it.supports(compilerPlugins) }
+        if (standaloneCompiler != null) {
+            return compileKotlinWithStandaloneCompiler(standaloneCompiler, jdk, sourceFiles, compilerArgs, tempRoot)
+        }
+        return compileKotlinWithBuildTools(
+            kotlinToolchains = kotlinToolchainsResult.loadToolchains(),
+            userSettings = userSettings,
+            classpath = classpath,
+            sourceFiles = sourceFiles,
+            compilerArgs = compilerArgs,
+        )
+    }
+
+    context(problemReporter: ProblemReporter)
+    private suspend fun compileKotlinWithStandaloneCompiler(
+        compiler: StandaloneKotlinCompiler,
+        jdk: Jdk,
+        sourceFiles: List<Path>,
+        compilerArgs: List<String>,
+        tempRoot: AmperProjectTempRoot,
+    ): CompilationResult {
+        compiledJvmArtifact.kotlinIcDataDir.deleteRecursively()
+        compiledJvmArtifact.kotlinCompilerOutputRoot.deleteRecursively()
+        compiledJvmArtifact.kotlinCompilerOutputRoot.createDirectories()
+
+        val collectedProblems = CollectingProblemReporter()
+        spanBuilder("standalone-kotlin-compilation").setAmperModule(module).setFragments(fragments).use {
+            context(problemReporter + collectedProblems) {
+                compiler.compile(
+                    processRunner = processRunner,
+                    tempRoot = tempRoot,
+                    jdk = jdk,
+                    moduleName = module.userReadableName,
+                    arguments = compilerArgs +
+                            listOf("-d", compiledJvmArtifact.kotlinCompilerOutputRoot.pathString) +
+                            sourceFiles.map { it.pathString },
+                )
+            }
+        }
+        return CompilationResult(
+            problems = collectedProblems.problems.map { it as CompilerBuildProblem },
+            didCompileSomething = true,
+        )
+    }
+
+    context(problemReporter: ProblemReporter)
+    private suspend fun compileKotlinWithBuildTools(
+        kotlinToolchains: KotlinToolchains,
+        userSettings: CompilationUserSettings,
+        classpath: List<Path>,
+        sourceFiles: List<Path>,
+        compilerArgs: List<String>,
+    ): CompilationResult {
         // TODO should we allow users to choose in-process vs daemon?
         // TODO settings for daemon JVM args?
         // FIXME Daemon strategy currently fails with "Can't get connection"
@@ -456,18 +523,6 @@ internal class JvmCompileTask(
                 add(TerminalPrintingKotlinLogger(terminal, module))
             }
         })
-
-        val compilerArgs = kotlinJvmCompilerArgs(
-            moduleName = module.jvmModuleName(userSettings.kotlin.compilerVersion, isTest),
-            isMultiplatform = isMultiplatform,
-            userSettings = userSettings,
-            classpath = classpath,
-            jdkHome = jdk.homeDir,
-            compilerPlugins = compilerPlugins,
-            fragments = fragments,
-            additionalSourceRoots = additionalSourceRoots,
-            friendPaths = friendPaths,
-        )
 
         val collectingMessageProcessor = CollectingProblemReporter()
         val compilationDetectingBuildMetricsCollector = CompilationDetectingBuildMetricsCollector()
@@ -606,19 +661,17 @@ internal class JvmCompileTask(
                             entryPath.name
                         },
                         outputDir = outputDir,
-                        granularity = if (entryPath.isDirectory()) {
-                            // Directories are local modules, we want high granularity at the cost of higher snapshot size
-                            ClassSnapshotGranularity.CLASS_MEMBER_LEVEL
-                        } else {
-                            // JARs are usually external deps and change less often, so CLASS_LEVEL granularity is enough
-                            // and we can save on size
-                            ClassSnapshotGranularity.CLASS_LEVEL
-                        },
+                        granularity = snapshotGranularity(entryPath),
                         logger = kotlinLogger,
                     )
                 }
             }
         }
+    }
+
+    private fun snapshotGranularity(classpathEntry: Path): ClassSnapshotGranularity {
+        val isBuiltLocally = classpathEntry.isDirectory() || classpathEntry.startsWith(buildOutputRoot.path)
+        return if (isBuiltLocally) ClassSnapshotGranularity.CLASS_MEMBER_LEVEL else ClassSnapshotGranularity.CLASS_LEVEL
     }
 
     private suspend fun compileJavaSources(

@@ -45,7 +45,6 @@ class ExampleProjectsTest : CliTestBase() {
             // This one is expected as we build the project for iosArm64 target which is not installable on a device without signing.
             // https://youtrack.jetbrains.com/issue/KTC-4753/iOS-warning-in-compose-multiplatform-example-project
             "`DEVELOPMENT_TEAM` build setting is not detected in the Xcode project. Adding `CODE_SIGNING_ALLOWED=NO` to disable signing. You can still sign the app manually later.",
-            // This warning is legitimate for the Kotlin version of spring-petclinic, and is also reported in Gradle.
             "static fun deserialize(bytes: ByteArray?): Any?' is deprecated. Deprecated in Java.",
             // This one is expected due to a bug in Skia fork build for iOS simulator maintained by Skiko.
             // The given object file lacks minimal iOS version argument and is marked with the Xcode version used for building it.
@@ -54,16 +53,6 @@ class ExampleProjectsTest : CliTestBase() {
             // https://youtrack.jetbrains.com/issue/KTC-6096
             "(libicu.icudtl_dat.o)) was built for newer 'iOS-simulator' version (18.5) than being linked (18.0)",
         )
-
-        // Gradle deprecations come from AGP and KGP inside the Gradle build we generate, so they are hidden from users
-        // (see KTC-6084).
-        private val knownGradleDeprecations = setOf(
-            // From AGP and KGP, fixed in AGP 9.5.0-rc02+ and KGP 2.3.20+
-            "The Configuration.setVisible(boolean) method has been deprecated. This is scheduled to be removed in Gradle 11.",
-        )
-
-        // Must match the prefix used for Gradle deprecations in gradleProgressEvent.kt
-        private const val GRADLE_DEPRECATION_LOG_PREFIX = "Gradle deprecation: "
 
         // Linking and xcodebuild produce some warnings on stderr (said warnings are ignored specifically)
         private val knownProjectsWithNonEmptyStderr = setOf("compose-desktop")
@@ -86,14 +75,6 @@ class ExampleProjectsTest : CliTestBase() {
         val warnings = buildResult.stdoutClean.lines().filter { "WARN" in it }
         val unexpectedWarnings = warnings.filterNot { knownWarnings.any { warning -> it.contains(warning) } }
         assertEqualsWithDiff(unexpectedWarnings, emptyList(), "Unexpected warnings in $projectName")
-
-        val unexpectedDeprecations = buildResult.debugLogs
-            .map { it.message.trim() }
-            .filter { it.startsWith(GRADLE_DEPRECATION_LOG_PREFIX) }
-            .map { it.removePrefix(GRADLE_DEPRECATION_LOG_PREFIX) }
-            .filterNot { it in knownGradleDeprecations }
-            .distinct()
-        assertEqualsWithDiff(unexpectedDeprecations, emptyList(), "Unexpected Gradle deprecations in $projectName")
     }
 
     @Test
@@ -129,7 +110,7 @@ class ExampleProjectsTest : CliTestBase() {
             bundleAndroidTask,
             configureAndroidHome = true,
         )
-        val apk = result.getTaskOutputPath(bundleAndroidTask) / "gradle-project-release.aab"
+        val apk = result.getTaskOutputPath(bundleAndroidTask) / "compose-android-release.aab"
         JarFile(apk.toFile()).use {
             assertTrue(it.getEntry("META-INF/KEYALIAS.RSA").size > 0)
         }

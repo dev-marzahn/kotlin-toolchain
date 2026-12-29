@@ -1,0 +1,117 @@
+package org.jetbrains.amper.tasks.android
+
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import org.jetbrains.amper.android.packaging.DexTarget
+import org.jetbrains.amper.android.packaging.JavaResourceMerger
+import org.jetbrains.amper.android.packaging.dex
+import org.jetbrains.amper.android.packaging.dexDesugaredLibrary
+import org.jetbrains.amper.core.AmperUserCacheRoot
+import org.jetbrains.amper.engine.ExecutionPool
+import org.jetbrains.amper.engine.Task
+import org.jetbrains.amper.engine.TaskGraphExecutionContext
+import org.jetbrains.amper.engine.TaskName
+import org.jetbrains.amper.engine.requireSingleDependency
+import org.jetbrains.amper.incrementalcache.IncrementalCache
+import org.jetbrains.amper.tasks.TaskOutputRoot
+import org.jetbrains.amper.tasks.TaskResult
+import org.jetbrains.amper.tasks.jvm.JvmCompileTask
+import java.nio.file.Path
+import kotlin.io.path.div
+
+internal class AndroidAppCode(val dexArchives: List<Path>, val javaResources: Path, val linkedResources: Path)
+
+internal interface AndroidAppCodeProvider : TaskResult {
+    val code: AndroidAppCode
+}
+
+internal class AndroidDexTask(
+    override val taskName: TaskName,
+    private val app: AndroidApp,
+    private val incrementalCache: IncrementalCache,
+    private val userCacheRoot: AmperUserCacheRoot,
+    private val taskOutputRoot: TaskOutputRoot,
+) : Task {
+    override val executionPool: ExecutionPool
+        get() = ExecutionPool.CpuIntensive
+
+    context(executionContext: TaskGraphExecutionContext)
+    override suspend fun run(dependenciesResult: List<TaskResult>): Result = reportingPackagingErrors {
+        val prepared = dependenciesResult.requireSingleDependency<AndroidPrepareTask.Result>()
+        val modules = dependenciesResult.compiledModules()
+        val target = app.dexTarget(dependenciesResult.androidJar(), dependenciesResult.desugaredLibrary())
+        val libraries = dependenciesResult.externalAndroidLibraries()
+        val classpath = libraries.classesJars + modules.flatMap { it.classesOutputRoots } + listOf(prepared.rClasses)
+
+        coroutineScope {
+            val libraryDex = async { dexLibraries(libraries, target) }
+            val desugaredLibraryDex = async { target.desugaredLibrary?.let { dexDesugaredLibrary(target) } }
+            val rClassesDex = async { dexCached("R", [prepared.rClasses], classpath, target) }
+            val modulesDex = modules.map { module ->
+                async { dexCached(module.module.userReadableName, module.classesOutputRoots, classpath, target) }
+            }
+            val javaResources = async { mergeJavaResources(libraries, modules) }
+            Result(
+                AndroidAppCode(
+                    dexArchives = modulesDex.awaitAll() +
+                            listOfNotNull(rClassesDex.await(), libraryDex.await(), desugaredLibraryDex.await()),
+                    javaResources = javaResources.await(),
+                    linkedResources = prepared.linkedResources.archive,
+                )
+            )
+        }
+    }
+
+    private suspend fun dexLibraries(libraries: ExternalAndroidLibraries, target: DexTarget): Path? {
+        if (libraries.classesJars.isEmpty()) return null
+        return androidLibraryArtifacts(userCacheRoot).getOrCreate("dex", libraries.archives, [target.cacheKey]) {
+            dex(libraries.classesJars, classpath = [], target = target, output = it)
+        }
+    }
+
+    private suspend fun dexDesugaredLibrary(target: DexTarget): Path? = target.desugaredLibrary?.let { library ->
+        androidLibraryArtifacts(userCacheRoot).getOrCreate("desugared-library", library.jars, [target.cacheKey]) {
+            dexDesugaredLibrary(library, target, it)
+        }
+    }
+
+    private suspend fun dexCached(name: String, classes: List<Path>, classpath: List<Path>, target: DexTarget): Path {
+        val output = taskOutputRoot.path / "$name.dex.zip"
+        incrementalCache.execute(
+            key = "${taskName.id.value}-$name",
+            inputValues = mapOf("target" to target.cacheKey),
+            inputFiles = if (target.dependsOnClasspath) classes + classpath else classes,
+        ) {
+            dex(classes, classpath, target, output)
+            IncrementalCache.ExecutionResult([output])
+        }
+        return output
+    }
+
+    private suspend fun mergeJavaResources(libraries: ExternalAndroidLibraries, modules: List<JvmCompileTask.Result>): Path {
+        val libraryResources = androidLibraryArtifacts(userCacheRoot)
+            .getOrCreate("java-resources", libraries.archives, [app.javaResourceRules.toString()]) { output ->
+                writeJavaResources(libraries.classesJars, output)
+            }
+        val output = taskOutputRoot.path / "java-resources.zip"
+        val resourceRoots = modules.flatMap { it.classesOutputRoots } + listOf(libraryResources)
+        incrementalCache.execute(
+            key = "${taskName.id.value}-java-resources",
+            inputValues = app.cacheValues,
+            inputFiles = resourceRoots,
+        ) {
+            writeJavaResources(resourceRoots, output)
+            IncrementalCache.ExecutionResult([output])
+        }
+        return output
+    }
+
+    private fun writeJavaResources(roots: List<Path>, output: Path) {
+        val merger = JavaResourceMerger(app.javaResourceRules)
+        roots.forEach(merger::addAll)
+        merger.writeTo(output)
+    }
+
+    class Result(override val code: AndroidAppCode) : AndroidAppCodeProvider
+}

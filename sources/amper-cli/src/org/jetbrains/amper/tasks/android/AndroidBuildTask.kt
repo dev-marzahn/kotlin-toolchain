@@ -1,59 +1,70 @@
-/*
- * Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
- */
-
 package org.jetbrains.amper.tasks.android
 
-import org.jetbrains.amper.android.AndroidBuildRequest
-import org.jetbrains.amper.cli.context.AmperBuildLogsRoot
-import org.jetbrains.amper.cli.context.AmperProjectRoot
-import org.jetbrains.amper.core.AmperUserCacheRoot
+import com.android.prefs.AndroidLocationsSingleton
+import org.jetbrains.amper.android.packaging.AppContents
+import org.jetbrains.amper.android.packaging.packageApk
 import org.jetbrains.amper.engine.BuildTask
+import org.jetbrains.amper.engine.ExecutionPool
+import org.jetbrains.amper.engine.TaskGraphExecutionContext
 import org.jetbrains.amper.engine.TaskName
+import org.jetbrains.amper.engine.requireSingleDependency
 import org.jetbrains.amper.frontend.AmperModule
-import org.jetbrains.amper.frontend.Fragment
 import org.jetbrains.amper.frontend.Platform
 import org.jetbrains.amper.incrementalcache.IncrementalCache
 import org.jetbrains.amper.tasks.TaskOutputRoot
+import org.jetbrains.amper.tasks.TaskResult
 import org.jetbrains.amper.util.BuildType
 import java.nio.file.Path
+import kotlin.io.path.div
 
-class AndroidBuildTask(
-    override val module: AmperModule,
-    override val buildType: BuildType,
-    override val isTest: Boolean,
-    incrementalCache: IncrementalCache,
-    androidSdkPath: Path,
-    fragments: List<Fragment>,
-    projectRoot: AmperProjectRoot,
-    userCacheRoot: AmperUserCacheRoot,
-    taskOutputPath: TaskOutputRoot,
-    buildLogsRoot: AmperBuildLogsRoot,
+internal class AndroidBuildTask(
     override val taskName: TaskName,
-) : AndroidDelegatedGradleTask<AndroidDelegatedGradleTask.Result>(
-    module,
-    buildType,
-    incrementalCache,
-    androidSdkPath,
-    fragments,
-    projectRoot,
-    userCacheRoot,
-    taskOutputPath,
-    buildLogsRoot,
-    taskName,
-), BuildTask {
+    private val app: AndroidApp,
+    private val incrementalCache: IncrementalCache,
+    private val taskOutputRoot: TaskOutputRoot,
+) : BuildTask {
+    override val module: AmperModule
+        get() = app.module
+    override val buildType: BuildType
+        get() = app.buildType
+    override val isTest: Boolean
+        get() = false
     override val platform: Platform
         get() = Platform.ANDROID
+    override val executionPool: ExecutionPool
+        get() = ExecutionPool.CpuIntensive
 
-    override val phase: AndroidBuildRequest.Phase
-        get() = AndroidBuildRequest.Phase.Build
+    context(executionContext: TaskGraphExecutionContext)
+    override suspend fun run(dependenciesResult: List<TaskResult>): Result {
+        val apk = taskOutputRoot.path / "${module.userReadableName}-${buildType.value}.apk"
+        val debugKeystore = AndroidLocationsSingleton.prefsLocation / "debug.keystore"
+        val contents = dependenciesResult.appContents()
 
-    override fun validateArtifacts(artifacts: List<Path>) {
-        checkNativeLibAbiConsistency(module = module, artifacts = artifacts)
+        incrementalCache.execute(
+            key = taskName.id.value,
+            inputValues = app.cacheValues,
+            inputFiles = contents.files() + listOf(app.signingProperties, debugKeystore),
+        ) {
+            reportingPackagingErrors {
+                packageApk(contents, app.identity.minSdk, app.signingKey(debugKeystore), apk)
+            }
+            IncrementalCache.ExecutionResult([apk])
+        }
+        checkNativeLibAbiConsistency(module, [apk])
+        return Result(apk)
     }
 
-    override val additionalInputFiles: List<Path> = androidFilesForPackaging(module, buildType, fragments)
-
-    override fun result(artifacts: List<Path>): AndroidDelegatedGradleTask.Result =
-        AndroidDelegatedGradleTask.Result(artifacts)
+    class Result(val apk: Path) : TaskResult
 }
+
+private fun List<TaskResult>.appContents(): AppContents {
+    val code = requireSingleDependency<AndroidAppCodeProvider>().code
+    return AppContents(
+        linkedResources = code.linkedResources,
+        dexArchives = code.dexArchives,
+        staticContent = requireSingleDependency<AndroidStaticContentTask.Result>().content,
+        javaResources = code.javaResources,
+    )
+}
+
+internal fun AppContents.files(): List<Path> = dexArchives + listOf(linkedResources, staticContent, javaResources)

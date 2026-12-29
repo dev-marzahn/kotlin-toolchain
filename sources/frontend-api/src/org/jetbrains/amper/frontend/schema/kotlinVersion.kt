@@ -124,7 +124,10 @@ value class KotlinVersion(
      */
     fun requiresPowerAssertRuntime(): Boolean = this >= firstWithPowerAssertRuntime
 
+    fun hasStandaloneCompiler(): Boolean = "-" !in notation && this >= firstWithStandaloneCompiler
+
     companion object {
+        private val firstWithStandaloneCompiler = KotlinVersion("2.5.0")
         private val firstWithSanitizedJvmModuleFileName = KotlinVersion("2.4.0-Beta2") // See KT-82216
         private val minBtaImplWithoutCompatibilityModule = KotlinVersion("2.3.0")
         private val firstWithBtaCompilerMessageRenderer = KotlinVersion("2.4.0-Beta2")

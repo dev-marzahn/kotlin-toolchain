@@ -1,0 +1,29 @@
+product: jvm/lib
+
+description: |
+  Builds Android applications (APK and AAB) from compiled classes, resources and libraries.
+
+  This library drives Google's own build tools directly: aapt2, D8, R8, the manifest merger, the APK signer and bundletool.
+
+apply:
+  - //sources/common.module-template.yaml
+
+dependencies:
+  - //sources/libraries/async-processes
+  - $kotlin.serialization.json
+  - $libs.android.tools.builder
+  - $libs.android.tools.bundletool
+  - $libs.android.tools.common
+  - $libs.android.tools.manifestMerger
+  - $libs.android.tools.sdkCommon
+  - $libs.android.tools.signflinger
+  - $libs.kotlinx.coroutines.core
+  - $libs.protobuf.java
+  - $libs.slf4j.api
+
+test-dependencies:
+  - //sources/test-base
+
+settings:
+  kotlin:
+    serialization: enabled

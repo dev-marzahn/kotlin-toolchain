@@ -19,7 +19,6 @@ import java.util.concurrent.atomic.AtomicReference
 import kotlin.io.path.createTempDirectory
 import kotlin.io.path.deleteRecursively
 import kotlin.io.path.isRegularFile
-import kotlin.io.path.pathString
 import kotlin.io.path.walk
 
 class TempDirExtension : Extension, BeforeEachCallback, AfterEachCallback {
@@ -62,16 +61,7 @@ fun Path.deleteWithDiagnostics() {
         // On Windows, directory locks might not be released instantly, so we allow some extra time
         deleteRecursivelyWithRetries()
     } catch (e: IOException) {
-        // Selectively unlock specific files (from Android build) only as an exceptional case
-        // It's important to prioritize detecting these issues rather than silently ignoring them
-        // Any ignoring should be an explicit decision
         if (OsFamily.current.isWindows) {
-            // There is little we can do about the Gradle daemon still holding some files after delegated
-            // Android builds (we already use internal APIs to try to close it). Since the daemon doesn't want
-            // to stop, we find the remaining files from the delegated Gradle build and unlock them by hand.
-            // This is an exceptional case. In other cases, we want to know about leaked processes and fix
-            // those. Unlocking all files would hide some real issues.
-            killProcessesLockingAndroidBuildFiles(this)
             // Some tools (e.g., Git) create read-only files (like .git/objects/*) that cannot be deleted
             // without first clearing the read-only attribute. Retrying won't help for these files.
             makeAllFilesWritable(this)
@@ -103,8 +93,6 @@ private fun Path.deleteRecursivelyWithRetries() {
     throw lastException ?: error("The retry loop has ended but we have no exception")
 }
 
-private val androidGradleBuildPathRegex = Regex(""".*\\build\\tasks\\[^\\]+\\gradle-project\\build\\.*""")
-
 /**
  * Clears the read-only attribute on all regular files under [path].
  * Some tools (e.g., Git) create read-only files that cannot be deleted without this step.
@@ -114,10 +102,4 @@ private fun makeAllFilesWritable(path: Path) {
         val dosView = Files.getFileAttributeView(file, DosFileAttributeView::class.java)
         dosView?.setReadOnly(false)
     }
-}
-
-private fun killProcessesLockingAndroidBuildFiles(path: Path) {
-    path.walk()
-        .filter { androidGradleBuildPathRegex.matches(it.pathString) }
-        .forEach { WindowsProcessHelper.unlockFile(it) }
 }

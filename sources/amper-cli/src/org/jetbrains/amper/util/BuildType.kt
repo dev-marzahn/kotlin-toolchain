@@ -4,15 +4,7 @@
 
 package org.jetbrains.amper.util
 
-import org.jetbrains.amper.android.AndroidBuildRequest
-
 enum class BuildType(val value: String) {
     Debug("debug"),
     Release("release");
 }
-
-val BuildType.toAndroidRequestBuildType
-    get() = when (this) {
-        BuildType.Debug -> AndroidBuildRequest.BuildType.Debug
-        BuildType.Release -> AndroidBuildRequest.BuildType.Release
-    }

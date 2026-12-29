@@ -159,11 +159,6 @@ object Dirs {
     val persistentHttpCache by lazy { persistentCaches / "http-cache" }
 
     /**
-     * Path to a directory used as Gradle home, reused across test executions, but not reused on the CI.
-     */
-    val sharedGradleHome by lazy { (semiPersistentCaches / "gradle-home").createDirectories() }
-
-    /**
      * Path to a temporary directory that may or may not be reused across test runs.
      *
      * * on dev machines: some place in the working copy, assuming it won't be cleared after every test run

@@ -4,11 +4,7 @@
 
 package org.jetbrains.amper.tasks.android
 
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
 import org.jetbrains.amper.cli.logging.infoNoConsole
-import org.jetbrains.amper.core.extract.extractFileToLocation
 import org.jetbrains.amper.engine.ExecutionPool
 import org.jetbrains.amper.engine.Task
 import org.jetbrains.amper.engine.TaskGraphExecutionContext
@@ -20,12 +16,6 @@ import org.jetbrains.amper.tasks.ResolveExternalDependenciesTask
 import org.jetbrains.amper.tasks.TaskResult
 import org.slf4j.LoggerFactory
 import java.nio.file.Path
-import kotlin.io.path.div
-import kotlin.io.path.extension
-import kotlin.io.path.isDirectory
-import kotlin.io.path.isRegularFile
-import kotlin.io.path.listDirectoryEntries
-import kotlin.io.path.nameWithoutExtension
 
 internal class TransformAarExternalDependenciesTask(
     override val taskName: TaskName,
@@ -52,7 +42,7 @@ internal class TransformAarExternalDependenciesTask(
             if (resolvedAndroidDependencies.isNotEmpty()) {
                 logger.infoNoConsole("Transforming AAR external dependencies...")
             }
-            val outputs = resolvedAndroidDependencies.extractAars().flatMap(::extractedAarClasspathJars)
+            val outputs = extractAars(resolvedAndroidDependencies.distinct()).flatMap { it.classesJars }
             IncrementalCache.ExecutionResult(outputs, emptyMap())
         }
         return Result(executionResult.outputFiles, executionResult.outputFiles)
@@ -64,31 +54,4 @@ internal class TransformAarExternalDependenciesTask(
     ) : TaskResult, ClasspathProvider {
         override val classpathElementType: ClasspathElementType = ClasspathElementType.TransformedDependencies
     }
-}
-
-internal fun extractedAarClasspathJars(extractedAar: Path): List<Path> = buildList {
-    val classesJar = extractedAar / "classes.jar"
-    if (classesJar.isRegularFile()) {
-        add(classesJar)
-    }
-
-    val libsDirectory = extractedAar / "libs"
-    if (libsDirectory.isDirectory()) {
-        addAll(
-            libsDirectory.listDirectoryEntries()
-                .filter { it.isRegularFile() && it.extension == "jar" }
-                .sortedBy { it.fileName.toString() },
-        )
-    }
-}
-
-private suspend fun List<Path>.extractAars(): List<Path> = coroutineScope {
-    filter { it.extension == "aar" }
-        .map {
-            async {
-                val targetFolder = it.parent / it.nameWithoutExtension
-                extractFileToLocation(it, targetFolder)
-                targetFolder
-            }
-        }.awaitAll()
 }

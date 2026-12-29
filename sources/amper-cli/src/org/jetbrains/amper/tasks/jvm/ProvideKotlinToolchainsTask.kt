@@ -6,6 +6,7 @@ package org.jetbrains.amper.tasks.jvm
 
 import org.jetbrains.amper.compilation.KotlinArtifactsDownloader
 import org.jetbrains.amper.compilation.bta.loadMaybeCachedImpl
+import org.jetbrains.amper.compilation.compiler.StandaloneKotlinCompiler
 import org.jetbrains.amper.core.AmperUserCacheRoot
 import org.jetbrains.amper.engine.ExecutionPool
 import org.jetbrains.amper.engine.Task
@@ -13,6 +14,7 @@ import org.jetbrains.amper.engine.TaskGraphExecutionContext
 import org.jetbrains.amper.engine.TaskName
 import org.jetbrains.amper.frontend.schema.KotlinVersion
 import org.jetbrains.amper.incrementalcache.IncrementalCache
+import org.jetbrains.amper.problems.reporting.ProblemReporter
 import org.jetbrains.amper.tasks.TaskResult
 import org.jetbrains.kotlin.buildtools.api.ExperimentalBuildToolsApi
 import org.jetbrains.kotlin.buildtools.api.KotlinToolchains
@@ -20,7 +22,7 @@ import org.jetbrains.kotlin.buildtools.api.KotlinToolchains
 @OptIn(ExperimentalBuildToolsApi::class)
 internal class ProvideKotlinToolchainsTask(
     private val kotlinVersion: KotlinVersion,
-    userCacheRoot: AmperUserCacheRoot,
+    private val userCacheRoot: AmperUserCacheRoot,
     incrementalCache: IncrementalCache,
 ) : Task {
     override val executionPool: ExecutionPool
@@ -31,19 +33,25 @@ internal class ProvideKotlinToolchainsTask(
 
     context(executionContext: TaskGraphExecutionContext)
     override suspend fun run(dependenciesResult: List<TaskResult>): Result = Result(
-        toolchains = KotlinToolchains.loadMaybeCachedImpl(kotlinVersion, downloader),
-        // Toolchains instance is fully defined by its version.
-        identity = kotlinVersion.notation,
+        kotlinVersion = kotlinVersion,
+        downloader = downloader,
+        standaloneCompiler = context(executionContext.eventSink) {
+            StandaloneKotlinCompiler.provision(kotlinVersion, userCacheRoot)
+        },
     )
 
     class Result(
-        val toolchains: KotlinToolchains,
-        /**
-         * Identifies the [toolchains] instance in terms of execution avoidance:
-         * [identity] changes <=> [toolchains] changes.
-         */
-        val identity: String,
-    ) : TaskResult
+        private val kotlinVersion: KotlinVersion,
+        private val downloader: KotlinArtifactsDownloader,
+        val standaloneCompiler: StandaloneKotlinCompiler?,
+    ) : TaskResult {
+        val identity: String
+            get() = kotlinVersion.notation
+
+        context(_: ProblemReporter)
+        suspend fun loadToolchains(): KotlinToolchains =
+            KotlinToolchains.loadMaybeCachedImpl(kotlinVersion, downloader)
+    }
 }
 
 internal fun kotlinToolchainsProvisionTaskName(kotlinVersion: KotlinVersion): TaskName = TaskName(

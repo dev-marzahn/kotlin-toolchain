@@ -11,7 +11,6 @@ dependencies:
   - $kotlin.serialization.json
   - $libs.junit.jupiter.api: exported
   - $libs.intellij.platform.util # for proper command line quoting/escaping to launch Amper CLI
-  - $libs.gradle.toolingApi: exported # exported because we use BuildLauncher in our API
   - $libs.kotlinx.coroutines.core: exported
   - $libs.kotlinx.coroutines.test: exported
   - $libs.kotlinx.coroutines.slf4j: exported

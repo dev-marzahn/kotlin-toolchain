@@ -1,56 +1,35 @@
-/*
- * Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
- */
-
 package org.jetbrains.amper.tasks.android
 
-import org.jetbrains.amper.android.AndroidBuildRequest
-import org.jetbrains.amper.cli.context.AmperBuildLogsRoot
-import org.jetbrains.amper.cli.context.AmperProjectRoot
-import org.jetbrains.amper.core.AmperUserCacheRoot
+import org.jetbrains.amper.android.packaging.writeMockableAndroidJar
+import org.jetbrains.amper.engine.ExecutionPool
+import org.jetbrains.amper.engine.Task
+import org.jetbrains.amper.engine.TaskGraphExecutionContext
 import org.jetbrains.amper.engine.TaskName
-import org.jetbrains.amper.frontend.AmperModule
-import org.jetbrains.amper.frontend.Fragment
 import org.jetbrains.amper.incrementalcache.IncrementalCache
 import org.jetbrains.amper.tasks.ClasspathElementType
 import org.jetbrains.amper.tasks.ClasspathProvider
 import org.jetbrains.amper.tasks.TaskOutputRoot
 import org.jetbrains.amper.tasks.TaskResult
-import org.jetbrains.amper.util.BuildType
 import java.nio.file.Path
-import kotlin.io.path.extension
+import kotlin.io.path.div
 
 internal class AndroidMockablePlatformJarTask(
     override val taskName: TaskName,
-    module: AmperModule,
-    buildType: BuildType,
-    incrementalCache: IncrementalCache,
-    androidSdkPath: Path,
-    fragments: List<Fragment>,
-    projectRoot: AmperProjectRoot,
-    userCacheRoot: AmperUserCacheRoot,
-    taskOutputRoot: TaskOutputRoot,
-    buildLogsRoot: AmperBuildLogsRoot,
-) : AndroidDelegatedGradleTask<AndroidMockablePlatformJarTask.Result>(
-    module,
-    buildType,
-    incrementalCache,
-    androidSdkPath,
-    fragments,
-    projectRoot,
-    userCacheRoot,
-    taskOutputRoot,
-    buildLogsRoot,
-    taskName,
-) {
-    override val phase: AndroidBuildRequest.Phase
-        get() = AndroidBuildRequest.Phase.Test
+    private val incrementalCache: IncrementalCache,
+    private val taskOutputRoot: TaskOutputRoot,
+) : Task {
+    override val executionPool: ExecutionPool
+        get() = ExecutionPool.CpuIntensive
 
-    override fun outputFilterPredicate(path: Path): Boolean = path.extension == "jar"
-    override fun result(artifacts: List<Path>): Result = Result(runtimeClasspath = artifacts)
-
-    override fun runtimeClasspath(dependenciesResult: List<TaskResult>): List<Path> {
-        return dependenciesResult.filterIsInstance<ClasspathProvider>().flatMap { it.runtimeClasspath }
+    context(executionContext: TaskGraphExecutionContext)
+    override suspend fun run(dependenciesResult: List<TaskResult>): Result {
+        val mockableJar = taskOutputRoot.path / "mockable-android.jar"
+        val androidJar = dependenciesResult.androidJar()
+        val execution = incrementalCache.execute(taskName.id.value, inputValues = emptyMap(), inputFiles = [androidJar]) {
+            writeMockableAndroidJar(androidJar, mockableJar)
+            IncrementalCache.ExecutionResult([mockableJar])
+        }
+        return Result(execution.outputFiles)
     }
 
     class Result(override val runtimeClasspath: List<Path>) : TaskResult, ClasspathProvider {

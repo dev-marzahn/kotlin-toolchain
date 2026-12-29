@@ -9,7 +9,6 @@ import com.google.devrel.gmscore.tools.apk.arsc.ArscBlamer
 import com.google.devrel.gmscore.tools.apk.arsc.BinaryResourceFile
 import com.google.devrel.gmscore.tools.apk.arsc.BinaryResourceIdentifier
 import com.google.devrel.gmscore.tools.apk.arsc.ResourceTableChunk
-import org.gradle.tooling.internal.consumer.ConnectorServices
 import org.jetbrains.amper.cli.test.CliTestBase
 import org.jetbrains.amper.cli.test.utils.assertStderrContains
 import org.jetbrains.amper.cli.test.utils.assertStdoutContains
@@ -41,7 +40,6 @@ import kotlin.io.path.readBytes
 import kotlin.io.path.readText
 import kotlin.io.path.walk
 import kotlin.io.path.writeText
-import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
@@ -215,8 +213,6 @@ class AndroidProjectsTest : CliTestBase() {
 
         val expectedComponents = [
             "build-tools;37.0.0",
-            "cmdline-tools;latest",
-            "platform-tools",
             "platforms;android-37.2",
         ]
         assertEquals(unacceptedLicenses.map { it.requiredBy }.sorted(), expectedComponents)
@@ -261,15 +257,15 @@ class AndroidProjectsTest : CliTestBase() {
             configureAndroidHome = true,
         )
         // debug
-        result.assertStdoutContains("task :simple:buildAndroidDebug -> :simple:runtimeClasspathAndroidDebug, provideJdk25-auto-distributions-any, installGradleDistribution")
+        result.assertStdoutContains("task :simple:buildAndroidDebug -> :simple:codeAndroidDebug, :simple:staticContentAndroidDebug")
         result.assertStdoutContains("task :simple:compileAndroidDebug -> provideJdk25-auto-distributions-any, :simple:installPlatformAndroid, provideKotlinToolchains${DefaultVersions.kotlin}, :simple:downloadCompilerPluginsMain, :simple:transformDependenciesAndroid, :simple:resolveDependenciesAndroid, :simple:prepareAndroidDebug")
-        result.assertStdoutContains("task :simple:prepareAndroidDebug -> :simple:installBuildToolsAndroid, installCmdlineTools, installPlatformTools, :simple:installPlatformAndroid, :simple:resolveDependenciesAndroid, provideJdk25-auto-distributions-any, installGradleDistribution")
-        result.assertStdoutContains("task :simple:runAndroidDebug -> :simple:installSystemImageAndroid, installEmulator, :simple:buildAndroidDebug")
+        result.assertStdoutContains("task :simple:prepareAndroidDebug -> :simple:installBuildToolsAndroid, :simple:installPlatformAndroid, :simple:resolveDependenciesAndroid")
+        result.assertStdoutContains("task :simple:runAndroidDebug -> :simple:installSystemImageAndroid, installCmdlineTools, installPlatformTools, installEmulator, :simple:buildAndroidDebug")
         // release
-        result.assertStdoutContains("task :simple:buildAndroidRelease -> :simple:runtimeClasspathAndroidRelease, provideJdk25-auto-distributions-any, installGradleDistribution")
+        result.assertStdoutContains("task :simple:buildAndroidRelease -> :simple:codeAndroidRelease, :simple:staticContentAndroidRelease")
         result.assertStdoutContains("task :simple:compileAndroidRelease -> provideJdk25-auto-distributions-any, :simple:installPlatformAndroid, provideKotlinToolchains${DefaultVersions.kotlin}, :simple:downloadCompilerPluginsMain, :simple:transformDependenciesAndroid, :simple:resolveDependenciesAndroid, :simple:prepareAndroidRelease")
-        result.assertStdoutContains("task :simple:prepareAndroidRelease -> :simple:installBuildToolsAndroid, installCmdlineTools, installPlatformTools, :simple:installPlatformAndroid, :simple:resolveDependenciesAndroid, provideJdk25-auto-distributions-any, installGradleDistribution")
-        result.assertStdoutContains("task :simple:runAndroidRelease -> :simple:installSystemImageAndroid, installEmulator, :simple:buildAndroidRelease")
+        result.assertStdoutContains("task :simple:prepareAndroidRelease -> :simple:installBuildToolsAndroid, :simple:installPlatformAndroid, :simple:resolveDependenciesAndroid")
+        result.assertStdoutContains("task :simple:runAndroidRelease -> :simple:installSystemImageAndroid, installCmdlineTools, installPlatformTools, installEmulator, :simple:buildAndroidRelease")
 
         // transform dependencies
         // main
@@ -518,11 +514,6 @@ class AndroidProjectsTest : CliTestBase() {
      * The runtime classpath of this project contains several pairs of artifacts that share the exact same file
      * name in different directories (e.g. `lifecycle-runtime-android-2.11.0.aar` published under both
      * `androidx.lifecycle` and `org.jetbrains.androidx.lifecycle`).
-     *
-     * AGP names its Java resource merger inputs after the Gradle component identifier of each runtime classpath
-     *  entry and persists those names in the incremental merger state. Before the fix, the entries were passed to Gradle as
-     * coordinate-less file dependencies, their identifiers only carried the file name, so these pairs become
-     * indistinguishable, and the second (incremental) build fails with "Unknown file: META-INF/...".
      */
     @Test
     fun `incremental build succeeds when dependency artifacts share file names`() = runSlowTest {
@@ -533,31 +524,9 @@ class AndroidProjectsTest : CliTestBase() {
             configureAndroidHome = true,
         )
 
-        // The runtime dependencies must reach Gradle with an identity that distinguishes same-named artifacts,
-        // which their file name alone does not.
-        val generatedSettings = result.getTaskOutputPath(taskName) / "gradle-project" / "settings.gradle.kts"
-        val generatedSettingsText = generatedSettings.readText()
-        val ids = Regex(""""id":"([^"]*)"""").findAll(generatedSettingsText).map { it.groupValues[1] }.toList()
-        assertTrue(ids.isNotEmpty(), "No runtime dependency identities found in $generatedSettings")
-        assertEquals(
-            ids.size,
-            ids.distinct().size,
-            "Runtime dependencies were passed to Gradle with colliding identities: " +
-                    ids.groupBy { it }.filterValues { it.size > 1 }.keys,
-        )
-        // Sanity check that this project does exercise the same-file-name case in the first place: the androidx and
-        // the org.jetbrains.androidx flavours of this artifact are both on the runtime classpath.
-        val sameNamedArtifact = "lifecycle-runtime-android-2.11.0.aar"
-        assertEquals(
-            2,
-            ids.count { it.endsWith("/$sameNamedArtifact") },
-            "Expected two distinct artifacts named $sameNamedArtifact among $ids",
-        )
-
         val sourceFile = result.projectDir / "src" / "com" / "jetbrains" / "sample" / "app" / "MainActivity.kt"
         sourceFile.writeText(sourceFile.readText().replace("Hello", "Hello again"))
 
-        // The incremental Gradle build must not fail on the colliding Java resource merger inputs.
         runCli(
             projectDir = result.projectDir,
             "task", taskName,
@@ -583,11 +552,6 @@ class AndroidProjectsTest : CliTestBase() {
         ].forEach { permission ->
             assertTrue(permission !in permissions, "$permission must not be declared by the APK")
         }
-    }
-
-    @AfterTest
-    fun tearDown() {
-        ConnectorServices.reset()
     }
 
     private fun assertThemeContainsInResources(resourcesPath: Path, themeReference: Int) {

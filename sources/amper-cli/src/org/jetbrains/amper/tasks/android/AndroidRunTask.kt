@@ -28,6 +28,7 @@ import org.jetbrains.amper.cli.userReadableError
 import org.jetbrains.amper.engine.RunTask
 import org.jetbrains.amper.engine.TaskGraphExecutionContext
 import org.jetbrains.amper.engine.TaskName
+import org.jetbrains.amper.engine.requireSingleDependency
 import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.frontend.LeafFragment
 import org.jetbrains.amper.frontend.Platform
@@ -80,8 +81,7 @@ class AndroidRunTask(
             userReadableError(message = e.message, cause = e.cause)
         }
 
-        val apk = dependenciesResult.filterIsInstance<AndroidDelegatedGradleTask.Result>()
-            .singleOrNull()?.artifacts?.firstOrNull() ?: error("Apk not found")
+        val apk = dependenciesResult.requireSingleDependency<AndroidBuildTask.Result>().apk
 
         // https://developer.android.com/about/versions/14/behavior-changes-all
         val unsupportedMinSdk = androidFragment.settings.android.minSdk <= AmperAndroidVersion(23)

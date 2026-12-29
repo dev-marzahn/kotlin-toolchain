@@ -1,16 +1,27 @@
-/*
- * Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
- */
-
 package org.jetbrains.amper.tasks.android
 
-import org.jetbrains.amper.android.AndroidBuildRequest
-import org.jetbrains.amper.cli.context.AmperBuildLogsRoot
-import org.jetbrains.amper.cli.context.AmperProjectRoot
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import org.jetbrains.amper.android.packaging.Aapt2
+import org.jetbrains.amper.android.packaging.AarMetadata
+import org.jetbrains.amper.android.packaging.ExtractedAar
+import org.jetbrains.amper.android.packaging.LibraryManifest
+import org.jetbrains.amper.android.packaging.LinkedResources
+import org.jetbrains.amper.android.packaging.ResourceFormat
+import org.jetbrains.amper.android.packaging.ResourceLinkRequest
+import org.jetbrains.amper.android.packaging.checkAarMetadata
+import org.jetbrains.amper.android.packaging.mergeManifests
+import org.jetbrains.amper.android.packaging.writeGoogleServicesResources
+import org.jetbrains.amper.android.packaging.writeLibraryManifest
+import org.jetbrains.amper.android.packaging.writeRClasses
 import org.jetbrains.amper.core.AmperUserCacheRoot
+import org.jetbrains.amper.engine.ExecutionPool
+import org.jetbrains.amper.engine.Task
+import org.jetbrains.amper.engine.TaskGraphExecutionContext
 import org.jetbrains.amper.engine.TaskName
 import org.jetbrains.amper.frontend.AmperModule
-import org.jetbrains.amper.frontend.Fragment
+import org.jetbrains.amper.frontend.schema.effectiveNamespace
 import org.jetbrains.amper.incrementalcache.IncrementalCache
 import org.jetbrains.amper.tasks.ClasspathElementType
 import org.jetbrains.amper.tasks.ClasspathProvider
@@ -18,48 +29,140 @@ import org.jetbrains.amper.tasks.TaskOutputRoot
 import org.jetbrains.amper.tasks.TaskResult
 import org.jetbrains.amper.util.BuildType
 import java.nio.file.Path
-import kotlin.io.path.extension
+import kotlin.io.path.createDirectories
+import kotlin.io.path.deleteRecursively
+import kotlin.io.path.div
+import kotlin.io.path.exists
+import kotlin.io.path.isDirectory
+import kotlin.io.path.pathString
 
 internal class AndroidPrepareTask(
     override val taskName: TaskName,
-    module: AmperModule,
-    buildType: BuildType,
-    incrementalCache: IncrementalCache,
-    androidSdkPath: Path,
-    private val fragments: List<Fragment>,
-    projectRoot: AmperProjectRoot,
-    userCacheRoot: AmperUserCacheRoot,
-    taskOutputRoot: TaskOutputRoot,
-    buildLogsRoot: AmperBuildLogsRoot,
-) : AndroidDelegatedGradleTask<AndroidPrepareTask.Result>(
-    module,
-    buildType,
-    incrementalCache,
-    androidSdkPath,
-    fragments,
-    projectRoot,
-    userCacheRoot,
-    taskOutputRoot,
-    buildLogsRoot,
-    taskName,
-) {
-    override val phase: AndroidBuildRequest.Phase
-        get() = AndroidBuildRequest.Phase.Prepare
+    private val app: AndroidApp,
+    private val androidModuleDependencies: List<AmperModule>,
+    private val incrementalCache: IncrementalCache,
+    private val userCacheRoot: AmperUserCacheRoot,
+    private val taskOutputRoot: TaskOutputRoot,
+) : Task {
+    override val executionPool: ExecutionPool
+        get() = ExecutionPool.CpuIntensive
 
-    override val additionalInputFiles: List<Path>
-        get() = fragments.mapNotNull { it.sourceAndroidConventionPaths?.resourcesPath }.distinct()
+    context(executionContext: TaskGraphExecutionContext)
+    override suspend fun run(dependenciesResult: List<TaskResult>): Result {
+        val androidJar = dependenciesResult.androidJar()
+        val buildTools = dependenciesResult.androidBuildTools()
+        val linkedResources = LinkedResources(taskOutputRoot.path)
+        val rClasses = taskOutputRoot.path / "R.jar"
 
-    override fun outputFilterPredicate(path: Path): Boolean = path.extension == "jar"
-    override fun result(artifacts: List<Path>): Result = Result(compileClasspath = artifacts)
+        incrementalCache.execute(
+            key = taskName.id.value,
+            inputValues = app.cacheValues + mapOf(
+                "buildTools" to buildTools.pathString,
+                "modules" to androidModuleDependencies.joinToString { it.requirementsForCache() },
+            ),
+            inputFiles = dependenciesResult.externalLibraryArchives() +
+                    listOf(androidJar, app.manifest, app.resources, app.googleServicesConfiguration),
+        ) {
+            taskOutputRoot.path.deleteRecursively()
+            taskOutputRoot.path.createDirectories()
+            val aars = dependenciesResult.externalAndroidLibraries().aars
+            reportingPackagingErrors {
+                checkRequirements(aars)
+                val manifest = mergeManifests(aars)
+                val appResources = appResourceDirectories()
+                linkResources(Aapt2(buildTools), androidJar, buildTools, manifest, aars, appResources, linkedResources)
+                writeRClasses(app.identity.namespace, appResources, linkedResources.symbols, aars, rClasses)
+            }
+            IncrementalCache.ExecutionResult(
+                [linkedResources.archive, linkedResources.symbols, linkedResources.keepRules, rClasses],
+            )
+        }
+        return Result(linkedResources, rClasses)
+    }
 
-    override fun runtimeClasspath(dependenciesResult: List<TaskResult>): List<Path> =
-        dependenciesResult.filterIsInstance<ClasspathProvider>().flatMap { it.runtimeClasspath }
+    private fun checkRequirements(aars: List<ExtractedAar>) = checkAarMetadata(
+        libraries = aars.mapNotNull { aar -> aar.metadata?.let { AarMetadata.read(aar.name, it) } } +
+                androidModuleDependencies.map { it.requirements() },
+        compileSdk = app.settings.compileSdk.apiLevel.versionNumber,
+        desugaringEnabled = app.settings.desugaring.enabled,
+    )
 
-    class Result(
-        override val compileClasspath: List<Path>,
-    ) : TaskResult, ClasspathProvider {
+    private fun mergeManifests(aars: List<ExtractedAar>): Path {
+        val mergedManifest = taskOutputRoot.path / "AndroidManifest.xml"
+        mergeManifests(
+            app = app.identity,
+            appManifest = app.manifest,
+            libraryManifests = moduleManifests() + aars.map { LibraryManifest(it.name, it.manifest) },
+            output = mergedManifest,
+        )
+        return mergedManifest
+    }
+
+    private fun moduleManifests(): List<LibraryManifest> = androidModuleDependencies.map { module ->
+        val settings = module.androidMainFragment().settings.android
+        val manifest = taskOutputRoot.path / "module-manifests" / "${module.userReadableName}.xml"
+        writeLibraryManifest(settings.effectiveNamespace(module), settings.minSdk.versionNumber, manifest)
+        LibraryManifest(module.userReadableName, manifest)
+    }
+
+    private fun appResourceDirectories(): List<Path> {
+        val directories = listOf(app.resources).filter { it.isDirectory() }
+        if (!app.googleServicesConfiguration.exists()) return directories
+        val googleServicesResources = taskOutputRoot.path / "google-services-res"
+        writeGoogleServicesResources(app.googleServicesConfiguration, app.identity.applicationId, googleServicesResources)
+        return listOf(googleServicesResources) + directories
+    }
+
+    private suspend fun linkResources(
+        aapt2: Aapt2,
+        androidJar: Path,
+        buildTools: Path,
+        manifest: Path,
+        aars: List<ExtractedAar>,
+        appResources: List<Path>,
+        outputs: LinkedResources,
+    ) {
+        val libraryResources = compileLibraryResources(aapt2, buildTools, aars)
+        val compiledAppResources = appResources.map { directory ->
+            (taskOutputRoot.path / "${directory.fileName}.zip").also { aapt2.compile(directory, it) }
+        }
+        val request = ResourceLinkRequest(
+            manifest = manifest,
+            compiledResourcesByIncreasingPriority = libraryResources.asReversed() + compiledAppResources,
+            format = if (app.buildType == BuildType.Debug) ResourceFormat.Binary else ResourceFormat.Proto,
+            outputs = outputs,
+        )
+        aapt2.link(androidJar, request)
+    }
+
+    private suspend fun compileLibraryResources(aapt2: Aapt2, buildTools: Path, aars: List<ExtractedAar>): List<Path> {
+        val cache = androidLibraryArtifacts(userCacheRoot)
+        return coroutineScope {
+            aars.mapNotNull { aar ->
+                aar.resources?.let { resources ->
+                    async {
+                        cache.getOrCreate("resources", [aar.archive], [buildTools.pathString]) { aapt2.compile(resources, it) }
+                    }
+                }
+            }.awaitAll()
+        }
+    }
+
+    class Result(val linkedResources: LinkedResources, val rClasses: Path) : TaskResult, ClasspathProvider {
+        override val compileClasspath: List<Path>
+            get() = [rClasses]
         override val classpathElementType: ClasspathElementType
-            // the artifacts we put in compileClasspath are taken from the output classes dir of the Android build
             get() = ClasspathElementType.LocallyCompiledClasses
     }
+}
+
+private fun AmperModule.requirements(): AarMetadata = AarMetadata(
+    libraryName = userReadableName,
+    minCompileSdk = null,
+    requiresDesugaring = androidMainFragment().settings.android.desugaring.enabled,
+)
+
+private fun AmperModule.requirementsForCache(): String {
+    val settings = androidMainFragment().settings.android
+    return "$userReadableName:${settings.effectiveNamespace(this)}:${settings.minSdk}:${settings.desugaring.enabled}"
 }

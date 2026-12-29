@@ -6,10 +6,6 @@ apply:
   - //sources/common.module-template.yaml
   - //sources/can-have-pre-release-flags.module-template.yaml
 
-repositories:
-  - id: gradle-libs
-    url: https://repo.gradle.org/gradle/libs-releases
-
 dependencies:
   - //sources/android-integration/amper-android-sdk-provisioning
   - //sources/amper-app-store-connect
@@ -37,6 +33,7 @@ dependencies:
   - //sources/frontend/schema
   - //sources/frontend/dr
   - //sources/libraries/agent-detection
+  - //sources/libraries/android-packaging
   - //sources/libraries/async-processes
   - //sources/libraries/compose-resources
   - //sources/libraries/compress
@@ -56,7 +53,6 @@ dependencies:
   - //sources/libraries/system-info
   - //sources/libraries/telemetry
   - //sources/libraries/xcode-model-ext
-  - //sources/android-integration/amper-android-runner
   - //sources/java-incremental-compilation/amper-jic-api
   - //sources/amper-maven-plugins-compatibility
   - $kotlin.serialization.json
@@ -120,7 +116,6 @@ plugins:
       "plugins-processor": [ //sources/extensibility/amper-schema-processor ]
       "amper-jic-runner": [ //sources/java-incremental-compilation/amper-jic-runner ]
       "kotlin-build-tools-compat": [ $libs.kotlin.buildToolsCompat ]
-      "android-integration-gradle-plugin": [ //sources/android-integration/amper-android-gradle-plugin ]
     extraFilteredClasspaths:
       "extensibility-api":
         classpath:
