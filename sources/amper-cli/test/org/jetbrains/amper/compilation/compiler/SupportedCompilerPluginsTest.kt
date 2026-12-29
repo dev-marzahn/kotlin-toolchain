@@ -8,6 +8,7 @@ import kotlin.io.path.readText
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class SupportedCompilerPluginsTest {
@@ -42,8 +43,14 @@ class SupportedCompilerPluginsTest {
     fun `bundled third-party plugins have the versions of the catalog`() {
         val catalog = (Dirs.amperCheckoutRoot / "libs.versions.toml").readText()
         for ([groupId, artifactId, version] in bundledThirdPartyPlugins) {
-            assertContains(catalog, "module = \"$groupId:$artifactId\", version = \"$version\"")
+            assertContains(catalog, "\n${catalog.versionRefOf("$groupId:$artifactId")} = \"$version\"")
         }
+    }
+
+    private fun String.versionRefOf(module: String): String {
+        val libraryRegex = Regex("""module = "${Regex.escape(module)}", version\.ref = "([^"]+)"""")
+        val library = assertNotNull(libraryRegex.find(this), "The catalog has no version.ref for $module")
+        return library.groupValues[1]
     }
 
     private fun plugin(id: String, groupId: String, artifactId: String, version: String) =
