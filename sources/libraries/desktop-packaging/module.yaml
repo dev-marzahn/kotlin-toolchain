@@ -10,6 +10,11 @@ apply:
 
 dependencies:
   - //sources/libraries/async-processes
+  - //sources/libraries/serialization-extended
   - //sources/libraries/stdlib-extended
   - //sources/libraries/system-info
   - $libs.kotlinx.coroutines.core
+
+settings:
+  kotlin:
+    serialization: enabled

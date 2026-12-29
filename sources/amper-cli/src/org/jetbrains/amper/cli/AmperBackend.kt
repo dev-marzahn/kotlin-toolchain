@@ -235,6 +235,9 @@ class AmperBackend(
         if (formats != null && PackageTask.Format.Ipa in formats) {
             checkIpaPackagingIsPossible(explicitModules = modules?.let { modulesToPackage })
         }
+        if (formats != null && PackageTask.Format.Dmg in formats) {
+            checkDmgPackagingIsPossible(model.modules, explicitModules = modules?.let { modulesToPackage })
+        }
 
         val selectedPackageTasks = taskGraph
             .tasks

@@ -1,14 +1,16 @@
 package org.jetbrains.amper.desktop.packaging
 
-import java.nio.file.Path
+import kotlinx.serialization.Serializable
+import org.jetbrains.amper.serialization.paths.SerializablePath
 
+@Serializable
 data class DesktopApp(
     val name: String,
     val version: String,
-    val mainJar: Path,
-    val dependencyJars: List<Path>,
+    val mainJar: SerializablePath,
+    val dependencyJars: List<SerializablePath>,
     val mainClass: String,
     val jvmArgs: List<String> = [],
     val jdkModules: List<String> = [],
-    val appResources: Path? = null,
+    val appResources: SerializablePath? = null,
 )

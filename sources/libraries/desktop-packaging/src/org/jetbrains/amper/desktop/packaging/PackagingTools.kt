@@ -17,7 +17,8 @@ internal suspend fun runJdkTool(jdkHome: Path, name: String, arguments: List<Str
     runPackagingTool(executable, arguments)
 }
 
-internal suspend fun runPackagingTool(executable: Path, arguments: List<String>) {
+@IgnorableReturnValue
+internal suspend fun runPackagingTool(executable: Path, arguments: List<String>): String {
     val result = runProcess(
         command = [executable.pathString] + arguments,
         outputMode = ProcessOutputMode.captureMergedStreams(),
@@ -27,4 +28,5 @@ internal suspend fun runPackagingTool(executable: Path, arguments: List<String>)
             "${executable.name} failed with exit code ${result.exitCode.value}:\n${result.stdoutAndStderr.trim()}"
         )
     }
+    return result.stdoutAndStderr
 }

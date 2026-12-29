@@ -2,23 +2,25 @@ package org.jetbrains.amper.desktop.packaging.macos
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.Serializable
 import org.jetbrains.amper.desktop.packaging.AppImageFolders
 import org.jetbrains.amper.desktop.packaging.DesktopApp
 import org.jetbrains.amper.desktop.packaging.PlatformOptions
+import org.jetbrains.amper.desktop.packaging.buildInWorkDirectory
 import org.jetbrains.amper.desktop.packaging.createAppImage
+import org.jetbrains.amper.serialization.paths.SerializablePath
 import org.jetbrains.amper.system.info.SystemInfo
 import java.nio.file.Path
 import java.text.Normalizer
 import kotlin.io.path.createDirectories
-import kotlin.io.path.deleteRecursively
 import kotlin.io.path.div
-import kotlin.io.path.moveTo
 import kotlin.io.path.pathString
 import kotlin.io.path.writeText
 
-class MacosSettings(
+@Serializable
+data class MacosSettings(
     val bundleId: String,
-    val icon: Path? = null,
+    val icon: SerializablePath? = null,
 )
 
 suspend fun buildMacosApp(
@@ -29,12 +31,7 @@ suspend fun buildMacosApp(
 ): Path = withContext(Dispatchers.IO) {
     val macosApp = app.withDecomposedName()
     val bundleName = "${macosApp.name}.app"
-    val finishedApp = outputDirectory / bundleName
-    val workDirectory = outputDirectory / "$bundleName.unfinished"
-    finishedApp.deleteRecursively()
-    workDirectory.deleteRecursively()
-    workDirectory.createDirectories()
-    try {
+    buildInWorkDirectory(outputDirectory / bundleName) { workDirectory ->
         val folders = AppImageFolders(workDirectory)
         createAppImage(
             app = macosApp,
@@ -45,9 +42,7 @@ suspend fun buildMacosApp(
         )
         val unfinishedApp = folders.output / bundleName
         signAdHoc(unfinishedApp, entitlements = workDirectory / "entitlements.plist")
-        unfinishedApp.moveTo(finishedApp)
-    } finally {
-        workDirectory.deleteRecursively()
+        unfinishedApp
     }
 }
 

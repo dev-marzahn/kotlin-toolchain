@@ -92,6 +92,7 @@ interface PackageTask : Task, MaybeBuildTypeAware, MaybePlatformAware {
         Aab("aab", "aab"),
         MavenCentralBundle("maven-central-bundle", "zip"),
         Ipa("ipa", "ipa"),
+        Dmg("dmg", "dmg"),
         // TODO DistZip("dist-zip", "zip"),
     }
 

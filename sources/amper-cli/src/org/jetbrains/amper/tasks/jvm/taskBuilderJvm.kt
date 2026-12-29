@@ -287,6 +287,8 @@ fun ProjectTasksBuilder.setupJvmTasks(moduleDependenciesMap: Map<AmperModule, Mo
                 )
             )
         }
+
+    setupDesktopAppTasks()
 }
 
 internal enum class HotReloadTaskType(
