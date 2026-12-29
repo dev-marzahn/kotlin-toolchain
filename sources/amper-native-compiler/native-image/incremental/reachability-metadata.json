@@ -1,0 +1,105 @@
+{
+  "reflection": [
+    {
+      "type": "java.nio.Bits"
+    },
+    {
+      "type": "jdk.internal.misc.VM",
+      "methods": [
+        {
+          "name": "maxDirectMemory",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.kotlin.com.intellij.util.io.DirectBufferWrapper"
+    },
+    {
+      "type": "org.jetbrains.kotlin.com.intellij.util.io.LZ4Compressor"
+    },
+    {
+      "type": "org.jetbrains.kotlin.net.jpountz.lz4.LZ4HCJavaSafeCompressor",
+      "fields": [
+        {
+          "name": "INSTANCE"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "int"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.kotlin.net.jpountz.lz4.LZ4HCJavaUnsafeCompressor",
+      "fields": [
+        {
+          "name": "INSTANCE"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "int"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.kotlin.net.jpountz.lz4.LZ4JavaSafeCompressor",
+      "fields": [
+        {
+          "name": "INSTANCE"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.kotlin.net.jpountz.lz4.LZ4JavaSafeFastDecompressor",
+      "fields": [
+        {
+          "name": "INSTANCE"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.kotlin.net.jpountz.lz4.LZ4JavaSafeSafeDecompressor",
+      "fields": [
+        {
+          "name": "INSTANCE"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.kotlin.net.jpountz.lz4.LZ4JavaUnsafeCompressor",
+      "fields": [
+        {
+          "name": "INSTANCE"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.kotlin.net.jpountz.lz4.LZ4JavaUnsafeFastDecompressor",
+      "fields": [
+        {
+          "name": "INSTANCE"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.kotlin.net.jpountz.lz4.LZ4JavaUnsafeSafeDecompressor",
+      "fields": [
+        {
+          "name": "INSTANCE"
+        }
+      ]
+    },
+    {
+      "type": "sun.misc.VM"
+    }
+  ]
+}

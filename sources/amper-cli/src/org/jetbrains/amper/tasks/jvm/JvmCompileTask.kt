@@ -34,6 +34,7 @@ import org.jetbrains.amper.compilation.bta.makeClasspathEntrySnapshot
 import org.jetbrains.amper.compilation.bta.metrics.CombiningMetricsCollector
 import org.jetbrains.amper.compilation.compiler.BundledCompiler
 import org.jetbrains.amper.compilation.compiler.KotlinAbiOutput
+import org.jetbrains.amper.compilation.compiler.KotlinIncrementalState
 import org.jetbrains.amper.compilation.compiler.StandaloneKotlinCompiler
 import org.jetbrains.amper.compilation.jvmModuleName
 import org.jetbrains.amper.compilation.kotlinJvmCompilerArgs
@@ -486,29 +487,41 @@ internal class JvmCompileTask(
         compilerArgs: List<String>,
         tempRoot: AmperProjectTempRoot,
     ): CompilationResult {
-        compiledJvmArtifact.kotlinIcDataDir.deleteRecursively()
-        compiledJvmArtifact.kotlinCompilerOutputRoot.deleteRecursively()
-        compiledJvmArtifact.kotlinCompilerOutputRoot.createDirectories()
-        val abiOutput = if (compiler.generatesAbi) KotlinAbiOutput(compiledJvmArtifact.kotlinAbiRoot) else null
-        if (abiOutput == null) compiledJvmArtifact.kotlinAbiRoot.deleteRecursively()
-        abiOutput?.prepare()
+        val classesDirectory = compiledJvmArtifact.kotlinCompilerOutputRoot
+        val incrementalState = if (compiler.compilesIncrementally && userSettings.kotlin.compileIncrementally) {
+            KotlinIncrementalState(compiledJvmArtifact.kotlinIcDataDir, icSnapshotsDir)
+        } else {
+            compiledJvmArtifact.kotlinIcDataDir.deleteRecursively()
+            classesDirectory.deleteRecursively()
+            null
+        }
+        classesDirectory.createDirectories()
 
         val collectedProblems = CollectingProblemReporter()
-        kotlinCompilationSpanBuilder(userSettings, sourceFiles, compilerArgs).use {
-            context(problemReporter + collectedProblems) {
-                compiler.compile(
-                    processRunner = processRunner,
-                    tempRoot = tempRoot,
-                    jdk = jdk,
-                    moduleName = module.userReadableName,
-                    arguments = compilerArgs +
-                            abiOutput?.compilerArguments.orEmpty() +
-                            listOf("-d", compiledJvmArtifact.kotlinCompilerOutputRoot.pathString) +
-                            sourceFiles.map { it.pathString },
-                )
+        suspend fun compile(abiArguments: List<String>) {
+            kotlinCompilationSpanBuilder(userSettings, sourceFiles, compilerArgs).use {
+                context(problemReporter + collectedProblems) {
+                    compiler.compile(
+                        processRunner = processRunner,
+                        tempRoot = tempRoot,
+                        jdk = jdk,
+                        moduleName = module.userReadableName,
+                        arguments = compilerArgs +
+                                abiArguments +
+                                listOf("-d", classesDirectory.pathString) +
+                                sourceFiles.map { it.pathString },
+                        incrementalState = incrementalState,
+                    )
+                }
             }
         }
-        abiOutput?.publish()
+        if (compiler.generatesAbi) {
+            val abiOutput = KotlinAbiOutput(compiledJvmArtifact.kotlinAbiRoot, classesDirectory)
+            abiOutput.update { compile(abiOutput.compilerArguments) }
+        } else {
+            compiledJvmArtifact.kotlinAbiRoot.deleteRecursively()
+            compile(abiArguments = [])
+        }
         return CompilationResult(
             problems = collectedProblems.problems.map { it as CompilerBuildProblem },
             didCompileSomething = true,

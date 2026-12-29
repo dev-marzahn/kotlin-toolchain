@@ -8,6 +8,7 @@ apply:
 
 dependencies:
   - $libs.koin.compilerPlugin
+  - $libs.kotlin.buildToolsApi
   - $libs.kotlin.compilerEmbeddable
   - $libs.kotlin.plugins.abiGen
   - $libs.kotlin.plugins.allopen
@@ -17,3 +18,7 @@ dependencies:
   - $libs.kotlin.plugins.parcelize
   - $libs.kotlin.plugins.powerAssert
   - $libs.kotlin.plugins.serialization
+
+test-dependencies:
+  - $libs.koin.annotations
+  - $libs.koin.core

@@ -39,13 +39,19 @@ internal val standalonePluginIds: Set<String> = [
     "org.jetbrains.kotlinx.serialization",
 ]
 
+internal class KotlinIncrementalState(val cacheDirectory: Path, val classpathSnapshotsDirectory: Path)
+
 internal class StandaloneKotlinCompiler(
     private val command: List<String>,
+    private val incrementalCommand: List<String>?,
     private val home: Path,
     private val sourceExtensions: Set<String>,
     private val supportedPlugins: SupportedCompilerPlugins,
     val generatesAbi: Boolean,
 ) {
+    val compilesIncrementally: Boolean
+        get() = incrementalCommand != null
+
     fun supports(sourceFiles: List<Path>, plugins: List<ResolvedCompilerPlugin>): Boolean =
         sourceFiles.all { it.extension in sourceExtensions } && supportedPlugins.containsAll(plugins.map { it.config })
 
@@ -56,6 +62,7 @@ internal class StandaloneKotlinCompiler(
         jdk: Jdk,
         moduleName: String,
         arguments: List<String>,
+        incrementalState: KotlinIncrementalState?,
     ) {
         val outputListener = ProblemReportingCompilerOutputListener(
             reporter = problemReporter,
@@ -67,7 +74,7 @@ internal class StandaloneKotlinCompiler(
         val result = withKotlinCompilerArgFile(arguments, tempRoot) { argumentsFile ->
             processRunner.runProcess(
                 workingDir = tempRoot.path,
-                command = command + listOf(
+                command = commandFor(incrementalState) + listOf(
                     "-Djava.home=${jdk.homeDir.pathString}",
                     "-Dkotlin.home=${home.pathString}",
                     "@${argumentsFile.pathString}",
@@ -78,6 +85,14 @@ internal class StandaloneKotlinCompiler(
         if (result.exitCode.value != 0) {
             userReadableError("Kotlin compilation failed with ${outputListener.errorCount} errors (see above)")
         }
+    }
+
+    private fun commandFor(incrementalState: KotlinIncrementalState?): List<String> {
+        if (incrementalState == null) return command
+        val incrementalCommand = checkNotNull(incrementalCommand) { "This compiler doesn't compile incrementally" }
+        return incrementalCommand +
+                incrementalState.cacheDirectory.pathString +
+                incrementalState.classpathSnapshotsDirectory.pathString
     }
 
     companion object {
@@ -115,6 +130,7 @@ internal class StandaloneKotlinCompiler(
             }
             return StandaloneKotlinCompiler(
                 command = [(home / "bin" / releaseExecutableName).pathString],
+                incrementalCommand = null,
                 home = home,
                 sourceExtensions = ["kt"],
                 supportedPlugins = SupportedCompilerPlugins(standalonePluginIds),

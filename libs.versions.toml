@@ -22,6 +22,7 @@ jna = "5.19.1"
 junit-jupiter = "6.1.3" # The one used for Amper's own tests, not for users, so we can bump
 junit5-platform = "1.14.3" # AUTO-UPDATED by 'do syncVersions' - DO NOT RENAME NOR UPDATE HERE
 kaml = "0.104.0"
+koin = "4.2.2"
 kotlin = "2.5.0" # AUTO-UPDATED by 'do syncVersions' - DO NOT RENAME NOR UPDATE HERE
 kotlin-aa = "2.5.0" # See KTC-5968 for why this is separate
 kotlin-bta = "2.5.0" # Should be at least as high as default Kotlin version for users (this is covered with a test)
@@ -93,7 +94,9 @@ junit-jupiter-api = { module = "org.junit.jupiter:junit-jupiter-api", version.re
 junit-jupiter-params = { module = "org.junit.jupiter:junit-jupiter-params", version.ref = "junit-jupiter" }
 junit5-platform-engine = { module = "org.junit.platform:junit-platform-engine", version.ref = "junit5-platform" }
 junit5-platform-launcher = { module = "org.junit.platform:junit-platform-launcher", version.ref = "junit5-platform" }
+koin-annotations = { module = "io.insert-koin:koin-annotations", version.ref = "koin" }
 koin-compilerPlugin = { module = "io.insert-koin:koin-compiler-plugin", version = "1.3.0-Beta1" }
+koin-core = { module = "io.insert-koin:koin-core", version.ref = "koin" }
 kotlin-analysis-api = { module = "org.jetbrains.kotlin:kotlin-analysis-api", version.ref = "kotlin-aa" }
 kotlin-analysis-apiSurface = { module = "org.jetbrains.kotlin:kotlin-analysis-api-surface", version.ref = "kotlin-aa" }
 kotlin-buildToolsApi = { module = "org.jetbrains.kotlin:kotlin-build-tools-api", version.ref = "kotlin-bta" }

@@ -22,6 +22,7 @@ internal class BundledCompiler private constructor(private val executable: Path)
         if (version != bundledKotlinVersion) return null
         return StandaloneKotlinCompiler(
             command = [executable.pathString, "kotlinc"],
+            incrementalCommand = [executable.pathString, "kotlinc-incremental"],
             home = distributionRoot,
             sourceExtensions = ["kt", "java"],
             supportedPlugins = supportedPlugins,
