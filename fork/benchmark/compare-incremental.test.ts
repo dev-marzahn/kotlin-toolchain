@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import { readdirSync } from "node:fs";
-import { fakeToolchains, Sandbox } from "./fakeKotlin";
+import { readdirSync, readFileSync } from "node:fs";
+import { fakeToolchains, keptLogs, longLog, Sandbox } from "./fakeKotlin";
 
 async function compare(toolchain: string, ...args: string[]) {
   using sandbox = new Sandbox();
@@ -47,6 +47,15 @@ test("a build that fails after an edit is named with its output", async () => {
   const run = await compare(fakeToolchains.failsAfterAnEdit);
   expect(run.exitCode).toBe(1);
   expect(run.stdout).toMatch(/^function body: the incremental build failed with exit code 3\nCompilation broke$/m);
+});
+
+test("the whole log of every failed build outlives the comparison", async () => {
+  using sandbox = new Sandbox();
+  const run = await sandbox.run("compare-incremental.ts", fakeToolchains.failsWithALongLogAfterAnEdit);
+  const logs = keptLogs(run.stdout);
+  expect(logs.length).toBeGreaterThan(1);
+  expect(new Set(logs).size).toBe(logs.length);
+  for (const log of logs) expect(readFileSync(log, "utf8")).toBe(longLog);
 });
 
 test("a failing first build ends the comparison", async () => {

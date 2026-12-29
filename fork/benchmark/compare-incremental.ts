@@ -3,13 +3,14 @@ import { join } from "node:path";
 import { exitWith, findLauncher, parseCommandLine } from "./commandLine";
 import { differences, emptyOutputs, readCompiledOutput } from "./compiledOutput";
 import { edits } from "./edits";
-import { describeFailure, Workspace } from "./workspace";
+import { Workspace } from "./workspace";
 
 const usage = `Usage: bun fork/benchmark/compare-incremental.ts <kotlin>
 
 Makes one edit after the other in a copy of the test project. After each it
 builds incrementally and clean, and compares the compiled output.
 Exits with 1 when any file differs, a build fails or a clean build is empty.
+The whole log of a failed build is kept in the temp folder.
 
   <kotlin>  the launcher of the toolchain to check`;
 
@@ -28,15 +29,15 @@ function describeEmptyOutput(buildName: string): string | undefined {
 }
 
 async function compareBuilds(): Promise<Comparison> {
-  const incremental = await workspace.run("build", project);
-  const incrementalFailure = describeFailure("the incremental", incremental);
+  const incremental = await workspace.run("the incremental", "build", project);
+  const incrementalFailure = workspace.reportFailure(incremental);
   if (incrementalFailure) return { matches: false, report: incrementalFailure };
   const incrementalOutput = readCompiledOutput(project);
   mkdirSync(build, { recursive: true });
   renameSync(build, incrementalBuild);
   try {
-    const clean = await workspace.run("build", project);
-    const cleanFailure = describeFailure("the clean", clean) ?? describeEmptyOutput("the clean");
+    const clean = await workspace.run("the clean", "build", project);
+    const cleanFailure = workspace.reportFailure(clean) ?? describeEmptyOutput(clean.buildName);
     if (cleanFailure) return { matches: false, report: cleanFailure };
     const cleanOutput = readCompiledOutput(project);
     const found = differences(incrementalOutput, cleanOutput);
@@ -49,8 +50,8 @@ async function compareBuilds(): Promise<Comparison> {
   }
 }
 
-const firstBuild = await workspace.run("build", project);
-const firstFailure = describeFailure("The first", firstBuild) ?? describeEmptyOutput("The first");
+const firstBuild = await workspace.run("The first", "build", project);
+const firstFailure = workspace.reportFailure(firstBuild) ?? describeEmptyOutput(firstBuild.buildName);
 if (firstFailure) {
   console.error(firstFailure);
   process.exit(1);

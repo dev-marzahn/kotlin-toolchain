@@ -6,13 +6,14 @@ import { replaceIn } from "./edits";
 import { freeMemoryPercentage } from "./freeMemory";
 import type { Process } from "./processTree";
 import { smallestProject } from "./testProject";
-import { describeFailure, type KotlinRun, Workspace } from "./workspace";
+import { type KotlinRun, Workspace } from "./workspace";
 
 const usage = `Usage: bun fork/benchmark/measure-builds.ts <kotlin> <clean|edit|test> [options]
 
 Measures builds of the test project: a clean build, a build after an edit of
 one function body, or the tests. Every copy is built once before it is measured.
 Exits with 1 when a build fails or free memory runs low.
+The whole log of a failed build is kept in the temp folder.
 
   <kotlin>            the launcher of the toolchain to measure
   --copies 1,2,4      how many copies to build at once, one line each (default 1)
@@ -63,9 +64,9 @@ async function watchMemory(finished: Promise<unknown>): Promise<MemoryUse> {
   return { peakGigabytes: peakKilobytes / 1024 ** 2, ranLow };
 }
 
-async function runAtOnce(projects: string[]): Promise<FinishedRuns> {
+async function runAtOnce(buildName: string, projects: string[]): Promise<FinishedRuns> {
   const started = performance.now();
-  const running = Promise.all(projects.map((project) => workspace.run(task.command, project)));
+  const running = Promise.all(projects.map((project) => workspace.run(buildName, task.command, project)));
   const memory = await watchMemory(running);
   const runs = await running;
   const totalSeconds = (performance.now() - started) / 1000;
@@ -74,19 +75,15 @@ async function runAtOnce(projects: string[]): Promise<FinishedRuns> {
   return { runs, totalSeconds, memory, leftRunning };
 }
 
-function exitIfStoppedOrFailed(buildName: string, { runs, memory }: FinishedRuns): void {
-  const problems = memory.ranLow
-    ? [`Stopped: less than ${lowestFreePercentage}% of free memory was left`]
-    : runs.map((run) => describeFailure(buildName, run)).filter((failure) => failure !== undefined);
-  if (problems.length === 0) return;
-  console.error(problems.join("\n"));
-  process.exit(1);
+function exitIfStoppedOrFailed({ runs, memory }: FinishedRuns): void {
+  if (memory.ranLow) console.error(`Stopped: less than ${lowestFreePercentage}% of free memory was left`);
+  if (memory.ranLow || runs.some(({ exitCode }) => exitCode !== 0)) process.exit(1);
 }
 
 async function prepareCopies(count: number): Promise<string[]> {
   while (copies.length < count) {
     const copy = workspace.addProject(`copy-${copies.length + 1}`, kotlinFiles);
-    exitIfStoppedOrFailed("The first", await runAtOnce([copy]));
+    exitIfStoppedOrFailed(await runAtOnce("The first", [copy]));
     copies.push(copy);
   }
   const used = copies.slice(0, count);
@@ -97,7 +94,7 @@ async function prepareCopies(count: number): Promise<string[]> {
 async function measure(count: number): Promise<void> {
   const projects = await prepareCopies(count);
   const load = loadavg()[0];
-  const finished = await runAtOnce(projects);
+  const finished = await runAtOnce("A measured", projects);
   const { runs, totalSeconds, memory, leftRunning } = finished;
   const seconds = runs.map((run) => run.seconds);
   const cpuSeconds = [...runs, ...leftRunning].reduce((sum, each) => sum + each.cpuSeconds, 0);
@@ -112,7 +109,7 @@ async function measure(count: number): Promise<void> {
     `load before ${load.toFixed(1)}`,
   ];
   console.log(`${count} at once: ${figures.join(", ")}`);
-  exitIfStoppedOrFailed("A measured", finished);
+  exitIfStoppedOrFailed(finished);
 }
 
 for (const count of counts) await measure(count);

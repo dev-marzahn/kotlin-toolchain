@@ -1,22 +1,24 @@
-import { closeSync, mkdtempSync, openSync, readFileSync, realpathSync, rmSync } from "node:fs";
+import { randomUUID } from "node:crypto";
+import { closeSync, copyFileSync, mkdtempSync, openSync, readFileSync, realpathSync, rmSync } from "node:fs";
 import { constants, tmpdir } from "node:os";
 import { join } from "node:path";
 import { ProcessTree } from "./processTree";
 import { copyTestProject } from "./testProject";
 
 type KotlinCommand = "build" | "test";
-export type KotlinRun = { exitCode: number; seconds: number; cpuSeconds: number; log: string };
+export type KotlinRun = { buildName: string; exitCode: number; seconds: number; cpuSeconds: number; log: string };
 
 export class Workspace {
   readonly directory = realpathSync(mkdtempSync(join(tmpdir(), "kotlin-benchmark-")));
   readonly processes = new ProcessTree();
+  private readonly unreportedFailures = new Set<KotlinRun>();
 
   constructor(private readonly kotlin: string) {
     process.on("exit", () => {
       try {
         this.processes.stop();
       } finally {
-        rmSync(this.directory, { recursive: true, force: true, maxRetries: 5 });
+        this.reportAndRemove();
       }
     });
     for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"] as const) {
@@ -30,7 +32,7 @@ export class Workspace {
     return project;
   }
 
-  async run(command: KotlinCommand, project: string): Promise<KotlinRun> {
+  async run(buildName: string, command: KotlinCommand, project: string): Promise<KotlinRun> {
     const log = `${project}.log`;
     const output = openSync(log, "w");
     const started = performance.now();
@@ -45,12 +47,34 @@ export class Workspace {
     const exitCode = await child.exited;
     const seconds = (performance.now() - started) / 1000;
     this.processes.refresh();
-    return { exitCode, seconds, cpuSeconds: Number(child.resourceUsage()!.cpuTime.total) / 1_000_000, log };
+    const cpuSeconds = Number(child.resourceUsage()!.cpuTime.total) / 1_000_000;
+    const run = { buildName, exitCode, seconds, cpuSeconds, log };
+    const wasStopped = child.signalCode === "SIGKILL" && this.processes.hasStopped(child.pid);
+    if (exitCode !== 0 && !wasStopped) this.unreportedFailures.add(run);
+    return run;
+  }
+
+  reportFailure(run: KotlinRun): string | undefined {
+    return this.unreportedFailures.delete(run) ? describeFailure(run) : undefined;
+  }
+
+  private reportAndRemove(): void {
+    try {
+      for (const run of this.unreportedFailures) console.error(describeFailure(run));
+    } finally {
+      rmSync(this.directory, { recursive: true, force: true, maxRetries: 5 });
+    }
   }
 }
 
-export function describeFailure(buildName: string, { exitCode, log }: KotlinRun): string | undefined {
-  return exitCode === 0 ? undefined : `${buildName} build failed with exit code ${exitCode}\n${lastLines(log)}`;
+function describeFailure({ buildName, exitCode, log }: KotlinRun): string {
+  return `${buildName} build failed with exit code ${exitCode}\n${lastLines(log)}\nWhole log: ${keepLog(log)}`;
+}
+
+function keepLog(log: string): string {
+  const kept = join(tmpdir(), `kotlin-failed-build-${randomUUID()}.log`);
+  copyFileSync(log, kept);
+  return kept;
 }
 
 function lastLines(log: string): string {

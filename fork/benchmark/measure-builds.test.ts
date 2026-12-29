@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import { readdirSync } from "node:fs";
-import { fakeToolchains, Sandbox } from "./fakeKotlin";
+import { readdirSync, readFileSync } from "node:fs";
+import { fakeToolchains, keptLogs, longLog, Sandbox } from "./fakeKotlin";
 
 async function measure(toolchain: string, ...args: string[]) {
   using sandbox = new Sandbox();
@@ -35,6 +35,20 @@ test("failed builds are counted and shown", async () => {
   expect(run.stderr).toStartWith("A measured build failed with exit code 3\nCompilation broke");
 });
 
+test("the whole log of every failed build outlives the benchmark", async () => {
+  using sandbox = new Sandbox();
+  const run = await sandbox.run(
+    "measure-builds.ts",
+    fakeToolchains.failsWithALongLogWhenMeasured,
+    "clean",
+    "--copies",
+    "2",
+  );
+  const logs = keptLogs(run.stderr);
+  expect(new Set(logs).size).toBe(2);
+  for (const log of logs) expect(readFileSync(log, "utf8")).toBe(longLog);
+});
+
 test("a failed first build is told apart from a measured one", async () => {
   const run = await measure(fakeToolchains.alwaysFails, "clean");
   expect(run.exitCode).toBe(1);
@@ -57,12 +71,45 @@ test("low memory in a measured build ends the benchmark after its line", async (
   expect(run.stderr).toStartWith("Stopped: less than 12% of free memory was left");
 });
 
+test("a copy that failed before memory ran low keeps its log, the stopped copy does not", async () => {
+  using sandbox = new Sandbox({ preload: ["fakeFreeMemory.ts"] });
+  const run = await sandbox.run(
+    "measure-builds.ts",
+    fakeToolchains.runsLowOnceACopyHasFailed,
+    "clean",
+    "--copies",
+    "2",
+  );
+  expect(run.exitCode).toBe(1);
+  expect(run.stderr).toStartWith(
+    "Stopped: less than 12% of free memory was left\nA measured build failed with exit code 3\n",
+  );
+  expect(keptLogs(run.stderr).map((log) => readFileSync(log, "utf8"))).toEqual([longLog]);
+});
+
+test("a copy that failed before an interrupt keeps its log, the stopped copy does not", async () => {
+  using sandbox = new Sandbox();
+  const script = sandbox.start(
+    "measure-builds.ts",
+    fakeToolchains.keepsRunningOnceACopyHasFailed,
+    "clean",
+    "--copies",
+    "2",
+  );
+  await sandbox.startedBuild(script);
+  script.interrupt();
+  const { exitCode, stderr } = await script.finished;
+  expect(exitCode).toBe(130);
+  expect(stderr).toStartWith("A measured build failed with exit code 3\n");
+  expect(keptLogs(stderr).map((log) => readFileSync(log, "utf8"))).toEqual([longLog]);
+});
+
 test("an interrupted run leaves no process and no files", async () => {
   using sandbox = new Sandbox();
-  const child = sandbox.start("measure-builds.ts", fakeToolchains.keepsForking, "clean");
-  const build = await sandbox.startedBuild(child);
-  child.kill("SIGINT");
-  expect(await child.exited).toBe(130);
+  const script = sandbox.start("measure-builds.ts", fakeToolchains.keepsForking, "clean");
+  const build = await sandbox.startedBuild(script);
+  script.interrupt();
+  expect((await script.finished).exitCode).toBe(130);
   expect(processesInGroup(build)).toEqual([]);
   expect(readdirSync(sandbox.temporaryDirectory)).toEqual([]);
 });

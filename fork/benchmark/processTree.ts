@@ -4,6 +4,7 @@ const mostStopRounds = 100;
 
 export class ProcessTree {
   private members: Pick<Process, "pid" | "group">[] = [];
+  private readonly stopped = new Set<number>();
 
   constructor(private readonly listProcesses: () => Process[] = listLiveProcesses) {}
 
@@ -32,11 +33,16 @@ export class ProcessTree {
   stop(): void {
     let running = this.refresh();
     for (let round = 0; running.length > 0 && round < mostStopRounds; round++) {
+      for (const { pid } of running) this.stopped.add(pid);
       new Set(running.map(({ group }) => group)).forEach(killGroup);
       running = this.refresh();
     }
     if (running.length === 0) return;
     throw new Error(`Processes of a build are still running: ${running.map(({ pid }) => pid).join(", ")}`);
+  }
+
+  hasStopped(pid: number): boolean {
+    return this.stopped.has(pid);
   }
 }
 
