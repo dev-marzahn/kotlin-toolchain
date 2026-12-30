@@ -4,6 +4,7 @@
 
 package org.jetbrains.amper.cli.test.publication
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.jetbrains.amper.cli.test.CliTestBase
@@ -21,7 +22,6 @@ import org.junit.jupiter.api.extension.RegisterExtension
 import java.nio.file.Path
 import kotlin.io.path.absolutePathString
 import kotlin.io.path.createDirectories
-import kotlin.io.path.exists
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
@@ -30,14 +30,14 @@ class KmpPublicationTest : CliTestBase() {
 
     @BeforeEach
     suspend fun publishKmpProjects() {
-        if (!customM2LocalRepository.resolve("org").exists()) {
-            if (mutex.isLocked) {
-                println("Waiting until test project modules are published to the custom .m2 repository " +
-                        "${customM2LocalRepository.absolutePathString()}...")
-            }
+        if (mutex.isLocked) {
+            println("Waiting until test project modules are published to the custom .m2 repository " +
+                    "${customM2LocalRepository.absolutePathString()}...")
+        }
 
-            mutex.withLock {
-                if (!customM2LocalRepository.resolve("org").exists()) {
+        mutex.withLock {
+            if (!publication.isCompleted) {
+                try {
                     println("Publishing test project modules to custom .m2 repository ${customM2LocalRepository.absolutePathString()}...")
                     val modulesToPublish = buildList {
                         add("edgeCase_jvmLib")
@@ -62,9 +62,13 @@ class KmpPublicationTest : CliTestBase() {
                         "publish", "mavenLocal", *modulesToPublish.map { "--module=$it" }.toTypedArray(),
                         configureAndroidHome = true,
                     )
+                    publication.complete(Unit)
+                } catch (e: Throwable) {
+                    publication.completeExceptionally(e)
                 }
             }
         }
+        publication.await()
     }
 
     /**
@@ -338,5 +342,7 @@ class KmpPublicationTest : CliTestBase() {
         }
 
         private val mutex = Mutex()
+
+        private val publication = CompletableDeferred<Unit>()
     }
 }
