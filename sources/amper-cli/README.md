@@ -1,28 +1,23 @@
-See the [instructions how to use Amper CLI](../../docs/Usage.md#using-amper-from-the-command-line) 
+See the [instructions how to use Amper CLI](../../docs/src/cli/index.md)
 
 ## Troubleshooting
 
 ### Debug logs
 
-Please refer to `amper-*-debug.log` and `amper-*-info.log` files under `build/logs` directory
-
-### Deadlocks
-
-If Amper does not write anything to DEBUG log for a minute, it will report current threads stacktrace and
-current kotlin coroutines to `thread-dump-*.txt` files under `build/logs` directory
+Each command that builds or inspects a project, such as `build`, `test` or `show modules`, writes its logs to a folder of
+its own, `build/logs/amper_<date>_<time>_<process IDs>_<command>`.
+Please refer to the `debug.log` and `info.log` files there.
 
 ### OpenTelemetry traces
 
 Amper provides information what exactly was executed and when.
-Corresponding logs are written to `amper-*-jaeger.json` files under `build/logs` directory.
+It is written to `telemetry/kotlin_cli_traces.jsonl` in the same folder as the logs.
 
 Traces format is very useful to understand exact compiler options or how tasks run in parallel.
 
-To open and analyze traces, run [jaeger](https://www.jaegertracing.io) service,
-navigate to [http://localhost:16686](http://localhost:16686),
-go to `Search -> Upload` section to upload and explore `amper-*-jaeger.json` files.
-
-Execute the following command to run [jaeger](https://www.jaegertracing.io):
+To open and analyze traces, run the following command in the project's folder. It downloads and starts
+[jaeger](https://www.jaegertracing.io), imports the traces from `build/logs` and opens `http://127.0.0.1:16686` in the
+browser:
 
 ```
 ./kotlin tool jaeger
@@ -32,11 +27,11 @@ Execute the following command to run [jaeger](https://www.jaegertracing.io):
 
 Amper has an embedded profiling feature, so you can enable the 
 [async-profiler](https://github.com/async-profiler/async-profiler)
-right from the command line and collect a .jfr profiling snapshot.
-Drag and drop .jfr file to IntelliJ Ultimate window to analyze the snapshot.
+right from the command line and collect a .jfr profiling snapshot in the current folder.
+It works only when the CLI runs on the JVM, so set the environment variable `KOTLIN_CLI_RUNTIME` to `jvm`:
 
 ```
-./kotlin --profile build
+KOTLIN_CLI_RUNTIME=jvm ./kotlin --profile build
 ```
 
 ### Reporting issues
@@ -54,3 +49,4 @@ happens with their release. Provide as much information as possible, such as:
 
 It is possible to use Kotlin CLI built from sources, please check out the Kotlin Toolchain project and use 
 `./kotlin-from-sources` instead of `./kotlin` (or `./kotlin-from-sources.bat` instead of `./kotlin.bat`).
+The build output and logs of your project then go to its `build-from-sources` folder instead of `build`.
