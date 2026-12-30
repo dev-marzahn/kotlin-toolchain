@@ -15,6 +15,7 @@ import org.jetbrains.amper.cli.context.AmperProjectRoot
 import org.jetbrains.amper.cli.context.AmperProjectTempRoot
 import org.jetbrains.amper.cli.logging.infoNoConsole
 import org.jetbrains.amper.cli.logging.withoutConsoleLogging
+import org.jetbrains.amper.cli.runtime.fallBackToJvmCompiler
 import org.jetbrains.amper.cli.telemetry.setAmperModule
 import org.jetbrains.amper.cli.telemetry.setFragments
 import org.jetbrains.amper.cli.terminal.printCompilationSuccess
@@ -821,8 +822,11 @@ internal class JvmCompileTask(
         return exitCode.value == 0
     }
 
-    private fun javacCommand(jdk: Jdk, options: List<String>): List<String> =
-        BundledCompiler.findInDistribution()?.javacCommand(jdk, options) ?: listOf(jdk.javacExecutable.pathString)
+    private fun javacCommand(jdk: Jdk, options: List<String>): List<String> {
+        val bundledCompiler = BundledCompiler.findInDistribution()
+            ?: fallBackToJvmCompiler("the distribution contains no kotlin-compiler")
+        return bundledCompiler?.javacCommand(jdk, options) ?: listOf(jdk.javacExecutable.pathString)
+    }
 
     private fun javacSpanBuilder(args: List<String>, jdk: Jdk, incremental: Boolean): SpanBuilder {
         return spanBuilder("javac")

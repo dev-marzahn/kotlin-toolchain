@@ -9,6 +9,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.encodeToStream
 import org.jetbrains.amper.ProcessRunner
 import org.jetbrains.amper.cli.lazyload.ExtraClasspath
+import org.jetbrains.amper.cli.runtime.failIfJvmIsForbidden
 import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.jdk.provisioning.Jdk
 import org.jetbrains.amper.jic.JicCompilationRequest
@@ -35,6 +36,7 @@ internal suspend fun compileJavaWithJic(
     classpath: List<Path>,
     logger: Logger,
 ): Boolean {
+    failIfJvmIsForbidden("the incremental Java compiler runs on it")
     val request = JicCompilationRequest(
         amperModuleName = module.userReadableName,
         amperModuleDir = module.source.moduleDir,

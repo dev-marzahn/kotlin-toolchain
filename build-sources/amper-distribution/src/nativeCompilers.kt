@@ -16,6 +16,9 @@ import java.nio.file.Path
 import kotlin.io.path.createDirectories
 import kotlin.io.path.div
 
+internal const val kotlinCompilerName = "kotlin-compiler"
+internal const val konanCompilerName = "konan-compiler"
+
 private val preservedPsiPackages = listOf(
     "org.jetbrains.kotlin.com.intellij.lang.*",
     "org.jetbrains.kotlin.com.intellij.psi.*",
@@ -29,7 +32,7 @@ private val preservedInteropPackages = listOf(
     "org.jetbrains.kotlin.native.interop.indexer",
 )
 
-private val classesInitializedAtBuildTime= listOf("sun.misc.Unsafe\$MemoryAccessOption")
+private val classesInitializedAtBuildTime = listOf("sun.misc.Unsafe\$MemoryAccessOption")
 
 private val compilerOptions = listOf(
     "-H:+AddAllCharsets",
@@ -57,7 +60,7 @@ fun buildNativeCompiler(
         classesInitializedAtBuildTime = classesInitializedAtBuildTime,
         options = compilerOptions +
                 listOf("--add-modules=jdk.compiler", "--add-opens=java.desktop/javax.swing=ALL-UNNAMED"),
-    ).build(outputDir / "kotlin-compiler")
+    ).build(outputDir / kotlinCompilerName)
 }
 
 @OptIn(DiscouragedDirectDefaultVersionAccess::class)
@@ -80,7 +83,7 @@ fun buildKonanCompiler(
                 "org.jetbrains.kotlin.cli.common.arguments",
         classesInitializedAtBuildTime = classesInitializedAtBuildTime,
         options = compilerOptions,
-    ).build(outputDir / "konan-compiler")
+    ).build(outputDir / konanCompilerName)
 }
 
 private fun konanCompilerClasspath(plugins: Classpath, kotlinVersion: String): List<Path> {

@@ -25,19 +25,19 @@ const incrementalBuild = join(workspace.directory, "incremental-build");
 
 function describeEmptyOutput(buildName: string): string | undefined {
   const empty = emptyOutputs(project);
-  return empty.length === 0 ? undefined : `${buildName} build left no compiled output in ${empty.join(" and ")}`;
+  return empty.length === 0 ? undefined : `${buildName} left no compiled output in ${empty.join(" and ")}`;
 }
 
 async function compareBuilds(): Promise<Comparison> {
-  const incremental = await workspace.run("the incremental", "build", project);
+  const incremental = await workspace.run("the incremental build", ["build"], project);
   const incrementalFailure = workspace.reportFailure(incremental);
   if (incrementalFailure) return { matches: false, report: incrementalFailure };
   const incrementalOutput = readCompiledOutput(project);
   mkdirSync(build, { recursive: true });
   renameSync(build, incrementalBuild);
   try {
-    const clean = await workspace.run("the clean", "build", project);
-    const cleanFailure = workspace.reportFailure(clean) ?? describeEmptyOutput(clean.buildName);
+    const clean = await workspace.run("the clean build", ["build"], project);
+    const cleanFailure = workspace.reportFailure(clean) ?? describeEmptyOutput(clean.name);
     if (cleanFailure) return { matches: false, report: cleanFailure };
     const cleanOutput = readCompiledOutput(project);
     const found = differences(incrementalOutput, cleanOutput);
@@ -50,8 +50,8 @@ async function compareBuilds(): Promise<Comparison> {
   }
 }
 
-const firstBuild = await workspace.run("The first", "build", project);
-const firstFailure = workspace.reportFailure(firstBuild) ?? describeEmptyOutput(firstBuild.buildName);
+const firstBuild = await workspace.run("The first build", ["build"], project);
+const firstFailure = workspace.reportFailure(firstBuild) ?? describeEmptyOutput(firstBuild.name);
 if (firstFailure) {
   console.error(firstFailure);
   process.exit(1);

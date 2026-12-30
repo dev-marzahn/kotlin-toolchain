@@ -1,0 +1,4 @@
+modules:
+  - greeting
+  - linux-app
+  - macos-app
