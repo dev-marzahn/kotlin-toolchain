@@ -34,6 +34,26 @@ internal fun <T> List<T>.warnAboutModulesWithout(variants: Set<BuildVariant>) wh
     )
 }
 
+internal fun List<AmperModule>.variantsToShow(requestedName: String?): Map<AmperModule, BuildVariant?> {
+    if (requestedName == null) return associateWith { it.variantToShowByDefault() }
+
+    val requested = requireVariants(setOf(requestedName))
+    val requestedVariants = associateWith { module ->
+        module.androidVariants.map { it.buildVariant }.find { it in requested }
+    }
+    val moduleNames = requestedVariants.filterValues { it == null }.keys.map { it.userReadableName }.sorted()
+    if (moduleNames.isNotEmpty()) {
+        logger.warn(
+            "Explicit -v/--variant argument is ignored for modules without an Android variant '$requestedName': " +
+                    moduleNames.joinToString()
+        )
+    }
+    return requestedVariants.mapValues { [module, variant] -> variant ?: module.variantToShowByDefault() }
+}
+
+private fun AmperModule.variantToShowByDefault(): BuildVariant? =
+    if (commonModuleNode.variants == null) null else BuildVariant.Debug
+
 internal fun Collection<AmperModule>.explainMissingBundles(requested: Set<BuildVariant>): String? {
     val variantsWithoutBundle = filter { it.type == ProductType.ANDROID_APP }
         .flatMap { it.androidBuildVariants }

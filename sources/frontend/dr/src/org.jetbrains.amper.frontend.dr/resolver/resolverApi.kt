@@ -26,6 +26,7 @@ import org.jetbrains.amper.dependency.resolution.currentGraphContext
 import org.jetbrains.amper.dependency.resolution.diagnostics.Message
 import org.jetbrains.amper.dependency.resolution.nodeParents
 import org.jetbrains.amper.frontend.AmperModule
+import org.jetbrains.amper.frontend.AndroidVariant
 import org.jetbrains.amper.frontend.Fragment
 import org.jetbrains.amper.frontend.LocalModuleDependency
 import org.jetbrains.amper.frontend.MavenDependencyBase
@@ -49,6 +50,7 @@ sealed interface DependenciesFlowType {
         val platforms: Set<ResolutionPlatform>,
         val isTest: Boolean,
         val includeNonExportedNative: Boolean = true,
+        val androidVariant: AndroidVariant? = null,
     ) : DependenciesFlowType
 }
 
@@ -202,17 +204,17 @@ internal class DirectFragmentDependencyNodeHolderWithContext(
     override val notation: MavenDependencyBase,
     parentNodes: Set<DependencyNodeWithContext> = emptySet(),
     override val messages: List<Message> = emptyList(),
+    override val fragmentName: String = fragment.name,
 ) : DirectFragmentDependencyNode,
     DependencyNodeHolderWithNotationAndContext(listOf(dependencyNode), templateContext, notation, parentNodes)
 {
-    override val fragmentName: String = fragment.name
     override val moduleName: String = fragment.module.userReadableName
     override val traceInfo: String = traceInfo(notation)
 
     override val cacheEntryKey: CacheEntryKey.CompositeCacheEntryKey
         get() = CacheEntryKey.CompositeCacheEntryKey(listOf(
             fragment.module.uniqueModuleKey(),
-            fragment.name,
+            fragmentName,
             dependencyNode.cacheEntryKey,
         ))
 

@@ -1,10 +1,6 @@
 package org.jetbrains.amper.tasks.android
 
-import org.jetbrains.amper.engine.DefaultTaskGraphExecutionUtils
-import org.jetbrains.amper.engine.TaskGraphExecutionContext
-import org.jetbrains.amper.events.sink.NoopEventSink
 import org.jetbrains.amper.keystore.KeystoreGenerator
-import org.jetbrains.amper.problems.reporting.NoopProblemReporter
 import org.jetbrains.amper.test.runTestWithMdc
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -43,13 +39,12 @@ class AndroidAppSigningTest {
     }
 
     private suspend fun AndroidBuildTask.buildApk(): Path {
-        val executionContext = TaskGraphExecutionContext(NoopProblemReporter, NoopEventSink, DefaultTaskGraphExecutionUtils())
         val code = AndroidAppCode(
             dexArchives = [],
             javaResources = tempDir / "java-resources.zip",
             linkedResources = tempDir / "resources.zip",
         )
-        return with(executionContext) {
+        return with(testExecutionContext()) {
             run([AndroidDexTask.Result(code), AndroidStaticContentTask.Result(tempDir / "static-content.zip")]).apk
         }
     }

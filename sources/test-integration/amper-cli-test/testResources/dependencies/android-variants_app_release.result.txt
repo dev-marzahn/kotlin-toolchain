@@ -1,0 +1,46 @@
+Android variant: release
+Dependencies of module app:
+
+Module app
+│ - main
+│ - scope = COMPILE
+│ - platforms = [android]
+├─── Module common
+├─── app:main:org.jetbrains.kotlin:kotlin-stdlib:2.5.0, implicit
+│    ╰─── org.jetbrains.kotlin:kotlin-stdlib:2.5.0
+│         ╰─── org.jetbrains:annotations:13.0
+├─── app:main:org.jetbrains.kotlin:kotlin-stdlib-jdk7:2.5.0, implicit
+│    ╰─── org.jetbrains.kotlin:kotlin-stdlib-jdk7:2.5.0
+│         ╰─── org.jetbrains.kotlin:kotlin-stdlib:2.5.0 (*)
+╰─── app:main:org.jetbrains.kotlin:kotlin-stdlib-jdk8:2.5.0, implicit
+     ╰─── org.jetbrains.kotlin:kotlin-stdlib-jdk8:2.5.0
+          ├─── org.jetbrains.kotlin:kotlin-stdlib:2.5.0 (*)
+          ╰─── org.jetbrains.kotlin:kotlin-stdlib-jdk7:2.5.0 (*)
+
+Module app
+│ - main
+│ - scope = RUNTIME
+│ - platforms = [android]
+├─── Module common
+│    ├─── common:android:org.jetbrains.kotlin:kotlin-stdlib:2.5.0, implicit
+│    │    ╰─── org.jetbrains.kotlin:kotlin-stdlib:2.5.0
+│    │         ╰─── org.jetbrains:annotations:13.0
+│    ├─── common:android:org.jetbrains.kotlin:kotlin-stdlib-jdk7:2.5.0, implicit
+│    │    ╰─── org.jetbrains.kotlin:kotlin-stdlib-jdk7:2.5.0
+│    │         ╰─── org.jetbrains.kotlin:kotlin-stdlib:2.5.0 (*)
+│    ├─── common:android:org.jetbrains.kotlin:kotlin-stdlib-jdk8:2.5.0, implicit
+│    │    ╰─── org.jetbrains.kotlin:kotlin-stdlib-jdk8:2.5.0
+│    │         ├─── org.jetbrains.kotlin:kotlin-stdlib:2.5.0 (*)
+│    │         ╰─── org.jetbrains.kotlin:kotlin-stdlib-jdk7:2.5.0 (*)
+│    ├─── common:common:org.jetbrains.kotlin:kotlin-stdlib:2.5.0, implicit
+│    │    ╰─── org.jetbrains.kotlin:kotlin-stdlib:2.5.0 (*)
+│    ├─── common:common:org.jetbrains.kotlin:kotlin-stdlib-jdk7:2.5.0, implicit
+│    │    ╰─── org.jetbrains.kotlin:kotlin-stdlib-jdk7:2.5.0 (*)
+│    ╰─── common:common:org.jetbrains.kotlin:kotlin-stdlib-jdk8:2.5.0, implicit
+│         ╰─── org.jetbrains.kotlin:kotlin-stdlib-jdk8:2.5.0 (*)
+├─── app:main:org.jetbrains.kotlin:kotlin-stdlib:2.5.0, implicit
+│    ╰─── org.jetbrains.kotlin:kotlin-stdlib:2.5.0 (*)
+├─── app:main:org.jetbrains.kotlin:kotlin-stdlib-jdk7:2.5.0, implicit
+│    ╰─── org.jetbrains.kotlin:kotlin-stdlib-jdk7:2.5.0 (*)
+╰─── app:main:org.jetbrains.kotlin:kotlin-stdlib-jdk8:2.5.0, implicit
+     ╰─── org.jetbrains.kotlin:kotlin-stdlib-jdk8:2.5.0 (*)

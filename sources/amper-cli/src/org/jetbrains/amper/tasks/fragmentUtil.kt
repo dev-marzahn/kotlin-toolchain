@@ -42,6 +42,26 @@ internal fun compilationTaskNameFor(
     )
 }
 
+internal fun dependencyCompilationTaskNameFor(
+    dependency: AmperModule,
+    platform: Platform,
+    variant: BuildVariant,
+): TaskName = compilationTaskNameFor(
+    module = dependency,
+    platform = dependency.platformProvidedFor(platform),
+    isTest = false,
+    variant = BuildVariant(variant.buildType),
+)
+
+internal fun AmperModule.platformProvidedFor(dependentPlatform: Platform): Platform = when {
+    dependentPlatform in leafPlatforms -> dependentPlatform
+    dependentPlatform == Platform.ANDROID && Platform.JVM in leafPlatforms -> Platform.JVM
+    else -> error(
+        "Module $userReadableName can't be a dependency of code for ${dependentPlatform.pretty}, because it supports only " +
+                "${leafPlatforms.joinToString { it.pretty }}. Should've been forbidden on the frontend level."
+    )
+}
+
 internal fun refinedLeafFragmentsDependingOn(fragment: Fragment): Collection<LeafFragment> {
     // Fast exit
     if (fragment is LeafFragment) return listOf(fragment)

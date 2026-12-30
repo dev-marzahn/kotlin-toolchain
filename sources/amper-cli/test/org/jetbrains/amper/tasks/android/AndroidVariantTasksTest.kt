@@ -2,10 +2,13 @@ package org.jetbrains.amper.tasks.android
 
 import org.jetbrains.amper.cli.AmperBackend
 import org.jetbrains.amper.cli.UserReadableError
+import org.jetbrains.amper.cli.variantsToShow
 import org.jetbrains.amper.engine.PackageTask
 import org.jetbrains.amper.engine.TaskGraph
+import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.frontend.Platform
 import org.jetbrains.amper.frontend.TaskId
+import org.jetbrains.amper.frontend.schema.ProductType
 import org.jetbrains.amper.tasks.jvm.JvmCompileTask
 import org.jetbrains.amper.test.logs.LogFileExtension
 import org.jetbrains.amper.test.runTestWithMdc
@@ -150,6 +153,76 @@ class AndroidVariantTasksTest {
             ],
             loggedWarnings(),
         )
+    }
+
+    @Test
+    fun `dependencies are shown for debug where an app adds variants and none is requested`() = runTestWithMdc {
+        val modules = modulesWithOtherApps()
+
+        assertEquals(
+            mapOf("app" to "debug", "library" to null, "other-app" to "debug", "plain-app" to null, "processor" to null),
+            modules.namesOfVariantsToShow(requested = null),
+        )
+        assertEquals([], loggedWarnings())
+    }
+
+    @Test
+    fun `dependencies are shown for each app's own variant of the requested name`() = runTestWithMdc {
+        val modules = modulesWithOtherApps()
+
+        assertEquals(
+            mapOf("app" to "smoke", "library" to null, "other-app" to "smOke", "plain-app" to null, "processor" to null),
+            modules.namesOfVariantsToShow(requested = "smoke"),
+        )
+        assertEquals(
+            ["Explicit -v/--variant argument is ignored for modules without an Android variant 'smoke': library, plain-app, processor"],
+            loggedWarnings(),
+        )
+    }
+
+    @Test
+    fun `an app without the requested variant is named and shown for debug`() = runTestWithMdc {
+        val modules = modulesWithOtherApps().filter { it.type == ProductType.ANDROID_APP }
+
+        assertEquals(
+            mapOf("app" to "staging", "other-app" to "debug", "plain-app" to null),
+            modules.namesOfVariantsToShow(requested = "staging"),
+        )
+        assertEquals(
+            ["Explicit -v/--variant argument is ignored for modules without an Android variant 'staging': other-app, plain-app"],
+            loggedWarnings(),
+        )
+    }
+
+    private fun List<AmperModule>.namesOfVariantsToShow(requested: String?): Map<String, String?> =
+        variantsToShow(requested).entries.associate { [module, variant] -> module.userReadableName to variant?.name }
+
+    private suspend fun modulesWithOtherApps(): List<AmperModule> {
+        writeProject()
+        val project = AndroidTestProject(tempDir)
+        project.write("project.yaml", "modules: [ app, library, other-app, plain-app, processor ]")
+        project.write(
+            "other-app/module.yaml",
+            """
+            product: android/app
+            settings:
+              android:
+                applicationId: com.example.other
+            variants:
+              smOke:
+                basedOn: debug
+            """,
+        )
+        project.write(
+            "plain-app/module.yaml",
+            """
+            product: android/app
+            settings:
+              android:
+                applicationId: com.example.plain
+            """,
+        )
+        return project.modules()
     }
 
     private fun loggedWarnings(): List<String> =

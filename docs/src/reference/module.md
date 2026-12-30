@@ -586,9 +586,9 @@ Configures how the Kotlin Toolchain selects or provisions a JDK for the module. 
 | Property               | Type        | Default                                    | Description                                                                                                                                                      |
 |------------------------|-------------|--------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `version`              | int         | Kotlin Toolchain default JDK major version | Major JDK version to use, at least 17 (e.g., 17, 21, 25). Kotlin Toolchain prefers the latest update in that line.                                               |
-| `distributions`        | list<enum>? | `null` (accept all distributions)          | Allow‑list of acceptable JDK distributions (vendors). If `null`, any known distribution is acceptable.                                                           |
+| `distributions`        | list<enum>? | `null`                                     | Allow‑list of acceptable JDK distributions (vendors). If `null`, any JDK is acceptable, but an Oracle GraalVM in `JAVA_HOME` needs its license acknowledged.     |
 | `selectionMode`        | enum        | `auto`                                     | Strategy for choosing between `JAVA_HOME` and provisioning: `auto` \| `alwaysProvision`  \| `javaHome`.                                                          |
-| `acknowledgedLicenses` | list<enum>  | `[]`                                       | Distributions that require a commercial license and which you explicitly acknowledge. If you restrict `distributions` to any paid vendor, you must list it here. |
+| `acknowledgedLicenses` | list<enum>  | `[]`                                       | Distributions whose commercial license you acknowledge. Required for `oracleGraalVM` if `distributions` lists it, and to use one from `JAVA_HOME`.               |
 
 Supported values for `distributions` and `acknowledgedLicenses`:
 
@@ -962,8 +962,8 @@ settings:
 
 ## `variants`
 
-The `variants` section adds variants to an `android/app` module, or changes the signing of `debug` and `release`, which
-always exist. Other product types and templates can't have this section.
+The `variants` section adds variants to an `android/app` module, or changes the signing and the dependencies of `debug`
+and `release`, which always exist. Other product types and templates can't have this section.
 Read more in the [Android application](../user-guide/product-types/android-app.md#variants) guide.
 
 Each key is the name of a variant. A name:
@@ -977,16 +977,23 @@ Each key is the name of a variant. A name:
 |-----------------------------|------------------------------------------|-------------|
 | `basedOn: string`           | (required for added variants)            | The variant whose build type and signing this one takes over: `debug`, `release` or another added variant. `debug` and `release` can't have it, and variants can't be based on each other in a circle. |
 | `signing: object \| string` | (taken from the variant in `basedOn`)    | `debug` (short for `key: debug`) signs with the debug key of the machine. To sign with a keystore, use the attributes of [`settings.android.signing`](#settingsandroidsigning) instead. A variant's own `signing` replaces all of its base's: without `debug` or `enabled: true`, the variant is unsigned, even if it sets `propertiesFile`. By default, `debug` is signed with the debug key and `release` as `settings.android.signing` says. |
+| `dependencies: list`        | (empty)                                  | The modules and libraries that only this variant depends on, with the notation, attributes and scopes of the module's [`dependencies`](#dependencies-and-test-dependencies). Read more in [Dependencies of one variant](../user-guide/product-types/android-app.md#dependencies-of-one-variant). |
+| `forbiddenDependencies: list` | (empty)                                | The modules and libraries that this variant must not contain. Read more in [Keeping a dependency out of a variant](../user-guide/product-types/android-app.md#keeping-a-dependency-out-of-a-variant). |
 
-This section can't have `@platform` qualifiers.
+This section can't have `@platform` qualifiers, and a variant can't have `test-dependencies`.
 
 Example:
 
 ```yaml
 variants:
+  release:
+    forbiddenDependencies:
+      - //demo
   smoke:
     basedOn: release
     signing: debug
+    dependencies:
+      - //demo
   beta:
     basedOn: release
     signing:

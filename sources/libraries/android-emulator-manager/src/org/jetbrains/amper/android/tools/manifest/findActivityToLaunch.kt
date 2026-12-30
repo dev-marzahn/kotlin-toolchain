@@ -24,19 +24,15 @@ private const val prefix = "android"
  */
 fun findMainLauncherActivity(manifestPath: Path): String? = parseManifest(manifestPath)
     .application
-    .activities
-    .firstOrNull { activity ->
-        val isMain = activity.intentFilters.any { it.action.name == "android.intent.action.MAIN" }
-        val isLauncher = activity.intentFilters.any { it.category.name == "android.intent.category.LAUNCHER" }
-        isMain && isLauncher
-    }
+    ?.activities
+    ?.firstOrNull { it.startsAppFromLauncher() }
     ?.name
 
 private fun parseManifest(manifestPath: Path) = xml.decodeFromString<AndroidManifest>(manifestPath.readText())
 
 @Serializable
 @XmlSerialName("manifest")
-private data class AndroidManifest(@XmlElement(true) val application: Application) {
+private data class AndroidManifest(@XmlElement(true) val application: Application? = null) {
     @Serializable
     @XmlSerialName("application")
     data class Application(
@@ -49,20 +45,29 @@ private data class AndroidManifest(@XmlElement(true) val application: Applicatio
         data class Activity(
             @XmlSerialName("name", namespace, prefix)
             val name: String,
+            @XmlSerialName("enabled", namespace, prefix)
+            val enabled: String = "true",
             @XmlElement(true)
             @XmlSerialName("intent-filter")
             val intentFilters: List<IntentFilter>,
         ) {
+            fun startsAppFromLauncher(): Boolean =
+                enabled != "false" && intentFilters.any { it.startsAppFromLauncher() }
+
             @Serializable
             @XmlSerialName("intent-filter")
             data class IntentFilter(
                 @XmlElement(true)
                 @XmlSerialName("action")
-                val action: Action,
+                val actions: List<Action>,
                 @XmlElement(true)
                 @XmlSerialName("category")
-                val category: Category,
+                val categories: List<Category>,
             ) {
+                fun startsAppFromLauncher(): Boolean =
+                    actions.any { it.name == "android.intent.action.MAIN" } &&
+                            categories.any { it.name == "android.intent.category.LAUNCHER" }
+
                 @Serializable
                 @XmlSerialName("action")
                 data class Action(

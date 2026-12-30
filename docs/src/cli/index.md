@@ -72,6 +72,11 @@ Only the Android application that adds a variant has it. Modules of other produc
 - Tasks that don't depend on a variant, such as compiling and testing for the JVM, run in every selected module.
   If the command runs only such tasks, it ignores `-v debug` or `-v release` with a warning.
 
+`kotlin show dependencies` takes the name of one variant with `-v` and shows the dependencies of that variant of an
+Android application. Without `-v`, it shows those of `debug` if the application has `variants` in its module file. Like
+the other commands, it fails if the name isn't `debug`, `release` or a variant of a selected module. Otherwise, it ignores
+`-v` with a warning for the selected modules that aren't Android applications or don't have the variant.
+
 
 ## Tab-completion
 

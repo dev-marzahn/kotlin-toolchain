@@ -1,0 +1,153 @@
+package org.jetbrains.amper.tasks.android
+
+import org.jetbrains.amper.android.sdk.provisioning.AndroidSdkPackageRequest
+import org.jetbrains.amper.android.sdk.provisioning.AndroidSdkProvider
+import org.jetbrains.amper.android.sdk.provisioning.AndroidSdkResult
+import org.jetbrains.amper.android.tools.manifest.findMainLauncherActivity
+import org.jetbrains.amper.core.AmperUserCacheRoot
+import org.jetbrains.amper.events.sink.NoopEventSink
+import org.jetbrains.amper.incrementalcache.IncrementalCache
+import org.jetbrains.amper.problems.reporting.NoopProblemReporter
+import org.jetbrains.amper.test.Dirs
+import org.jetbrains.amper.test.android.AndroidTools
+import org.jetbrains.amper.test.processes.checkExitCodeIsZero
+import org.jetbrains.amper.test.runTestWithMdc
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Path
+import kotlin.io.path.div
+import kotlin.io.path.pathString
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.time.Duration.Companion.minutes
+
+private const val LAUNCHER_FILTER = """
+    <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+    </intent-filter>
+"""
+
+class AndroidPrepareTaskTest {
+    @TempDir
+    lateinit var tempDir: Path
+
+    @Test
+    fun `a launcher activity that a variant removes is not the one to launch`() = runTestWithMdc(timeout = 10.minutes) {
+        writeProject()
+        writeManifest("src@smoke", """<activity android:name=".First" tools:node="remove" />""")
+
+        assertEquals("com.example.app.Second", findMainLauncherActivity(prepareSmoke().mergedManifest))
+    }
+
+    @Test
+    fun `a variant that removes all activities launches its own`() = runTestWithMdc(timeout = 10.minutes) {
+        writeProject()
+        writeManifest(
+            "src@smoke",
+            """
+            <activity tools:node="removeAll" />
+            <activity android:name=".Smoke" android:exported="true">$LAUNCHER_FILTER</activity>
+            """,
+        )
+
+        assertEquals("com.example.app.Smoke", findMainLauncherActivity(prepareSmoke().mergedManifest))
+    }
+
+    @Test
+    fun `a variant's style replaces the module's style of the same name`() = runTestWithMdc(timeout = 10.minutes) {
+        writeProject()
+        writeLabelStyle("res", item = "fromModule")
+        writeLabelStyle("res@smoke", item = "fromSmoke")
+
+        assertEquals(["fromSmoke"], itemsOfLabelStyle(prepareSmoke().linkedResources.archive))
+    }
+
+    private suspend fun prepareSmoke(): AndroidPrepareTask.Result {
+        val project = AndroidTestProject(tempDir)
+        val task = project.backend().taskGraph.tasks
+            .filterIsInstance<AndroidPrepareTask>()
+            .single { it.taskName.id.value.endsWith("Smoke") }
+        val settings = project.modules().single().androidMainFragment().settings.android
+        val compileSdk = settings.compileSdk
+        val sdk = AndroidSdkProvider(
+            userCacheRoot = AmperUserCacheRoot(Dirs.userCacheRoot),
+            incrementalCache = IncrementalCache(tempDir / "sdk.state", codeVersion = "1"),
+            sdkRoot = AndroidTools.prepareForTests().androidSdkHome,
+        )
+        val platform = sdk.locationOf(
+            AndroidSdkPackageRequest.Platform(
+                apiLevel = compileSdk.apiLevel.versionNumber,
+                minorApiLevel = compileSdk.minorApiLevel,
+                sdkExtension = compileSdk.sdkExtension,
+            ),
+        )
+        val buildTools = sdk.locationOf(AndroidSdkPackageRequest.BuildTools(settings.buildToolsVersion))
+        return with(testExecutionContext()) {
+            task.run(
+                [
+                    GetAndroidPlatformJarTask.Result([platform / "android.jar"]),
+                    GetAndroidPlatformFileFromPackageTask.Result([buildTools]),
+                ],
+            )
+        }
+    }
+
+    private suspend fun AndroidSdkProvider.locationOf(request: AndroidSdkPackageRequest): Path =
+        context(NoopProblemReporter, NoopEventSink) {
+            assertIs<AndroidSdkResult.Success>(provision(request)).androidPackage.location
+        }
+
+    private suspend fun itemsOfLabelStyle(resources: Path): List<String> = AndroidTools.prepareForTests()
+        .aapt2("dump", "resources", resources.pathString)
+        .checkExitCodeIsZero().stdout.lines()
+        .dropWhile { !it.endsWith(" style/Label") }
+        .drop(1)
+        .takeWhile { " resource " !in it }
+        .filter { "=" in it && "size=" !in it }
+        .map { it.trim().substringBefore('(') }
+
+    private fun writeLabelStyle(folder: String, item: String) = AndroidTestProject(tempDir).write(
+        "app/$folder/values/styles.xml",
+        """
+        <resources>
+            <attr name="$item" format="string" />
+            <style name="Label"><item name="$item">text</item></style>
+        </resources>
+        """,
+    )
+
+    private fun writeManifest(folder: String, activities: String) = AndroidTestProject(tempDir).write(
+        "app/$folder/AndroidManifest.xml",
+        """
+        <manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+            <application>$activities</application>
+        </manifest>
+        """,
+    )
+
+    private fun writeProject() {
+        val project = AndroidTestProject(tempDir)
+        project.write("project.yaml", "modules: [ app ]")
+        project.write(
+            "app/module.yaml",
+            """
+            product: android/app
+            settings:
+              android:
+                applicationId: com.example.smoke
+                namespace: com.example.app
+            variants:
+              smoke:
+                basedOn: debug
+            """,
+        )
+        writeManifest(
+            "src",
+            """
+            <activity android:name=".First" android:exported="true">$LAUNCHER_FILTER</activity>
+            <activity android:name=".Second" android:exported="true">$LAUNCHER_FILTER</activity>
+            """,
+        )
+    }
+}

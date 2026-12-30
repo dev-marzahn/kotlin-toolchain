@@ -4,19 +4,16 @@
 
 package org.jetbrains.amper.jdk.provisioning
 
-import org.jetbrains.amper.core.AmperUserCacheRoot
 import org.jetbrains.amper.core.downloader.amperHttpClient
 import org.jetbrains.amper.events.sink.NoopEventSink
 import org.jetbrains.amper.frontend.schema.JdkSelectionMode
 import org.jetbrains.amper.frontend.schema.JvmDistribution
-import org.jetbrains.amper.incrementalcache.IncrementalCache
 import org.jetbrains.amper.jdks.IjJdkFamily
 import org.jetbrains.amper.jdks.IjJdkOs
 import org.jetbrains.amper.jdks.fetchIjJdks
 import org.jetbrains.amper.problems.reporting.CollectingProblemReporter
 import org.jetbrains.amper.system.info.Arch
 import org.jetbrains.amper.system.info.OsFamily
-import org.jetbrains.amper.test.Dirs
 import org.jetbrains.amper.test.TempDirExtension
 import org.jetbrains.amper.test.runTestWithMdc
 import org.junit.jupiter.api.Assumptions.assumeFalse
@@ -26,13 +23,9 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
 import uk.org.webcompere.systemstubs.environment.EnvironmentVariables
 import uk.org.webcompere.systemstubs.jupiter.SystemStubsExtension
-import java.nio.file.Path
-import kotlin.io.path.createDirectories
-import kotlin.io.path.createFile
 import kotlin.io.path.div
 import kotlin.io.path.exists
 import kotlin.io.path.pathString
-import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
@@ -221,7 +214,14 @@ class JdkProviderTest {
     @Test
     fun provisionJdk_reportsJavaHomePointingToJre(environmentVariables: EnvironmentVariables) =
         runTestWithMdc(timeout = 1.minutes) {
-            val jreHome = createFakeJreHome(majorVersion = 21)
+            val jreHome = createFakeJavaHome(
+                javaHome = tempDirExtension.path / "fake-jre",
+                releaseFileContent = """
+                    IMPLEMENTOR="Eclipse Adoptium"
+                    JAVA_VERSION="21.0.1"
+                """.trimIndent(),
+                executables = ["java"],
+            )
             assertJavaHomeRejected(
                 environmentVariables = environmentVariables,
                 javaHome = jreHome.pathString,
@@ -229,22 +229,6 @@ class JdkProviderTest {
                         "Maybe the path points to a JRE instead: ${jreHome.pathString}",
             )
         }
-
-    /**
-     * Creates a directory that looks like a JRE home: it has a valid `release` file and a `bin/java` executable, but
-     * no `bin/javac` executable.
-     */
-    private fun createFakeJreHome(majorVersion: Int): Path {
-        val jreHome = (tempDirExtension.path / "fake-jre").createDirectories()
-        (jreHome / "bin").createDirectories().resolve("java").createFile()
-        (jreHome / "release").writeText(
-            """
-                IMPLEMENTOR="Eclipse Adoptium"
-                JAVA_VERSION="$majorVersion.0.1"
-            """.trimIndent()
-        )
-        return jreHome
-    }
 
     /**
      * Asserts that the JDK in the given [javaHome] is rejected with a single problem with the given
@@ -258,7 +242,7 @@ class JdkProviderTest {
         environmentVariables["JAVA_HOME"] = javaHome
         val collectingProblemReporter = CollectingProblemReporter()
         val jdkResult = context(collectingProblemReporter, NoopEventSink) {
-            createTestJdkProvider().getJdk(
+            createTestJdkProvider(tempDirExtension.path).getJdk(
                 criteria = JdkProvisioningCriteria(majorVersion = 21),
                 selectionMode = JdkSelectionMode.javaHome,
             )
@@ -284,7 +268,7 @@ class JdkProviderTest {
             operatingSystems = listOf(OsFamily.Windows), // no Corretto 11 for Windows ARM
             architectures = listOf(Arch.Arm64),
         )
-        val jdkResult = context(NoopEventSink) { createTestJdkProvider().provisionJdk(criteria) }
+        val jdkResult = context(NoopEventSink) { createTestJdkProvider(tempDirExtension.path).provisionJdk(criteria) }
         val failureMessage = """
             Could not find any JDK that match the criteria:
               - Major version: 11
@@ -299,7 +283,7 @@ class JdkProviderTest {
      * Asserts a JDK can be provisioned, that it is a valid JDK, and that it matches the criteria used to provision it.
      */
     private suspend fun assertValidJdk(jdkProvisioningCriteria: JdkProvisioningCriteria) {
-        val jdk = when (val jdkResult = context(NoopEventSink) { createTestJdkProvider().provisionJdk(jdkProvisioningCriteria) }) {
+        val jdk = when (val jdkResult = context(NoopEventSink) { createTestJdkProvider(tempDirExtension.path).provisionJdk(jdkProvisioningCriteria) }) {
             is JdkResult.Failure -> fail("JDK should be resolved successfully but failed with: ${jdkResult.message}")
             is JdkResult.Success -> jdkResult.jdk
         }
@@ -318,12 +302,4 @@ class JdkProviderTest {
             )
         }
     }
-
-    private fun createTestJdkProvider(): JdkProvider = JdkProvider(
-        userCacheRoot = AmperUserCacheRoot(Dirs.userCacheRoot),
-        incrementalCache = IncrementalCache(
-            stateRoot = tempDirExtension.path / "jdk-provisioning-cache",
-            codeVersion = "1", // doesn't matter, the cache is new in every test
-        ),
-    )
 }

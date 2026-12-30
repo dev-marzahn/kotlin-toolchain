@@ -10,6 +10,7 @@ import org.jetbrains.amper.frontend.Fragment
 import org.jetbrains.amper.frontend.LocalModuleDependency
 import org.jetbrains.amper.frontend.Platform
 import org.jetbrains.amper.frontend.SchemaBundle
+import org.jetbrains.amper.frontend.aomBuilder.dependenciesInAnyAndroidVariant
 import org.jetbrains.amper.frontend.api.Trace
 import org.jetbrains.amper.frontend.asFileBuildProblemSource
 import org.jetbrains.amper.problems.reporting.BuildProblem
@@ -26,7 +27,7 @@ object ModuleDependencyDoesntHaveNeededPlatformsFactory : AomSingleModuleDiagnos
         val reportedPlaces = mutableSetOf<Trace?>()
         for (fragment in module.fragments) {
             val fragmentPlatforms = fragment.platforms
-            val localDependencies = fragment.externalDependencies.filterIsInstance<LocalModuleDependency>()
+            val localDependencies = fragment.dependenciesInAnyAndroidVariant.filterIsInstance<LocalModuleDependency>()
             for (localDependency in localDependencies) {
                 val localDependencyPlatforms = localDependency.module.leafPlatforms
                 val unsupportedPlatforms = findUnsupportedPlatforms(fragmentPlatforms, localDependencyPlatforms)

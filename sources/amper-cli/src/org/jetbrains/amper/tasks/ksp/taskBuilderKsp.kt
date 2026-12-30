@@ -18,6 +18,7 @@ import org.jetbrains.amper.tasks.ProjectTasksBuilder
 import org.jetbrains.amper.tasks.ProjectTasksBuilder.Companion.getTaskOutputPath
 import org.jetbrains.amper.tasks.android.AndroidModuleTaskType
 import org.jetbrains.amper.tasks.compilationTaskNameFor
+import org.jetbrains.amper.tasks.dependencyCompilationTaskNameFor
 import org.jetbrains.amper.tasks.getTaskName
 import org.jetbrains.amper.tasks.jvm.provideJdkTaskName
 import org.jetbrains.amper.tasks.modulesInScope
@@ -101,9 +102,9 @@ fun ProjectTasksBuilder.setupKspTasks() {
 
                     // we also need all compile dependencies when passing code to KSP (for resolution)
                     // TODO create a general compileClasspath task for reuse?
-                    add(CommonTaskType.Dependencies.getTaskName(module, platform, isTest))
+                    add(resolutionTaskName(CommonTaskType.Dependencies))
                     if (platform.isDescendantOf(Platform.ANDROID)) {
-                        add(CommonTaskType.TransformDependencies.getTaskName(module, platform, isTest))
+                        add(resolutionTaskName(CommonTaskType.TransformDependencies))
                         // The Android platform jar (android.jar) is part of the compilation classpath, and processors
                         // need it to resolve references to Android SDK types
                         add(AndroidModuleTaskType.InstallPlatform.getTaskName(module, platform, isTest))
@@ -113,7 +114,7 @@ fun ProjectTasksBuilder.setupKspTasks() {
                         add(compilationTaskNameFor(module, platform, isTest = false, variant))
                     }
                     modulesInScope(ResolutionScope.COMPILE).forEach {
-                        add(compilationTaskNameFor(it, platform, isTest = false, BuildVariant(buildType)))
+                        add(dependencyCompilationTaskNameFor(it, platform, variant))
 
                         // TODO add transitive 'exported' dependencies from module deps
                     }
@@ -132,7 +133,7 @@ private val ModuleSequenceCtx.usesKsp: Boolean
     get() = fragments.any { it.settings.kotlin.ksp.enabled }
 
 private fun ModuleSequenceCtx.kspVariants(): List<ModuleSequenceCtx> =
-    if (platform == Platform.ANDROID) module.androidBuildVariants.map { copy(variant = it) } else [this]
+    if (platform == Platform.ANDROID) module.androidBuildVariants.map(::inAndroidVariant) else [this]
 
 private fun ModuleSequenceCtx.kspTaskName(): TaskName =
     if (variant == BuildVariant.Debug) {

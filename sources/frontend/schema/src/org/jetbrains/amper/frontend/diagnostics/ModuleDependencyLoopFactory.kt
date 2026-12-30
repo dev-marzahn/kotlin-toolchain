@@ -8,6 +8,7 @@ import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.frontend.LocalModuleDependency
 import org.jetbrains.amper.frontend.Model
 import org.jetbrains.amper.frontend.SchemaBundle
+import org.jetbrains.amper.frontend.aomBuilder.dependenciesInAnyAndroidVariant
 import org.jetbrains.amper.frontend.asBuildProblemSource
 import org.jetbrains.amper.frontend.asFileBuildProblemSourceOrNull
 import org.jetbrains.amper.problems.reporting.BuildProblem
@@ -60,7 +61,7 @@ object ModuleDependencyLoopFactory : AomModelDiagnosticFactory {
                 // NOTE: test fragments can't introduce the loop, because nobody can depend on them;
                 //  if that changes, one must take test fragments into account here as well.
                 .filterNot { it.isTest }
-                .flatMap { it.externalDependencies }
+                .flatMap { it.dependenciesInAnyAndroidVariant }
                 .filterIsInstance<LocalModuleDependency>()
                 // NOTE: We take a single dependency that references a particular module;
                 // this may well skip some similar edges. This doesn't impact the overall correctness but may hide

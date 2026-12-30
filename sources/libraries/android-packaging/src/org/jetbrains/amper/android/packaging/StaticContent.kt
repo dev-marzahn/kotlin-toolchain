@@ -22,7 +22,8 @@ private val nativeLibraryInJar = Regex("lib/([^/]+)/([^/]+\\.so)")
 
 class StaticContentRequest(
     val assetDirectoriesByDecreasingPriority: List<Path>,
-    val nativeLibraryDirectories: List<Path>,
+    val appNativeLibraryDirectoriesByDecreasingPriority: List<Path>,
+    val dependencyNativeLibraryDirectories: List<Path>,
     val jars: List<Path>,
     val abiFilters: Set<String>,
     val storeNativeLibrariesUncompressed: Boolean,
@@ -66,14 +67,19 @@ private fun nativeLibrarySource(name: String, content: ByteArray, storeUncompres
         BytesSource(content, name, Deflater.DEFAULT_COMPRESSION)
     }
 
-private class NativeLibrary(val abi: String, val fileName: String, val origin: String, val content: ByteArray)
+private class NativeLibrary(val abi: String, val fileName: String, val origin: String, val content: ByteArray) {
+    val entryName: String get() = "lib/$abi/$fileName"
+}
 
 private fun findNativeLibraries(request: StaticContentRequest): Map<String, ByteArray> {
-    val found = request.nativeLibraryDirectories.flatMap(::nativeLibrariesInDirectory) +
+    val ofApp = request.appNativeLibraryDirectoriesByDecreasingPriority
+        .flatMap(::nativeLibrariesInDirectory)
+        .distinctBy { it.entryName }
+    val ofDependencies = request.dependencyNativeLibraryDirectories.flatMap(::nativeLibrariesInDirectory) +
             request.jars.flatMap(::nativeLibrariesInJar)
-    return found
+    return (ofApp + ofDependencies)
         .filter { request.abiFilters.isEmpty() || it.abi in request.abiFilters }
-        .groupBy { "lib/${it.abi}/${it.fileName}" }
+        .groupBy { it.entryName }
         .toSortedMap()
         .mapValues { [name, candidates] -> singleContent(name, candidates) }
 }
