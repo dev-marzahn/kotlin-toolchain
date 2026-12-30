@@ -1,3 +1,7 @@
+/*
+ * Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
+ */
+
 package org.jetbrains.amper.tasks.android
 
 import org.jetbrains.amper.android.packaging.AppContents
@@ -17,7 +21,7 @@ import org.jetbrains.amper.util.BuildVariant
 import java.nio.file.Path
 import kotlin.io.path.div
 
-internal class AndroidBuildTask(
+internal class AndroidApkTask(
     override val taskName: TaskName,
     private val app: AndroidApp,
     private val incrementalCache: IncrementalCache,

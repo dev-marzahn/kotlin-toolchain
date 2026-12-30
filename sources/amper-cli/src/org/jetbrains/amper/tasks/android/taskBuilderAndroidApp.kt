@@ -84,7 +84,7 @@ private fun ProjectTasksBuilder.registerPrepareTask(app: AndroidApp, dependencie
     val taskName = app.taskName(AndroidModuleTaskType.Prepare)
     val androidModules = dependencies.modules.filter { Platform.ANDROID in it.leafPlatforms }
     tasks.registerTask(
-        task = AndroidPrepareTask(
+        task = AndroidResourcesTask(
             taskName = taskName,
             app = app,
             androidModuleDependencies = androidModules,
@@ -143,7 +143,7 @@ private fun ProjectTasksBuilder.registerShrinkTask(app: AndroidApp, dependencies
 private fun ProjectTasksBuilder.registerBuildTask(app: AndroidApp) {
     val taskName = app.taskName(AndroidModuleTaskType.Build)
     tasks.registerTask(
-        task = AndroidBuildTask(taskName, app, context.incrementalCache, context.getTaskOutputPath(taskName)),
+        task = AndroidApkTask(taskName, app, context.incrementalCache, context.getTaskOutputPath(taskName)),
         dependsOn = app.packagingDependencies(),
     )
 }
@@ -174,7 +174,7 @@ private fun ProjectTasksBuilder.registerRunTask(app: AndroidApp) {
 private fun ProjectTasksBuilder.registerBundleTask(app: AndroidApp) {
     val taskName = app.bundleTaskName()
     tasks.registerTask(
-        task = AndroidBundleTask(taskName, app, context.incrementalCache, context.getTaskOutputPath(taskName)),
+        task = AndroidAppBundleTask(taskName, app, context.incrementalCache, context.getTaskOutputPath(taskName)),
         dependsOn = app.packagingDependencies(),
     )
 }

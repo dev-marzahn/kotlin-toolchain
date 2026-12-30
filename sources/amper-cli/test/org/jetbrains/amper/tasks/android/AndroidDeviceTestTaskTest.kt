@@ -121,7 +121,7 @@ class AndroidDeviceTestTaskTest {
         val _ = context(testExecutionContext(eventSink)) {
             task.run(
                 [
-                    AndroidBuildTask.Result(walk, tempDir / "walk.apk"),
+                    AndroidApkTask.Result(walk, tempDir / "walk.apk"),
                     GetAndroidPlatformFileFromPackageTask.Result([fakePlatformTools(devices, instrumentation)]),
                 ],
             )

@@ -35,7 +35,7 @@ private const val LAUNCHER_FILTER = """
     </intent-filter>
 """
 
-class AndroidPrepareTaskTest {
+class AndroidResourcesTaskTest {
     @TempDir
     lateinit var tempDir: Path
 
@@ -108,14 +108,14 @@ class AndroidPrepareTaskTest {
             assertEquals([], googleServicesStringsForLint(prepareSmoke()))
         }
 
-    private suspend fun prepareSmokeFromCache(): AndroidPrepareTask.Result {
+    private suspend fun prepareSmokeFromCache(): AndroidResourcesTask.Result {
         val manifestWrittenAt = prepareSmoke().mergedManifest.getLastModifiedTime()
         val prepared = prepareSmoke()
         assertEquals(manifestWrittenAt, prepared.mergedManifest.getLastModifiedTime())
         return prepared
     }
 
-    private suspend fun googleServicesStringsForLint(prepared: AndroidPrepareTask.Result): List<String> {
+    private suspend fun googleServicesStringsForLint(prepared: AndroidResourcesTask.Result): List<String> {
         val module = AndroidTestProject(tempDir).modules().single()
         val app = AndroidApp(module, module.androidVariants.single { it.name == "smoke" })
         return LintedAndroidApp(app).generate([prepared], directory = tempDir / "lint").resources
@@ -141,12 +141,12 @@ class AndroidPrepareTaskTest {
         """,
     )
 
-    private suspend fun prepareSmoke(): AndroidPrepareTask.Result = prepare(":app:prepareAndroidSmoke")
+    private suspend fun prepareSmoke(): AndroidResourcesTask.Result = prepare(":app:prepareAndroidSmoke")
 
-    private suspend fun prepare(taskName: String): AndroidPrepareTask.Result {
+    private suspend fun prepare(taskName: String): AndroidResourcesTask.Result {
         val project = AndroidTestProject(tempDir)
         val task = project.backend().taskGraph.tasks
-            .filterIsInstance<AndroidPrepareTask>()
+            .filterIsInstance<AndroidResourcesTask>()
             .single { it.taskName.id.value == taskName }
         val settings = project.modules().first().androidMainFragment().settings.android
         val compileSdk = settings.compileSdk

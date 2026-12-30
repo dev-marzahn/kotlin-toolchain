@@ -104,7 +104,7 @@ fun ProjectTasksBuilder.setupAndroidTasks() {
             if (isTest) {
                 val mockablePlatformJarTaskName = AndroidModuleTaskType.MockablePlatformJar.getTaskName(module, platform, false)
                 tasks.registerTask(
-                    task = AndroidMockablePlatformJarTask(
+                    task = MockableAndroidJarTask(
                         taskName = mockablePlatformJarTaskName,
                         incrementalCache = context.incrementalCache,
                         taskOutputRoot = context.getTaskOutputPath(mockablePlatformJarTaskName),

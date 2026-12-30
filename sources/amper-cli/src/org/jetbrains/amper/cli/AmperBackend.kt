@@ -15,9 +15,6 @@ import org.jetbrains.amper.cli.options.UserJvmArgsOption
 import org.jetbrains.amper.dependency.resolution.ResolutionScope
 import org.jetbrains.amper.engine.BuildTask
 import org.jetbrains.amper.engine.GenerateKlibsForIdeTask
-import org.jetbrains.amper.engine.MaybeBuildTypeAware
-import org.jetbrains.amper.engine.MaybePlatformAware
-import org.jetbrains.amper.engine.ModuleAware
 import org.jetbrains.amper.engine.PackageTask
 import org.jetbrains.amper.engine.PublishTask
 import org.jetbrains.amper.engine.RunTask
@@ -54,10 +51,6 @@ import org.jetbrains.amper.tasks.PackageSettings
 import org.jetbrains.amper.tasks.ProjectTasksBuilder
 import org.jetbrains.amper.tasks.PublishSettings
 import org.jetbrains.amper.tasks.TaskResult
-import org.jetbrains.amper.tasks.android.AndroidDeviceTestTask
-import org.jetbrains.amper.tasks.android.AndroidLintTask
-import org.jetbrains.amper.tasks.android.select
-import org.jetbrains.amper.tasks.android.withoutUnselectedDeviceTests
 import org.jetbrains.amper.tasks.compose.GenerateResClassTask
 import org.jetbrains.amper.tasks.compose.GenerateResourceAccessorsTask
 import org.jetbrains.amper.tasks.compose.isComposeEnabledFor
@@ -443,7 +436,9 @@ class AmperBackend(
         if (includedTestTasks.isEmpty()) {
             userReadableError("No test tasks were found for specified include filters")
         }
-        if (runSettings.userJvmArgs.isNotEmpty() && includedTestTasks.none { it is JvmTestTask }) {
+        if (runSettings.userJvmArgs.isNotEmpty() &&
+            includedTestTasks.none { it is JvmTestTask }
+        ) {
             logger.warn("The $UserJvmArgsOption option has no effect when running only non-JVM tests")
         }
 
@@ -451,13 +446,7 @@ class AmperBackend(
         if (notExcludedTestTasks.isEmpty()) {
             userReadableError("No test tasks were found after applying exclude filters")
         }
-        val testTasks = notExcludedTestTasks.withoutUnselectedDeviceTests(includeModules)
-        if (testTasks.isEmpty()) {
-            userReadableError("There are no tests to run besides the device tests")
-        }
-        if (runSettings.deviceId != null && testTasks.none { it is AndroidDeviceTestTask }) {
-            logger.warn("The --device-id option has no effect when running no device tests")
-        }
+        val testTasks = notExcludedTestTasks.withSelectedDeviceTests(includeModules, runSettings.deviceId)
 
         // TODO select platforms and modules to test up front in the command, and move the FUS event there
         CliFusReporter.log(FusEvents.TestCommandInvoked) {
@@ -502,8 +491,8 @@ class AmperBackend(
         skip: Set<String> = emptySet(),
         variant: String? = null,
     ): Set<TaskId> {
-        val namedModules = modules?.mapToSet { model.getModuleByName(it) }
-        val selectedModules = namedModules ?: model.modules.toSet()
+        val selectedModules = modules?.map { model.getModuleByName(it) }?.toSet() ?: model.modules.toSet()
+        val namedModules = if (modules == null) emptySet() else selectedModules
         val requestedVariants = variant?.let { selectedModules.requireVariants(setOf(it)) }
 
         val allChecks = CheckEntry.availableFor(selectedModules, model)
@@ -518,48 +507,15 @@ class AmperBackend(
 
         val effectiveChecks = selectedChecks ?: (allChecks - skippedChecks)
 
-        return effectiveChecks.flatMapTo(mutableSetOf()) { check ->
+        return effectiveChecks.flatMap { check ->
             when (check) {
                 is CheckEntry.Custom -> listOf(check.custom.performedBy)
-                CheckEntry.Tests -> testTasksToCheck(selectedModules, namedModules.orEmpty(), requestedVariants).map { it.id }
+                CheckEntry.Tests ->
+                    taskGraph.testTasksToCheck(selectedModules, namedModules, requestedVariants).map { it.id }
                 CheckEntry.AndroidLint ->
-                    lintTasksToCheck(selectedModules, namedModules.orEmpty(), requestedVariants).map { it.id }
+                    taskGraph.lintTasksToCheck(selectedModules, namedModules, requestedVariants).map { it.id }
             }
-        }
-    }
-
-    private fun testTasksToCheck(
-        selectedModules: Set<AmperModule>,
-        namedModules: Set<AmperModule>,
-        requestedVariants: Set<BuildVariant>?,
-    ): List<TestTask> {
-        val testTasks = taskGraph.tasks.filterIsInstance<TestTask>().filter {
-            it.module in selectedModules && it.platform in currentHostRunnablePlatforms
-        }.withoutUnselectedDeviceTests(namedModules.mapToSet { it.userReadableName })
-        val tasksToRun = testTasks.filterByVariantAndReport(explicit = requestedVariants, default = BuildVariant.Debug)
-        if (requestedVariants != null) warnAboutModulesLeftOut(CheckEntry.Tests, testTasks, tasksToRun)
-        return tasksToRun
-    }
-
-    private fun lintTasksToCheck(
-        selectedModules: Set<AmperModule>,
-        namedModules: Set<AmperModule>,
-        requestedVariants: Set<BuildVariant>?,
-    ): List<AndroidLintTask> {
-        val lintTasks = taskGraph.tasks.filterIsInstance<AndroidLintTask>()
-        val tasksToRun = lintTasks.select(requestedVariants ?: setOf(BuildVariant.Debug), selectedModules, namedModules)
-        if (requestedVariants != null) {
-            val selectedApps = lintTasks.filter { it.isOfApp && it.module in selectedModules }
-            warnAboutModulesLeftOut(CheckEntry.AndroidLint, selectedApps, tasksToRun)
-        }
-        return tasksToRun
-    }
-
-    private fun warnAboutModulesLeftOut(check: CheckEntry, candidates: List<ModuleAware>, tasksToRun: List<ModuleAware>) {
-        val modulesLeftOut = candidates.mapToSet { it.module } - tasksToRun.mapToSet { it.module }
-        if (modulesLeftOut.isEmpty()) return
-        val moduleNames = modulesLeftOut.map { it.userReadableName }.sorted().joinToString()
-        logger.warn("The check '${check.name}' leaves out modules without the requested variant: $moduleNames")
+        }.toSet()
     }
 
     /**
@@ -746,24 +702,6 @@ class AmperBackend(
                 formatPlatforms(commonPlatforms).ifEmpty { "none" },
             )
         )
-    }
-
-    private fun <T> List<T>.filterByVariantAndReport(
-        explicit: Set<BuildVariant>?,
-        default: BuildVariant,
-    ): List<T> where T : MaybeBuildTypeAware, T : MaybePlatformAware {
-        return if (explicit != null) {
-            require(explicit.isNotEmpty())
-            val matchingTasks = filter { it.variant == null || it.variant in explicit }
-            if (matchingTasks.isNotEmpty() && matchingTasks.all { it.variant == null }) {
-                val allPlatforms = matchingTasks.mapNotNull(MaybePlatformAware::platform).distinct()
-                logger.warn("Explicit -v/--variant argument is ignored because " +
-                        "none of the selected platforms (${formatPlatforms(allPlatforms)}) support build variants.")
-            }
-            matchingTasks
-        } else {
-            filter { it.variant == null || it.variant == default }
-        }
     }
 
     private val logger: Logger = LoggerFactory.getLogger(javaClass)

@@ -27,7 +27,7 @@ class AndroidAppSigningTest {
         writeProject()
         createKeystore(owner = "CN=First")
         val buildTask = AndroidTestProject(tempDir).backend().taskGraph.tasks
-            .filterIsInstance<AndroidBuildTask>()
+            .filterIsInstance<AndroidApkTask>()
             .single { it.variant.name == "beta" }
 
         assertEquals("CN=First", signerOf(buildTask.buildApk()))
@@ -38,7 +38,7 @@ class AndroidAppSigningTest {
         assertEquals("CN=Second", signerOf(buildTask.buildApk()))
     }
 
-    private suspend fun AndroidBuildTask.buildApk(): Path {
+    private suspend fun AndroidApkTask.buildApk(): Path {
         val code = AndroidAppCode(
             dexArchives = [],
             javaResources = tempDir / "java-resources.zip",

@@ -31,7 +31,7 @@ internal class AndroidShrinkTask(
 
     context(executionContext: TaskGraphExecutionContext)
     override suspend fun run(dependenciesResult: List<TaskResult>): Result {
-        val prepared = dependenciesResult.requireSingleDependency<AndroidPrepareTask.Result>()
+        val prepared = dependenciesResult.requireSingleDependency<AndroidResourcesTask.Result>()
         val moduleClasses = dependenciesResult.compiledModules().flatMap { it.classesOutputRoots }
         val target = app.dexTarget(dependenciesResult.androidJar(), dependenciesResult.desugaredLibrary())
         val shrunk = ShrunkApp(taskOutputRoot.path)
@@ -82,7 +82,7 @@ internal class AndroidShrinkTask(
         target.desugaredLibrary?.let { dexDesugaredLibrary(it, target, output) }
     }
 
-    private fun keepRules(libraries: ExternalAndroidLibraries, prepared: AndroidPrepareTask.Result): List<Path> =
+    private fun keepRules(libraries: ExternalAndroidLibraries, prepared: AndroidResourcesTask.Result): List<Path> =
         libraries.aars.mapNotNull { it.keepRules } +
                 listOf(prepared.linkedResources.keepRules, app.keepRules).filter { it.exists() }
 

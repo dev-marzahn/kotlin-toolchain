@@ -38,7 +38,7 @@ internal class AndroidDexTask(
 
     context(executionContext: TaskGraphExecutionContext)
     override suspend fun run(dependenciesResult: List<TaskResult>): Result = reportingPackagingErrors {
-        val prepared = dependenciesResult.requireSingleDependency<AndroidPrepareTask.Result>()
+        val prepared = dependenciesResult.requireSingleDependency<AndroidResourcesTask.Result>()
         val modules = dependenciesResult.compiledModules()
         val target = app.dexTarget(dependenciesResult.androidJar(), dependenciesResult.desugaredLibrary())
         val libraries = dependenciesResult.externalAndroidLibraries()

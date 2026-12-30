@@ -1,3 +1,7 @@
+/*
+ * Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
+ */
+
 package org.jetbrains.amper.tasks.android
 
 import kotlinx.coroutines.async
@@ -39,7 +43,7 @@ import kotlin.io.path.isDirectory
 import kotlin.io.path.pathString
 import kotlin.io.path.writeText
 
-internal class AndroidPrepareTask(
+internal class AndroidResourcesTask(
     override val taskName: TaskName,
     private val app: AndroidApp,
     private val androidModuleDependencies: List<AmperModule>,
