@@ -586,9 +586,9 @@ Configures how the Kotlin Toolchain selects or provisions a JDK for the module. 
 | Property               | Type        | Default                                    | Description                                                                                                                                                      |
 |------------------------|-------------|--------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `version`              | int         | Kotlin Toolchain default JDK major version | Major JDK version to use, at least 17 (e.g., 17, 21, 25). Kotlin Toolchain prefers the latest update in that line.                                               |
-| `distributions`        | list<enum>? | `null` (accept all distributions)          | Allow‑list of acceptable JDK distributions (vendors). If `null`, any known distribution is acceptable.                                                           |
+| `distributions`        | list<enum>? | `null`                                     | Allow‑list of acceptable JDK distributions (vendors). If `null`, any JDK is acceptable, but an Oracle GraalVM in `JAVA_HOME` needs its license acknowledged.     |
 | `selectionMode`        | enum        | `auto`                                     | Strategy for choosing between `JAVA_HOME` and provisioning: `auto` \| `alwaysProvision`  \| `javaHome`.                                                          |
-| `acknowledgedLicenses` | list<enum>  | `[]`                                       | Distributions that require a commercial license and which you explicitly acknowledge. If you restrict `distributions` to any paid vendor, you must list it here. |
+| `acknowledgedLicenses` | list<enum>  | `[]`                                       | Distributions whose commercial license you acknowledge. Required for `oracleGraalVM` if `distributions` lists it, and to use one from `JAVA_HOME`.               |
 
 Supported values for `distributions` and `acknowledgedLicenses`:
 

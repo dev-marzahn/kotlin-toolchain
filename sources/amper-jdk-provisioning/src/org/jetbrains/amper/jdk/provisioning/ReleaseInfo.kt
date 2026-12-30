@@ -77,6 +77,8 @@ internal data class ReleaseInfo(
      */
     internal val source: String? = properties["SOURCE"]
 
+    private val graalVmVersion: String? = properties["GRAALVM_VERSION"]
+
     /**
      * The detected [JvmDistribution] from this JDK `release` file.
      */
@@ -84,7 +86,7 @@ internal data class ReleaseInfo(
 
     private fun detectDistribution(): JvmDistribution? {
         if (implementor == null) {
-            return null
+            return detectGraalVmWithoutImplementor()
         }
         val lci = implementor.lowercase()
         return when {
@@ -94,6 +96,7 @@ internal data class ReleaseInfo(
             lci.startsWith("bellsoft") -> JvmDistribution.BellSoftLiberica
             lci.startsWith("bisheng") -> null // Bisheng is unsupported now
             lci.startsWith("eclipse") -> JvmDistribution.EclipseTemurin
+            lci.startsWith("graalvm") -> JvmDistribution.GraalVMCommunityEdition
             lci.startsWith("ibm") || lci.startsWith("international business") ->
                 if (sourceRepo != null && "git@github.ibm.com" in sourceRepo) {
                     // the only difference between the certified and open version of Semeru is the git host, unfortunately
@@ -104,6 +107,7 @@ internal data class ReleaseInfo(
             lci.startsWith("jetbrains") -> JvmDistribution.JetBrainsRuntime
             lci.startsWith("microsoft") -> JvmDistribution.Microsoft
             lci.startsWith("openlogic") -> null // unsupported now
+            lci.startsWith("oracle") && graalVmVersion != null -> JvmDistribution.OracleGraalVM
             lci.startsWith("oracle") -> if (source != null && "open:git:" in source) {
                 // This might seem counter-intuitive, but the non-open Oracle JDK contains both git: and open:git: refs
                 // like this: ".:git:49d6a23b8806 open:git:6c48f4ed707b", while the Oracle OpenJDK variant contains only
@@ -116,5 +120,11 @@ internal data class ReleaseInfo(
             lci.startsWith("tencent") -> null // Tencent Kona is unsupported now
             else -> null
         }
+    }
+
+    private fun detectGraalVmWithoutImplementor(): JvmDistribution? = when {
+        graalVmVersion == null -> null
+        source != null && "graal-enterprise:" in source -> JvmDistribution.OracleGraalVM
+        else -> JvmDistribution.GraalVMCommunityEdition
     }
 }
