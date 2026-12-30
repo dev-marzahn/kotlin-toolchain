@@ -11,6 +11,7 @@ import org.jetbrains.amper.frontend.Platform
 import org.jetbrains.amper.frontend.doCapitalize
 import org.jetbrains.amper.tasks.native.swiftpm.XcodebuildPlatform
 import org.jetbrains.amper.util.BuildType
+import org.jetbrains.amper.util.BuildVariant
 
 /**
  * A task type that serves as a [factory][getTaskName] for [TaskName]s.
@@ -72,7 +73,14 @@ fun TaskNameFactory.LeafPlatform.getTaskName(
     isTest: Boolean = false,
     buildType: BuildType? = null,
     suffix: String = "",
-) = TaskName(module, platform, isTest, buildType, suffix, internalName, operationMoniker)
+) = TaskName(module, platform, isTest, buildType?.let(::BuildVariant), suffix, internalName, operationMoniker)
+
+fun TaskNameFactory.LeafPlatform.getTaskName(
+    module: AmperModule,
+    platform: Platform,
+    isTest: Boolean,
+    variant: BuildVariant,
+) = TaskName(module, platform, isTest, variant, suffix = "", internalName, operationMoniker)
 
 /**
  * Constructs an xcodebuild platform-scoped task name

@@ -65,7 +65,10 @@ class IosKotlinTestTask(
         }
         // FIXME: Introduce a build-service-like thing that manages the simulator
         //  including the new provisioning logic if there are no simulators available.
-        val chosenDevice = processRunner.selectBestIosSimulator() ?: error("No available device")
+        val chosenDevice = processRunner.selectBestIosSimulator() ?: userReadableError(
+            "No iOS simulator is available to run the tests of module '${module.userReadableName}': " +
+                    "install one in Xcode, or test another platform with `test --platform=<platform>`."
+        )
 
         DeviceLock.withLock(hash = chosenDevice.value.hashCode()) {
             val spawnTestsCommand = listOf(

@@ -116,6 +116,8 @@ interface AmperModule {
 
     val artifacts: List<Artifact>
 
+    val androidVariants: List<AndroidVariant>
+
     @Deprecated("Old mechanism. Use normal Kotlin API to expose things in the model")
     val parts: ClassBasedSet<ModulePart<*>>
 

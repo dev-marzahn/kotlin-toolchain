@@ -84,6 +84,11 @@ class Module : Base() {
             "group doesn't already exist in the default hierarchy. [Read more]($userGuideUrl/multiplatform/#aliases)")
     val aliases by nullableValue<Map<TraceableString, List<TraceableValue<Platform>>>>()
 
+    @PlatformAgnostic
+    @SchemaDoc("The variants of an `android/app` module. `debug` and `release` always exist, and each other variant is " +
+            "based on one of the variants")
+    val variants by nullableValue<Map<TraceableString, AndroidVariantSettings>>()
+
     @ProductTypeSpecific(ProductType.JVM_AMPER_PLUGIN)
     val pluginInfo by nullableValue<PluginDeclarationSchema>()
 }

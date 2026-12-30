@@ -1,9 +1,9 @@
 package org.jetbrains.amper.tasks.android
 
-import com.android.prefs.AndroidLocationsSingleton
 import org.jetbrains.amper.android.packaging.AppBundleRequest
 import org.jetbrains.amper.android.packaging.AppContents
 import org.jetbrains.amper.android.packaging.packageBundle
+import org.jetbrains.amper.engine.BuildVariantAware
 import org.jetbrains.amper.engine.ExecutionPool
 import org.jetbrains.amper.engine.PackageTask
 import org.jetbrains.amper.engine.TaskGraphExecutionContext
@@ -15,7 +15,7 @@ import org.jetbrains.amper.incrementalcache.IncrementalCache
 import org.jetbrains.amper.tasks.PackageTaskResult
 import org.jetbrains.amper.tasks.TaskOutputRoot
 import org.jetbrains.amper.tasks.TaskResult
-import org.jetbrains.amper.util.BuildType
+import org.jetbrains.amper.util.BuildVariant
 import java.nio.file.Path
 import kotlin.io.path.div
 
@@ -24,11 +24,11 @@ internal class AndroidBundleTask(
     private val app: AndroidApp,
     private val incrementalCache: IncrementalCache,
     private val taskOutputRoot: TaskOutputRoot,
-) : PackageTask {
+) : PackageTask, BuildVariantAware {
     override val module: AmperModule
         get() = app.module
-    override val buildType: BuildType
-        get() = app.buildType
+    override val variant: BuildVariant
+        get() = app.variant
     override val platform: Platform
         get() = Platform.ANDROID
     override val format: PackageTask.Format
@@ -38,7 +38,7 @@ internal class AndroidBundleTask(
 
     context(executionContext: TaskGraphExecutionContext)
     override suspend fun run(dependenciesResult: List<TaskResult>): Result {
-        val bundle = taskOutputRoot.path / "${module.userReadableName}-${buildType.value}.aab"
+        val bundle = taskOutputRoot.path / "${module.userReadableName}-${variant.name}.aab"
         val shrunk = dependenciesResult.requireSingleDependency<AndroidShrinkTask.Result>()
         val contents = AppContents(
             linkedResources = shrunk.protoResources,
@@ -49,8 +49,8 @@ internal class AndroidBundleTask(
 
         incrementalCache.execute(
             key = taskName.id.value,
-            inputValues = app.cacheValues,
-            inputFiles = contents.files() + listOf(shrunk.mapping, app.signingProperties),
+            inputValues = app.cacheValues + app.signing.cacheValues,
+            inputFiles = contents.files() + listOf(shrunk.mapping) + app.signing.inputFiles,
         ) {
             reportingPackagingErrors { packageBundle(bundleRequest(contents, shrunk.mapping), bundle) }
             IncrementalCache.ExecutionResult([bundle])
@@ -64,7 +64,7 @@ internal class AndroidBundleTask(
         mapping = mapping,
         minSdk = app.identity.minSdk,
         storesNativeLibrariesUncompressed = app.identity.storesNativeLibrariesUncompressed,
-        signingKey = app.signingKey(AndroidLocationsSingleton.prefsLocation / "debug.keystore"),
+        signingKey = app.signing.loadKey(),
     )
 
     class Result(override val packagePaths: List<Path>) : PackageTaskResult

@@ -44,6 +44,7 @@ import org.jetbrains.amper.compilation.serializableKotlinSettings
 import org.jetbrains.amper.compilation.singleLeafFragment
 import org.jetbrains.amper.concurrency.mapConcurrently
 import org.jetbrains.amper.engine.BuildTask
+import org.jetbrains.amper.engine.BuildVariantAware
 import org.jetbrains.amper.engine.ExecutionPool
 import org.jetbrains.amper.engine.TaskGraphExecutionContext
 import org.jetbrains.amper.engine.TaskName
@@ -74,13 +75,15 @@ import org.jetbrains.amper.tasks.artifacts.JvmResourcesDirArtifact
 import org.jetbrains.amper.tasks.artifacts.KotlinJavaSourceDirArtifact
 import org.jetbrains.amper.tasks.artifacts.Selectors
 import org.jetbrains.amper.tasks.artifacts.api.Quantifier
+import org.jetbrains.amper.tasks.artifacts.generatedCodeRoot
+import org.jetbrains.amper.tasks.artifacts.usableIn
 import org.jetbrains.amper.tasks.identificationPhrase
 import org.jetbrains.amper.tasks.java.JavaAnnotationProcessorClasspathTask
 import org.jetbrains.amper.tasks.maven.MavenPhaseResult
 import org.jetbrains.amper.telemetry.setListAttribute
 import org.jetbrains.amper.telemetry.spanBuilder
 import org.jetbrains.amper.telemetry.use
-import org.jetbrains.amper.util.BuildType
+import org.jetbrains.amper.util.BuildVariant
 import org.jetbrains.kotlin.buildtools.api.BaseCompilationOperation.Companion.COMPILER_MESSAGE_RENDERER
 import org.jetbrains.kotlin.buildtools.api.BaseIncrementalCompilationConfiguration.Companion.MODULE_BUILD_DIR
 import org.jetbrains.kotlin.buildtools.api.BaseIncrementalCompilationConfiguration.Companion.ROOT_PROJECT_DIR
@@ -131,12 +134,12 @@ internal class JvmCompileTask(
     override val taskName: TaskName,
     private val incrementalCache: IncrementalCache,
     private val buildOutputRoot: AmperBuildOutputRoot,
-    override val buildType: BuildType? = null,
+    override val variant: BuildVariant? = null,
     override val platform: Platform = Platform.JVM,
     private val processRunner: ProcessRunner,
     private val terminal: Terminal,
     private val openTelemetry: OpenTelemetry,
-) : ArtifactTaskBase(), BuildTask {
+) : ArtifactTaskBase(), BuildTask, BuildVariantAware {
 
     init {
         require(platform == Platform.JVM || platform == Platform.ANDROID) {
@@ -155,7 +158,7 @@ internal class JvmCompileTask(
         module = module,
         platform = platform,
         isTest = isTest,
-        buildType = buildType,
+        variant = variant,
     )
 
     private val additionalKotlinJavaSourceDirs by Selectors.fromMatchingFragments(
@@ -164,7 +167,7 @@ internal class JvmCompileTask(
         isTest = isTest,
         hasPlatforms = setOf(platform),
         quantifier = Quantifier.AnyOrNone,
-    )
+    ).usableIn(variant)
 
     private val additionalResourcesDirs by Selectors.fromMatchingFragments(
         type = JvmResourcesDirArtifact::class,
@@ -172,7 +175,7 @@ internal class JvmCompileTask(
         isTest = isTest,
         hasPlatforms = setOf(platform),
         quantifier = Quantifier.AnyOrNone,
-    )
+    ).usableIn(variant)
 
     val taskOutputRoot get() = compiledJvmArtifact.path
 
@@ -229,7 +232,7 @@ internal class JvmCompileTask(
         val jdk = dependenciesResult.requireSingleDependency<ProvideJdkTask.Result>().jdk
 
         val javaAnnotationProcessorsGeneratedDir =
-            fragments.singleLeafFragment().javaAnnotationProcessingGeneratedSourcesPath(buildOutputRoot.path)
+            fragments.singleLeafFragment().javaAnnotationProcessingGeneratedSourcesPath(buildOutputRoot.generatedCodeRoot(variant))
 
         val kotlinToolchainsResult = dependenciesResult.requireSingleDependency<ProvideKotlinToolchainsTask.Result>()
         val compilerPlugins =

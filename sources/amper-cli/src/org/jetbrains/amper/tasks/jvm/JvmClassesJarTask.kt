@@ -5,6 +5,7 @@
 package org.jetbrains.amper.tasks.jvm
 
 import org.jetbrains.amper.engine.BuildTask
+import org.jetbrains.amper.engine.BuildVariantAware
 import org.jetbrains.amper.engine.TaskName
 import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.frontend.Platform
@@ -18,7 +19,7 @@ import org.jetbrains.amper.tasks.ClasspathElementType
 import org.jetbrains.amper.tasks.ClasspathProvider
 import org.jetbrains.amper.tasks.TaskOutputRoot
 import org.jetbrains.amper.tasks.TaskResult
-import org.jetbrains.amper.util.BuildType
+import org.jetbrains.amper.util.BuildVariant
 import java.nio.file.Path
 import kotlin.io.path.Path
 import kotlin.io.path.div
@@ -29,11 +30,11 @@ import kotlin.io.path.div
 internal class JvmClassesJarTask(
     override val taskName: TaskName,
     override val module: AmperModule,
-    override val buildType: BuildType? = null,
+    override val variant: BuildVariant? = null,
     override val platform: Platform = Platform.JVM,
     private val taskOutputRoot: TaskOutputRoot,
     incrementalCache: IncrementalCache,
-) : AbstractJarTask(taskName, incrementalCache), BuildTask {
+) : AbstractJarTask(taskName, incrementalCache), BuildTask, BuildVariantAware {
 
     override val isTest: Boolean
         get() = false

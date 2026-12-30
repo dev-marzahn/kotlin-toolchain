@@ -10,7 +10,7 @@ import org.jetbrains.amper.frontend.SchemaBundle
 import org.jetbrains.amper.frontend.api.SchemaValueDelegate
 import org.jetbrains.amper.frontend.api.isExplicitlySet
 import org.jetbrains.amper.frontend.asFileBuildProblemSource
-import org.jetbrains.amper.frontend.schema.AndroidSettings
+import org.jetbrains.amper.frontend.schema.AndroidSigningSettings
 import org.jetbrains.amper.frontend.schema.KeystoreProperty
 import org.jetbrains.amper.frontend.schema.ProductType
 import org.jetbrains.amper.frontend.schema.storeFile
@@ -33,35 +33,38 @@ abstract class SigningConfigurationIncorrect : AomSingleModuleDiagnosticFactory 
 
     override fun analyze(module: AmperModule, problemReporter: ProblemReporter) {
         if (module.type == ProductType.ANDROID_APP) {
-            module.fragments.filter { !it.isTest }.filter { it.platforms == setOf(Platform.ANDROID) }.forEach { fragment ->
-                val android = fragment.settings.android
-                val signing = android.signing
-                if (signing.enabled) {
-                    analyze(module.source.moduleDir, android, problemReporter)
-                }
-            }
+            module.declaredKeystoreSignings().forEach { analyze(module.source.moduleDir, it, problemReporter) }
         }
     }
 
-    /**
-     * Analyzes the given [android] settings of the module at [moduleDir] and reports any problems using the given
-     * [problemReporter].
-     */
-    protected abstract fun analyze(moduleDir: Path, android: AndroidSettings, problemReporter: ProblemReporter)
+    protected abstract fun analyze(moduleDir: Path, declared: DeclaredSigning, problemReporter: ProblemReporter)
+}
 
-    protected val AndroidSettings.targetProperty: SchemaValueDelegate<*>
+private fun AmperModule.declaredKeystoreSignings(): List<DeclaredSigning> {
+    val inSettings = fragments
+        .filter { !it.isTest && it.platforms == setOf(Platform.ANDROID) }
+        .map { it.settings.android }
+        .map { DeclaredSigning(it.signing, it.signingDelegate) }
+    val inVariants = commonModuleNode.variants.orEmpty().values.mapNotNull { variant ->
+        variant.signing?.takeIf { it.key == null }?.let { DeclaredSigning(it, variant.signingDelegate) }
+    }
+    return (inSettings + inVariants).filter { it.signing.enabled }
+}
+
+class DeclaredSigning(val signing: AndroidSigningSettings, private val signingDelegate: SchemaValueDelegate<*>) {
+    val targetProperty: SchemaValueDelegate<*>
         get() = signing.propertiesFileDelegate.takeIf { it.isExplicitlySet } ?: signingDelegate
 }
 
 object SigningEnabledWithoutPropertiesFileFactory : SigningConfigurationIncorrect() {
 
-    override fun analyze(moduleDir: Path, android: AndroidSettings, problemReporter: ProblemReporter) {
-        val signing = android.signing
+    override fun analyze(moduleDir: Path, declared: DeclaredSigning, problemReporter: ProblemReporter) {
+        val signing = declared.signing
         val propertiesFile = moduleDir / signing.propertiesFile
         if (propertiesFile.notExists()) {
             problemReporter.reportMessage(
                 SigningEnabledWithoutPropertiesFile(
-                    android.targetProperty, propertiesFile
+                    declared.targetProperty, propertiesFile
                 )
             )
         }
@@ -71,8 +74,8 @@ object SigningEnabledWithoutPropertiesFileFactory : SigningConfigurationIncorrec
 
 object KeystorePropertiesDoesNotContainKeyFactory : SigningConfigurationIncorrect() {
 
-    override fun analyze(moduleDir: Path, android: AndroidSettings, problemReporter: ProblemReporter) {
-        val signing = android.signing
+    override fun analyze(moduleDir: Path, declared: DeclaredSigning, problemReporter: ProblemReporter) {
+        val signing = declared.signing
         val propertiesFile = moduleDir / signing.propertiesFile
         if (propertiesFile.exists()) {
             val properties = propertiesFile.readProperties()
@@ -80,7 +83,7 @@ object KeystorePropertiesDoesNotContainKeyFactory : SigningConfigurationIncorrec
                 if (!properties.containsKey(property.key)) {
                     problemReporter.reportMessage(
                         KeystorePropertiesDoesNotContainKey(
-                            android.targetProperty, property.key, propertiesFile
+                            declared.targetProperty, property.key, propertiesFile
                         )
                     )
                 }
@@ -92,8 +95,8 @@ object KeystorePropertiesDoesNotContainKeyFactory : SigningConfigurationIncorrec
 
 object MandatoryFieldInPropertiesFileMustBePresentFactory : SigningConfigurationIncorrect() {
 
-    override fun analyze(moduleDir: Path, android: AndroidSettings, problemReporter: ProblemReporter) {
-        val signing = android.signing
+    override fun analyze(moduleDir: Path, declared: DeclaredSigning, problemReporter: ProblemReporter) {
+        val signing = declared.signing
         val propertiesFile = moduleDir / signing.propertiesFile
         if (propertiesFile.exists()) {
             val properties = propertiesFile.readProperties()
@@ -103,7 +106,7 @@ object MandatoryFieldInPropertiesFileMustBePresentFactory : SigningConfiguration
                 if (value.isNullOrBlank()) {
                     problemReporter.reportMessage(
                         MandatoryFieldInPropertiesFileMustBePresent(
-                            android.targetProperty, key, propertiesFile
+                            declared.targetProperty, key, propertiesFile
                         )
                     )
                 }
@@ -115,8 +118,8 @@ object MandatoryFieldInPropertiesFileMustBePresentFactory : SigningConfiguration
 
 object KeystoreMustExistFactory : SigningConfigurationIncorrect() {
 
-    override fun analyze(moduleDir: Path, android: AndroidSettings, problemReporter: ProblemReporter) {
-        val signing = android.signing
+    override fun analyze(moduleDir: Path, declared: DeclaredSigning, problemReporter: ProblemReporter) {
+        val signing = declared.signing
         val propertiesFile = moduleDir / signing.propertiesFile
         if (propertiesFile.exists()) {
             val properties = propertiesFile.readProperties()
@@ -125,7 +128,7 @@ object KeystoreMustExistFactory : SigningConfigurationIncorrect() {
             if (storeFile.notExists()) {
                 problemReporter.reportMessage(
                     KeystoreFileDoesNotExist(
-                        android.targetProperty, Path(storeFilePath)
+                        declared.targetProperty, Path(storeFilePath)
                     )
                 )
             }

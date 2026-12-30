@@ -405,7 +405,7 @@ class AndroidProjectsTest : CliTestBase() {
     fun `robolectric unit tests`() = runSlowTest {
         val result = runCli(
             projectDir = testProject("android/robolectric"),
-            "test",
+            "test", "--platform=android",
             configureAndroidHome = true,
         )
         result.assertStdoutContains("2 tests successful")

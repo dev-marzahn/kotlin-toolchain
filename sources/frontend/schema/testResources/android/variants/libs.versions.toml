@@ -1,0 +1,2 @@
+[libraries]
+leaks = "com.example:leaks:2.0"

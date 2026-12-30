@@ -8,7 +8,7 @@ import org.jetbrains.amper.cli.context.AmperBuildOutputRoot
 import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.frontend.Platform
 import org.jetbrains.amper.tasks.artifacts.CompilationScopedArtifact
-import org.jetbrains.amper.util.BuildType
+import org.jetbrains.amper.util.BuildVariant
 import java.nio.file.Path
 import kotlin.io.path.div
 import kotlin.io.path.exists
@@ -21,7 +21,7 @@ class CompiledJvmArtifact(
     module: AmperModule,
     platform: Platform,
     isTest: Boolean,
-    val buildType: BuildType?,
+    val variant: BuildVariant?,
 ) : CompilationScopedArtifact(buildOutputRoot, module, platform, isTest) {
     val javaCompilerOutputRoot get() = path / "java-output"
     val kotlinCompilerOutputRoot get() = path / "kotlin-output"
@@ -40,5 +40,5 @@ class CompiledJvmArtifact(
 
     private fun existing(vararg roots: Path): List<Path> = roots.filter { it.exists() }.map { it.toAbsolutePath() }
 
-    override fun idComponents() = super.idComponents() + listOfNotNull(buildType?.value)
+    override fun idComponents() = super.idComponents() + listOfNotNull(variant?.name)
 }

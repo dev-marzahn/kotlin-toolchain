@@ -32,7 +32,7 @@ import org.jetbrains.amper.cli.formatModulePlatforms
 import org.jetbrains.amper.cli.formatPlatforms
 import org.jetbrains.amper.cli.getModuleByName
 import org.jetbrains.amper.cli.options.UserJvmArgsOption
-import org.jetbrains.amper.cli.options.buildTypeOption
+import org.jetbrains.amper.cli.options.variantOption
 import org.jetbrains.amper.cli.options.leafPlatformOption
 import org.jetbrains.amper.cli.options.moduleOption
 import org.jetbrains.amper.cli.options.userJvmArgsOption
@@ -59,7 +59,6 @@ import org.jetbrains.amper.system.info.SystemInfo
 import org.jetbrains.amper.tasks.AllRunSettings
 import org.jetbrains.amper.tasks.ComposeHotReloadSettings
 import org.jetbrains.amper.tasks.compose.isComposeEnabledFor
-import org.jetbrains.amper.util.BuildType
 import org.jetbrains.amper.util.currentHostRunnablePlatforms
 import kotlin.io.path.Path
 
@@ -93,7 +92,7 @@ internal class RunCommand : AmperProjectAwareCommand(name = "run") {
         """.trimIndent(),
     ).flag()
 
-    private val variant by buildTypeOption(
+    private val variant by variantOption(
         help = "Run the specified variant of the app. Debug variant is launched by default.",
     )
 
@@ -255,7 +254,7 @@ internal class RunCommand : AmperProjectAwareCommand(name = "run") {
             }
         } else {
             withBackend(cliContext, model, runSettings = allRunSettings()) {
-                it.runApplication(target.module, target.platform, target.buildType)
+                it.runApplication(target.module, target.platform, target.variant)
             }
         }
     }
@@ -366,7 +365,7 @@ internal class RunCommand : AmperProjectAwareCommand(name = "run") {
                     )
                 ),
             ) {
-                it.runApplication(moduleToRun = state.hotApp, platform = Platform.JVM, buildType = variant)
+                it.runApplication(moduleToRun = state.hotApp, platform = Platform.JVM, variant = variant)
             }
         }
 
@@ -402,7 +401,7 @@ internal class RunCommand : AmperProjectAwareCommand(name = "run") {
         return RunTarget(
             module = moduleToRun,
             platform = platformToRun,
-            buildType = variant,
+            variant = variant,
             moduleSource = moduleSource,
             platformSource = platformSource,
         )
@@ -686,7 +685,7 @@ private class WithSource<T>(val value: T, val source: InteractiveCliOptionSource
 private data class RunTarget(
     val module: AmperModule,
     val platform: Platform,
-    val buildType: BuildType?,
+    val variant: String?,
     val moduleSource: InteractiveCliOptionSource,
     val platformSource: InteractiveCliOptionSource,
 )

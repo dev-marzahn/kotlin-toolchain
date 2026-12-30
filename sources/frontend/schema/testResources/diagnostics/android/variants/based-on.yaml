@@ -1,0 +1,23 @@
+product: android/app
+
+settings:
+  android:
+    applicationId: com.example.app
+
+variants:
+  debug:
+    basedOn: <![Error] Variant `debug` always exists and cannot be based on another variant. Remove `basedOn`.!>release<!>
+  release:
+    basedOn: <![Error] Variant `release` always exists and cannot be based on another variant. Remove `basedOn`.!>debug<!>
+  <![Error] Variant `orphan` needs `basedOn` with the variant it is based on, for example `basedOn: release`.!>orphan<!>:
+    signing: debug
+  typo:
+    basedOn: <![Error] There is no variant `relaese`. Set `basedOn` to one of: `debug`, `release`, `orphan`, `first`, `second`, `third`, `itself`.!>relaese<!>
+  first:
+    basedOn: second
+  second:
+    basedOn: <![Error] Variants are based on each other in a circle: `third` -> `second` -> `third`. Base one of them on another variant.!>third<!>
+  third:
+    basedOn: <![Error] Variants are based on each other in a circle: `third` -> `second` -> `third`. Base one of them on another variant.!>second<!>
+  itself:
+    basedOn: <![Error] Variants are based on each other in a circle: `itself` -> `itself`. Base one of them on another variant.!>itself<!>

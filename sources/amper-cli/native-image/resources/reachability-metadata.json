@@ -5,6 +5,7 @@
     { "glob": "messages/**" },
     { "glob": "templates/**" },
     { "glob": "wrappers/**" },
+    { "glob": "xsd/*.xsd" },
     { "bundle": "messages.AnalysisBundle" },
     { "bundle": "messages.AndroidSdkProvisioningBundle" },
     { "bundle": "messages.CliBundle" },
@@ -27,7 +28,11 @@
     { "bundle": "org.eclipse.jgit.internal.storage.dfs.DfsText" }
   ],
   "reflection": [
-    { "type": "io.ktor.network.selector.InterestSuspensionsMap", "allDeclaredFields": true }
+    { "type": "io.ktor.network.selector.InterestSuspensionsMap", "allDeclaredFields": true },
+    { "type": "org.bouncycastle.jcajce.provider.asymmetric.RSA$Mappings", "allDeclaredConstructors": true },
+    { "type": "org.bouncycastle.jcajce.provider.asymmetric.X509$Mappings", "allDeclaredConstructors": true },
+    { "type": "org.bouncycastle.jcajce.provider.asymmetric.rsa.DigestSignatureSpi$SHA256", "allDeclaredConstructors": true },
+    { "type": "org.bouncycastle.jcajce.provider.asymmetric.x509.CertificateFactory", "allDeclaredConstructors": true }
   ],
   "foreign": {
     "downcalls": [
