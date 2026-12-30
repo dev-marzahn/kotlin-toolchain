@@ -8,11 +8,12 @@ import org.jetbrains.amper.android.packaging.JavaResourceMerger
 import org.jetbrains.amper.android.packaging.dex
 import org.jetbrains.amper.android.packaging.dexDesugaredLibrary
 import org.jetbrains.amper.core.AmperUserCacheRoot
+import org.jetbrains.amper.engine.Compilation
+import org.jetbrains.amper.engine.CompilationTaskName
 import org.jetbrains.amper.engine.ExecutionPool
 import org.jetbrains.amper.engine.Task
 import org.jetbrains.amper.engine.TaskGraphExecutionContext
-import org.jetbrains.amper.engine.TaskName
-import org.jetbrains.amper.engine.requireSingleDependency
+import org.jetbrains.amper.engine.result
 import org.jetbrains.amper.incrementalcache.IncrementalCache
 import org.jetbrains.amper.tasks.TaskOutputRoot
 import org.jetbrains.amper.tasks.TaskResult
@@ -26,22 +27,30 @@ internal interface AndroidAppCodeProvider : TaskResult {
     val code: AndroidAppCode
 }
 
+internal abstract class AndroidAppCodeTaskName<out R : AndroidAppCodeProvider>(compilation: Compilation) :
+    CompilationTaskName<R>(
+        compilation = compilation,
+        internalName = "code",
+        operationMoniker = "converting classes to DEX",
+    )
+
 internal class AndroidDexTask(
-    override val taskName: TaskName,
+    override val taskName: Name,
     private val app: AndroidApp,
     private val incrementalCache: IncrementalCache,
     private val userCacheRoot: AmperUserCacheRoot,
     private val taskOutputRoot: TaskOutputRoot,
-) : Task {
+    private val dependencies: AndroidCodeDependencies,
+) : Task<AndroidDexTask.Result> {
     override val executionPool: ExecutionPool
         get() = ExecutionPool.CpuIntensive
 
     context(executionContext: TaskGraphExecutionContext)
-    override suspend fun run(dependenciesResult: List<TaskResult>): Result = reportingPackagingErrors {
-        val prepared = dependenciesResult.requireSingleDependency<AndroidPrepareTask.Result>()
-        val modules = dependenciesResult.compiledModules()
-        val target = app.dexTarget(dependenciesResult.androidJar(), dependenciesResult.desugaredLibrary())
-        val libraries = dependenciesResult.externalAndroidLibraries()
+    override suspend fun run(): Result = reportingPackagingErrors {
+        val prepared = dependencies.resources.result
+        val modules = dependencies.modules.map { it.result }
+        val target = app.dexTarget(dependencies.platformJar.result.androidJar, dependencies.desugaredLibrary?.result?.library)
+        val libraries = dependencies.externalDependencies.result.androidLibraries()
         val classpath = libraries.classesJars + modules.flatMap { it.classesOutputRoots } + listOf(prepared.rClasses)
 
         coroutineScope {
@@ -114,4 +123,6 @@ internal class AndroidDexTask(
     }
 
     class Result(override val code: AndroidAppCode) : AndroidAppCodeProvider
+
+    class Name(compilation: Compilation) : AndroidAppCodeTaskName<Result>(compilation)
 }

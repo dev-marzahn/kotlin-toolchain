@@ -10,10 +10,12 @@ import org.jetbrains.amper.ProcessRunner
 import org.jetbrains.amper.cli.userReadableError
 import org.jetbrains.amper.core.AmperUserCacheRoot
 import org.jetbrains.amper.engine.BuildTask
+import org.jetbrains.amper.engine.Compilation
+import org.jetbrains.amper.engine.CompilationTaskName
 import org.jetbrains.amper.engine.ExecutionPool
+import org.jetbrains.amper.engine.TaskDependency
 import org.jetbrains.amper.engine.TaskGraphExecutionContext
-import org.jetbrains.amper.engine.TaskName
-import org.jetbrains.amper.engine.requireSingleDependency
+import org.jetbrains.amper.engine.result
 import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.frontend.Platform
 import org.jetbrains.amper.frontend.isDescendantOf
@@ -27,17 +29,21 @@ import java.nio.file.Path
 import kotlin.io.path.createDirectories
 import kotlin.io.path.div
 
-class IosBuildTask(
+class IosBuildTask internal constructor(
     override val platform: Platform,
     override val module: AmperModule,
     override val buildType: BuildType,
     private val taskOutputPath: TaskOutputRoot,
-    override val taskName: TaskName,
+    override val taskName: Name,
     private val userCacheRoot: AmperUserCacheRoot,
     private val processRunner: ProcessRunner,
     private val terminal: Terminal,
     private val buildSettingsResolution: XcodeBuildSettingsResolution,
-) : BuildTask {
+    private val preBuildDependency: TaskDependency<IosPreBuildTask.Result>,
+    private val xcodeEnvironmentDependency: TaskDependency<XcodeEnvironmentTask.Result>,
+    private val buildSettingsDependency: TaskDependency<ManageXCodeProjectTask.Result>?,
+) : BuildTask<IosBuildTask.Result> {
+
     init {
         require(platform.isDescendantOf(Platform.IOS)) { "Invalid iOS platform: $platform" }
     }
@@ -49,11 +55,11 @@ class IosBuildTask(
         get() = false
 
     context(executionContext: TaskGraphExecutionContext)
-    override suspend fun run(dependenciesResult: List<TaskResult>): TaskResult = context(
-        dependenciesResult.xcodeEnvironment(),
+    override suspend fun run(): Result = context(
+        xcodeEnvironmentDependency.result.environment,
     ) {
-        val prebuildResult = dependenciesResult.requireSingleDependency<IosPreBuildTask.Result>()
-        val settings = buildSettingsResolution.getResolver(buildType, dependenciesResult)
+        val prebuildResult = preBuildDependency.result
+        val settings = buildSettingsResolution.getResolver(buildType, buildSettingsDependency)
 
         val workingDir = taskOutputPath.path.createDirectories()
         val dirs = XcodebuildDirs(workingDir)
@@ -97,6 +103,12 @@ class IosBuildTask(
     class Result(
         val appPath: Path,
     ) : TaskResult
+
+    class Name(compilation: Compilation) : CompilationTaskName<Result>(
+        compilation = compilation,
+        internalName = "buildIosApp",
+        operationMoniker = "building iOS app",
+    )
 
     private val logger = LoggerFactory.getLogger(javaClass)
 }

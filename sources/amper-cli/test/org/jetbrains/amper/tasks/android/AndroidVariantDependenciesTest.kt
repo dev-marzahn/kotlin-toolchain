@@ -152,7 +152,7 @@ class AndroidVariantDependenciesTest {
     private fun TaskGraph.modulesDirectlyNeededBy(appTask: String): Set<String> =
         dependencies.getValue(TaskId(":app:$appTask")).map(nameToTask::getValue).compiledModuleNames()
 
-    private fun List<Task>.compiledModuleNames(): Set<String> =
+    private fun List<Task<*>>.compiledModuleNames(): Set<String> =
         filterIsInstance<JvmCompileTask>().mapTo(mutableSetOf()) { it.module.userReadableName }
 
     private suspend fun AmperBackend.librariesFor(appTask: String, isTest: Boolean = false): Libraries {

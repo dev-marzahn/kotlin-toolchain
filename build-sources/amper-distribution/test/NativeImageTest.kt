@@ -1,12 +1,12 @@
 import java.nio.file.Path
 import java.nio.file.attribute.PosixFilePermissions
 import kotlin.io.path.createDirectories
-import kotlin.io.path.createDirectory
 import kotlin.io.path.createTempDirectory
 import kotlin.io.path.deleteRecursively
 import kotlin.io.path.div
 import kotlin.io.path.pathString
 import kotlin.io.path.readLines
+import kotlin.io.path.readText
 import kotlin.io.path.setPosixFilePermissions
 import kotlin.io.path.writeText
 import kotlin.test.AfterTest
@@ -31,25 +31,45 @@ class NativeImageTest {
         assertEquals([], parallelismArguments(emptyMap()))
     }
 
+    @Test
+    fun `each compiler keeps its own libraries`() {
+        val graalVm = graalVmWhoseNativeImageRuns(
+            """
+            while [ "$1" != "-o" ]; do shift; done
+            echo "made for $(basename "$2")" > "$(dirname "$2")/libjvm.so"
+            """.trimIndent()
+        )
+        val compilers = ["konan-compiler", "kotlin-compiler"]
+
+        compilers.forEach { nativeImage().buildInOwnFolder(it, tempDir / "compilers", graalVm) }
+
+        assertEquals(
+            compilers.map { "made for $it\n" },
+            compilers.map { (tempDir / "compilers" / it / "libjvm.so").readText() },
+        )
+    }
+
     private fun parallelismArguments(buildSlot: Map<String, String>): List<String> {
         val receivedArguments = tempDir / "arguments.txt"
-        val graalVmHome = createGraalVmThatWritesItsArgumentsTo(receivedArguments)
-        NativeImage(
-            mainClass = "MainKt",
-            classpath = [tempDir / "main.jar"],
-            configurationDir = (tempDir / "native-image").createDirectory(),
-            preservedPackages = [],
-            classesInitializedAtBuildTime = [],
-        ).build(tempDir / "app", environment = buildSlot + ("GRAALVM_HOME" to graalVmHome.pathString))
+        val graalVm = graalVmWhoseNativeImageRuns("printf '%s\\n' \"$@\" > '$receivedArguments'")
+        nativeImage().build(tempDir / "app", environment = buildSlot + graalVm)
         return receivedArguments.readLines().filter { it.startsWith("--parallelism") }
     }
 
-    private fun createGraalVmThatWritesItsArgumentsTo(file: Path): Path {
+    private fun nativeImage() = NativeImage(
+        mainClass = "MainKt",
+        classpath = [tempDir / "main.jar"],
+        configurationDir = (tempDir / "native-image").createDirectories(),
+        preservedPackages = [],
+        classesInitializedAtBuildTime = [],
+    )
+
+    private fun graalVmWhoseNativeImageRuns(script: String): Map<String, String> {
         val graalVmHome = tempDir / "graalvm"
         val nativeImage = (graalVmHome / "bin").createDirectories() / "native-image"
-        nativeImage.writeText("#!/bin/sh\nprintf '%s\\n' \"$@\" > '$file'\n")
+        nativeImage.writeText("#!/bin/sh\n$script\n")
         nativeImage.setPosixFilePermissions(PosixFilePermissions.fromString("rwx------"))
         writeGraalVmVersionAndLicense(graalVmHome)
-        return graalVmHome
+        return mapOf("GRAALVM_HOME" to graalVmHome.pathString)
     }
 }

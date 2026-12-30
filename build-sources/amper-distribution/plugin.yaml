@@ -35,8 +35,7 @@ tasks:
   buildNative:
     action: !addNativeCli
       jvmDistributionDir: ${tasks.buildUnpacked.action.outputDir}
-      nativeCompilerDir: ${tasks.buildNativeCompiler.action.outputDir}
-      konanCompilerDir: ${tasks.buildKonanCompiler.action.outputDir}
+      compilersDir: ${tasks.buildNativeCompiler.action.compilersDir}
       nativeNoticesDir: ${tasks.collectNativeNotices.action.outputDir}
       configurationDir: ${module.rootDir}/native-image
       outputDir: ${taskOutputDir}/dist
@@ -45,14 +44,15 @@ tasks:
     action: !buildNativeCompiler
       classpath: ${pluginSettings.nativeCompiler.classpath}
       configurationDir: ${pluginSettings.nativeCompiler.configurationDir}
-      outputDir: ${taskOutputDir}/bin
+      finishedCompilersDir: ${tasks.buildKonanCompiler.action.compilersDir}
+      compilersDir: ${taskOutputDir}/compilers
 
   buildKonanCompiler:
     action: !buildKonanCompiler
       pluginsClasspath: ${pluginSettings.konanCompiler.classpath}
       configurationDir: ${pluginSettings.konanCompiler.configurationDir}
       sharedMetadataDir: ${pluginSettings.nativeCompiler.configurationDir}/kotlin
-      outputDir: ${taskOutputDir}/bin
+      compilersDir: ${taskOutputDir}/compilers
 
   buildUnpacked:
     action: !buildUnpackedDist

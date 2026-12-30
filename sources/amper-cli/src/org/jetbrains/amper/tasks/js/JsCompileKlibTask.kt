@@ -11,15 +11,19 @@ import org.jetbrains.amper.compilation.KotlinCompilationType
 import org.jetbrains.amper.compilation.KotlinUserSettings
 import org.jetbrains.amper.compilation.ResolvedCompilerPlugin
 import org.jetbrains.amper.compilation.kotlinJsCompilerArgs
-import org.jetbrains.amper.engine.TaskName
+import org.jetbrains.amper.engine.Compilation
+import org.jetbrains.amper.engine.CompilationTaskName
+import org.jetbrains.amper.engine.TaskDependency
 import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.frontend.Fragment
 import org.jetbrains.amper.frontend.Platform
 import org.jetbrains.amper.incrementalcache.IncrementalCache
+import org.jetbrains.amper.tasks.DownloadCompilerPluginsTask
+import org.jetbrains.amper.tasks.ProvideEmbeddableKotlinCompilerTask
+import org.jetbrains.amper.tasks.ResolveExternalDependenciesTask
 import org.jetbrains.amper.tasks.SourceRoot
 import org.jetbrains.amper.tasks.TaskOutputRoot
 import org.jetbrains.amper.tasks.web.WebCompileKlibTask
-import org.jetbrains.amper.util.BuildType
 import java.nio.file.Path
 
 internal class JsCompileKlibTask(
@@ -27,12 +31,15 @@ internal class JsCompileKlibTask(
     platform: Platform,
     taskOutputRoot: TaskOutputRoot,
     incrementalCache: IncrementalCache,
-    taskName: TaskName,
+    taskName: Name,
     tempRoot: AmperProjectTempRoot,
     isTest: Boolean,
     processRunner: ProcessRunner,
-    buildType: BuildType? = null,
     terminal: Terminal,
+    externalDependencies: TaskDependency<ResolveExternalDependenciesTask.Result>,
+    compileDependencies: List<TaskDependency<Result>>,
+    compilerDependency: TaskDependency<ProvideEmbeddableKotlinCompilerTask.Result>,
+    compilerPluginsDependency: TaskDependency<DownloadCompilerPluginsTask.Result>,
 ) : WebCompileKlibTask(
     module,
     platform,
@@ -41,9 +48,12 @@ internal class JsCompileKlibTask(
     taskName,
     tempRoot,
     isTest,
-    buildType,
     processRunner,
     terminal,
+    externalDependencies,
+    compileDependencies,
+    compilerDependency,
+    compilerPluginsDependency,
 ) {
     override val expectedPlatform: Platform
         get() = Platform.JS
@@ -75,5 +85,14 @@ internal class JsCompileKlibTask(
         buildType,
         include,
         klibUniqueName = klibUniqueName,
+        // Not set for libraries: this name is not qualified with the group, so the output files of libraries with
+        // the same name but different groups could clash when linked into the same application.
+        perModuleOutputName = moduleName.takeIf { needsLinkedExecutable(module, isTest) },
+    )
+
+    class Name(compilation: Compilation) : CompilationTaskName<Result>(
+        compilation = compilation,
+        internalName = "compile",
+        operationMoniker = "compiling",
     )
 }

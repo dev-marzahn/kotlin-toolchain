@@ -8,3 +8,4 @@ apply:
 dependencies:
   - $libs.intellij.amper.xcodemodel
   - $libs.intellij.parsing.core
+  - $libs.intellij.deps.fastutil: runtime-only

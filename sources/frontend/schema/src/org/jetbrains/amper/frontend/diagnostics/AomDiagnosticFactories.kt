@@ -32,6 +32,8 @@ val AomSingleModuleDiagnosticFactories: List<AomSingleModuleDiagnosticFactory> =
     JdkDistributionRequiresLicenseFactory,
     KotlinIncrementalCompilationMayBehaveIncorrectlyFactory,
     KotlinVersionDoesNotSupportJvmTargetFactory,
+    KtorOpenApiSupportDiagnosticFactory,
+    KtorOpenApiWithDisabledKtorFactory,
     LocalSwiftPackageInRemotePublicationFactory,
     SerializationVersionWithDisabledSerialization,
     SigningEnabledWithoutPropertiesFileFactory,

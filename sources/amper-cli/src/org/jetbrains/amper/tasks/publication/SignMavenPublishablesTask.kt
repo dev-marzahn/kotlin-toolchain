@@ -18,17 +18,20 @@ import org.jetbrains.amper.crypto.pgp.PgpSigningKeyPassphraseException
 import org.jetbrains.amper.crypto.pgp.PgpSigningKeySelectionException
 import org.jetbrains.amper.crypto.pgp.SelectedKeyNotUsableException
 import org.jetbrains.amper.engine.ExecutionPool
+import org.jetbrains.amper.engine.ModuleTaskName
 import org.jetbrains.amper.engine.Task
+import org.jetbrains.amper.engine.TaskDependency
 import org.jetbrains.amper.engine.TaskGraphExecutionContext
-import org.jetbrains.amper.engine.TaskName
+import org.jetbrains.amper.engine.result
+import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.incrementalcache.IncrementalCache
 import org.jetbrains.amper.incrementalcache.executeForSerializable
 import org.jetbrains.amper.incrementalcache.getDynamicInputs
+import org.jetbrains.amper.stdlib.collections.joinToString
 import org.jetbrains.amper.tasks.MavenPublishable
 import org.jetbrains.amper.tasks.MavenPublishablesResult
 import org.jetbrains.amper.tasks.PrepareMavenPublishablesTask
 import org.jetbrains.amper.tasks.TaskOutputRoot
-import org.jetbrains.amper.tasks.TaskResult
 import org.jetbrains.amper.tasks.mavenFileName
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
@@ -44,10 +47,11 @@ import kotlin.io.path.name
  * require a signing key.
  */
 class SignMavenPublishablesTask(
-    override val taskName: TaskName,
+    override val taskName: Name,
     private val taskOutputRoot: TaskOutputRoot,
     private val incrementalCache: IncrementalCache,
-) : Task {
+    private val publishablesDependency: TaskDependency<PrepareMavenPublishablesTask.Result>,
+) : Task<SignMavenPublishablesTask.Result> {
     override val executionPool: ExecutionPool
         // Signing is generally CPU-intensive
         get() = ExecutionPool.CpuIntensive
@@ -55,11 +59,8 @@ class SignMavenPublishablesTask(
     private val logger: Logger = LoggerFactory.getLogger(javaClass)
 
     context(executionContext: TaskGraphExecutionContext)
-    override suspend fun run(dependenciesResult: List<TaskResult>): TaskResult {
-        val publishables = dependenciesResult.filterIsInstance<PrepareMavenPublishablesTask.Result>()
-            .singleOrNull()
-            ?.publishables
-            ?: error("Expected single PrepareMavenPublishablesTask.Result from task dependencies")
+    override suspend fun run(): Result {
+        val publishables = publishablesDependency.result.publishables
 
         // Checksums are not mandatory for the signature files themselves, and we want to limit the number
         // of published files, so we don't generate checksums for the signatures here.
@@ -146,4 +147,10 @@ class SignMavenPublishablesTask(
     }
 
     class Result(override val publishables: List<MavenPublishable>) : MavenPublishablesResult
+
+    class Name(module: AmperModule) : ModuleTaskName<Result>(
+        module = module,
+        internalName = "signMavenPublishables",
+        operationMoniker = "signing maven publishables",
+    )
 }

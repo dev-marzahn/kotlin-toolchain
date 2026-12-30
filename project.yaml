@@ -45,7 +45,6 @@ modules:
   - sources/android-integration/amper-android-lint-test
   - sources/android-integration/amper-android-sdk-provisioning
   - sources/core
-  - sources/core-intellij
   - sources/dependency-resolution
   - sources/extensibility/amper-extensibility-api
   - sources/extensibility/amper-extensibility-schema-model
@@ -54,9 +53,6 @@ modules:
   - sources/extensibility/amper-schema-processor
   - sources/frontend-api
   - sources/frontend/dr
-  - sources/frontend/plain/parserutil-stub
-  - sources/frontend/plain/toml-psi
-  - sources/frontend/plain/yaml-psi
   - sources/frontend/schema
   - sources/java-incremental-compilation/amper-jic-api
   - sources/java-incremental-compilation/amper-jic-runner
@@ -72,6 +68,7 @@ modules:
   - sources/libraries/async-processes
   - sources/libraries/binary-compatibility-validation
   - sources/libraries/ci-detection
+  - sources/libraries/command-line-quoting
   - sources/libraries/compose-resources
   - sources/libraries/compress
   - sources/libraries/concurrency
@@ -80,6 +77,7 @@ modules:
   - sources/libraries/gradle-module-metadata
   - sources/libraries/incremental-cache
   - sources/libraries/jetbrains-jdk-list
+  - sources/libraries/jgit-extended
   - sources/libraries/junit-tag-expressions
   - sources/libraries/klibs-io-notifier-client
   - sources/libraries/kotlin-archive
@@ -99,6 +97,7 @@ modules:
   - sources/libraries/telemetry
   - sources/libraries/windows-registry
   - sources/libraries/xcode-model-ext
+  - sources/libraries/youtrack-client
   - sources/test-base
   - sources/test-integration/amper-backend-test
   - sources/test-integration/amper-cli-test

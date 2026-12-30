@@ -8,9 +8,12 @@ import kotlinx.serialization.json.Json
 import org.jetbrains.amper.cli.context.AmperProjectTempRoot
 import org.jetbrains.amper.engine.BuildTask
 import org.jetbrains.amper.engine.BuildVariantAware
+import org.jetbrains.amper.engine.Compilation
+import org.jetbrains.amper.engine.CompilationTaskName
 import org.jetbrains.amper.engine.ExecutionPool
+import org.jetbrains.amper.engine.TaskDependency
 import org.jetbrains.amper.engine.TaskGraphExecutionContext
-import org.jetbrains.amper.engine.TaskName
+import org.jetbrains.amper.engine.result
 import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.frontend.LeafFragment
 import org.jetbrains.amper.frontend.Platform
@@ -56,13 +59,15 @@ import kotlin.math.absoluteValue
  * **Output**: [ClasspathProvider]
  */
 internal class AndroidAarTask(
-    override val taskName: TaskName,
+    override val taskName: Name,
     override val module: AmperModule,
     override val variant: BuildVariant,
     private val incrementalCache: IncrementalCache,
     private val taskOutputRoot: TaskOutputRoot,
     private val tempRoot: AmperProjectTempRoot,
-) : BuildTask, BuildVariantAware {
+    private val jar: TaskDependency<JvmClassesJarTask.Result>,
+    private val additionalAssetsProviders: List<TaskDependency<AdditionalAndroidAssetsProvider>>,
+) : BuildTask<AndroidAarTask.Result>, BuildVariantAware {
     override val executionPool: ExecutionPool
         get() = ExecutionPool.IoIntensive
 
@@ -73,14 +78,13 @@ internal class AndroidAarTask(
         get() = Platform.ANDROID
 
     context(executionContext: TaskGraphExecutionContext)
-    override suspend fun run(dependenciesResult: List<TaskResult>): TaskResult {
-        val jarResult = dependenciesResult.filterIsInstance<JvmClassesJarTask.Result>().singleOrNull()
-            ?: error("No input classes jar")
+    override suspend fun run(): Result {
+        val jarResult = jar.result
 
         // TODO: Implement picking up actual user-provided assets?
         // Each provider hands over assets that are already merged across the fragments it covers, so refinement is
         // resolved before this point. Providers are independent of each other and cannot override one another.
-        val additionalAssets = dependenciesResult.filterIsInstance<AdditionalAndroidAssetsProvider>()
+        val additionalAssets = additionalAssetsProviders.map { it.result }
 
         val outputAarPath = taskOutputRoot.path / jarResult.jarPath.nameWithoutExtension.plus(".aar")
 
@@ -198,4 +202,10 @@ internal class AndroidAarTask(
         override val classpathElementType: ClasspathElementType
             get() = ClasspathElementType.TransformedDependencies
     }
+
+    class Name(compilation: Compilation) : CompilationTaskName<Result>(
+        compilation = compilation,
+        internalName = "aar",
+        operationMoniker = "writing AAR",
+    )
 }

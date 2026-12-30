@@ -8,6 +8,6 @@ import java.nio.file.Path
 
 context(_: ProblemReporter)
 internal fun readTestProjectModel(projectDir: Path): Model {
-    val projectContext = readProjectContextWithTestFrontendResolver(projectDir)
+    val projectContext = readTestProjectContext(projectDir)
     return runBlocking { projectContext.doReadProjectModel(pluginData = [], mavenPluginXmls = []) }
 }

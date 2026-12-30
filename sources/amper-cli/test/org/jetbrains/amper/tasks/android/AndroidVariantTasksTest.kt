@@ -64,7 +64,7 @@ class AndroidVariantTasksTest {
 
     @Test
     fun `only variants based on release are bundled`() = runTestWithMdc {
-        val bundleTasks = backend().taskGraph.tasks.filterIsInstance<AndroidBundleTask>().map { it.taskName.id.value }
+        val bundleTasks = backend().taskGraph.tasks.filterIsInstance<AndroidAppBundleTask>().map { it.taskName.id.value }
 
         assertEquals([":app:bundleAndroid", ":app:bundleAndroidSmoke"], bundleTasks)
     }

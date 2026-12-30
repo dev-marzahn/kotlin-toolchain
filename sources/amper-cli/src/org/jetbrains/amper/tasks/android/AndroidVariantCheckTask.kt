@@ -1,25 +1,25 @@
 package org.jetbrains.amper.tasks.android
 
 import org.jetbrains.amper.cli.userReadableError
+import org.jetbrains.amper.engine.Compilation
+import org.jetbrains.amper.engine.CompilationTaskName
 import org.jetbrains.amper.engine.ExecutionPool
 import org.jetbrains.amper.engine.Task
 import org.jetbrains.amper.engine.TaskGraphExecutionContext
-import org.jetbrains.amper.engine.TaskName
 import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.frontend.schema.ProductType
 import org.jetbrains.amper.tasks.EmptyTaskResult
-import org.jetbrains.amper.tasks.TaskResult
 import org.slf4j.LoggerFactory
 
 internal class AndroidVariantCheckTask(
-    override val taskName: TaskName,
+    override val taskName: Name,
     private val module: AmperModule,
-) : Task {
+) : Task<EmptyTaskResult> {
     override val executionPool: ExecutionPool
         get() = ExecutionPool.IoIntensive
 
     context(executionContext: TaskGraphExecutionContext)
-    override suspend fun run(dependenciesResult: List<TaskResult>): TaskResult {
+    override suspend fun run(): EmptyTaskResult {
         refuseUnsupportedParts()
         warnAboutUnknownVariants()
         return EmptyTaskResult
@@ -50,6 +50,12 @@ internal class AndroidVariantCheckTask(
     }
 
     private val logger = LoggerFactory.getLogger(javaClass)
+
+    class Name(compilation: Compilation) : CompilationTaskName<EmptyTaskResult>(
+        compilation = compilation,
+        internalName = "checkVariants",
+        operationMoniker = "checking Android variants",
+    )
 }
 
 internal data class UnsupportedVariantPart(val variant: String, val part: String)
