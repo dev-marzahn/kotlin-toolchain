@@ -187,7 +187,7 @@ class AndroidLintSelectionTest {
         .mapTo(mutableSetOf()) { it.taskName.id.value }
 
     private fun loggedWarnings(): List<String> =
-        logLines().filter { " WARN " in it }.map { it.substringAfter("AmperBackend").trim() }
+        logLines().filter { " WARN " in it }.map { it.substringAfter("TaskSelectionKt").trim() }
 
     private fun modulesLeftOutOfLint(): List<String> =
         logLines().filter { " INFO " in it && "AndroidLintSelectionKt" in it }

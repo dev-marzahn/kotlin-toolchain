@@ -71,7 +71,7 @@ internal class AndroidDeviceTestTask(
     context(executionContext: TaskGraphExecutionContext)
     private suspend fun runTests(dependenciesResult: List<TaskResult>): TestRun {
         val reporter = DeviceTestReporter(executionContext.eventSink)
-        val apks = dependenciesResult.filterIsInstance<AndroidBuildTask.Result>()
+        val apks = dependenciesResult.filterIsInstance<AndroidApkTask.Result>()
         return oneRunAtATime.withLock {
             Adb(dependenciesResult.adbExecutable()).chooseDevice(runSettings.deviceId).runTests(
                 testApp = testApp.installableFrom(apks),
@@ -86,7 +86,7 @@ internal class AndroidDeviceTestTask(
         userReadableError("Android device tests failed for module '${module.userReadableName}'. $reason")
 }
 
-private fun AndroidApp.installableFrom(apks: List<AndroidBuildTask.Result>) = InstallableApp(
+private fun AndroidApp.installableFrom(apks: List<AndroidApkTask.Result>) = InstallableApp(
     apk = apks.single { it.module == module }.apk,
     applicationId = identity.applicationId,
 )

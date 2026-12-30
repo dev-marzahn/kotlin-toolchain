@@ -1,3 +1,7 @@
+/*
+ * Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
+ */
+
 package org.jetbrains.amper.tasks.android
 
 import org.jetbrains.amper.android.packaging.writeMockableAndroidJar
@@ -13,7 +17,7 @@ import org.jetbrains.amper.tasks.TaskResult
 import java.nio.file.Path
 import kotlin.io.path.div
 
-internal class AndroidMockablePlatformJarTask(
+internal class MockableAndroidJarTask(
     override val taskName: TaskName,
     private val incrementalCache: IncrementalCache,
     private val taskOutputRoot: TaskOutputRoot,

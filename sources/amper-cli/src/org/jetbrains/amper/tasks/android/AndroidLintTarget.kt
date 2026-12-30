@@ -34,7 +34,7 @@ internal class LintedAndroidApp(private val app: AndroidApp) : AndroidLintTarget
     override val shrinkerRules: List<Path> = listOf(app.keepRules)
 
     override fun generate(dependenciesResult: List<TaskResult>, directory: Path): AndroidLintTarget.Generated {
-        val prepared = dependenciesResult.requireSingleDependency<AndroidPrepareTask.Result>()
+        val prepared = dependenciesResult.requireSingleDependency<AndroidResourcesTask.Result>()
         return AndroidLintTarget.Generated(
             mergedManifest = prepared.mergedManifest,
             manifestOrigins = prepared.manifestOrigins,

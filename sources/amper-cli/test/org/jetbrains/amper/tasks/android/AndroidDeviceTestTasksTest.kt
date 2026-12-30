@@ -31,7 +31,7 @@ class AndroidDeviceTestTasksTest {
             assertEquals(setOf(":library-tests:buildAndroidDebug"), graph.apkTasksOf("library-tests"))
             assertEquals(setOf("app", "library"), graph.modulesWith<JvmTestTask> { it.module.userReadableName })
             assertEquals(setOf("app"), graph.modulesWith<RunTask> { it.module.userReadableName })
-            assertEquals(setOf("app"), graph.modulesWith<AndroidBundleTask> { it.module.userReadableName })
+            assertEquals(setOf("app"), graph.modulesWith<AndroidAppBundleTask> { it.module.userReadableName })
         }
 
     @Test
@@ -89,7 +89,7 @@ class AndroidDeviceTestTasksTest {
     private fun List<TestTask>.moduleNames(): Set<String> = mapTo(mutableSetOf()) { it.module.userReadableName }
 
     private fun TaskGraph.apkTasksOf(module: String): Set<String> = tasks
-        .filterIsInstance<AndroidBuildTask>()
+        .filterIsInstance<AndroidApkTask>()
         .filter { it.module.userReadableName == module }
         .mapTo(mutableSetOf()) { it.taskName.id.value }
 
@@ -99,7 +99,7 @@ class AndroidDeviceTestTasksTest {
     private fun TaskGraph.tasksFor(task: String) = withDependencies(TaskId(task)).map(nameToTask::getValue)
 
     private fun TaskGraph.apksFor(task: String): Set<TaskId> =
-        tasksFor(task).filterIsInstance<AndroidBuildTask>().mapTo(mutableSetOf()) { it.id }
+        tasksFor(task).filterIsInstance<AndroidApkTask>().mapTo(mutableSetOf()) { it.id }
 
     private fun TaskGraph.compilationsFor(task: String): Set<String> = tasksFor(task)
         .filterIsInstance<JvmCompileTask>()

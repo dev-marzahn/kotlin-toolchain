@@ -78,7 +78,7 @@ internal class AndroidRunTask(
             userReadableError(message = e.message, cause = e.cause)
         }
 
-        val apk = dependenciesResult.requireSingleDependency<AndroidBuildTask.Result>().apk
+        val apk = dependenciesResult.requireSingleDependency<AndroidApkTask.Result>().apk
 
         // https://developer.android.com/about/versions/14/behavior-changes-all
         val unsupportedMinSdk = app.settings.minSdk <= AmperAndroidVersion(23)
@@ -91,7 +91,7 @@ internal class AndroidRunTask(
 
         device.installPackage(apk.pathString, true, *extraArgs)
 
-        val mergedManifest = dependenciesResult.requireSingleDependency<AndroidPrepareTask.Result>().mergedManifest
+        val mergedManifest = dependenciesResult.requireSingleDependency<AndroidResourcesTask.Result>().mergedManifest
         val activityName = findMainLauncherActivity(mergedManifest) ?: userReadableError("Could not find activity to launch")
 
         val outputReceiver = CollectingOutputReceiver()

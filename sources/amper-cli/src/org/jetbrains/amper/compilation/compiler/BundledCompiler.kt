@@ -46,3 +46,9 @@ internal class BundledCompiler private constructor(private val executable: Path)
         fun findInDistribution(): BundledCompiler? = findBundledExecutable("kotlin-compiler")?.let(::BundledCompiler)
     }
 }
+
+internal fun bundledOrJdkJavacCommand(jdk: Jdk, options: List<String>): List<String> {
+    val bundledCompiler = BundledCompiler.findInDistribution()
+        ?: fallBackToJvmCompiler("the distribution contains no kotlin-compiler")
+    return bundledCompiler?.javacCommand(jdk, options) ?: listOf(jdk.javacExecutable.pathString)
+}
