@@ -5,7 +5,18 @@ settings:
     applicationId: com.example.variants
     signing: enabled
 
+dependencies:
+  - ../common
+
 variants:
+  debug:
+    dependencies:
+      - ../demo
+  release:
+    forbiddenDependencies:
+      - ../demo
   smoke:
     basedOn: release
     signing: debug
+    dependencies:
+      - ../demo

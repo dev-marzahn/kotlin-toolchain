@@ -12,7 +12,11 @@ import org.jetbrains.amper.test.golden.SystemDependentGoldenFormatter
 import org.jetbrains.amper.test.golden.SystemLineSeparatorGoldenFormatter
 import org.jetbrains.amper.test.golden.assertContentEqualsGoldenFile
 import org.junit.jupiter.api.Tag
+import java.nio.file.Path
 import kotlin.io.path.Path
+import kotlin.io.path.div
+import kotlin.io.path.readText
+import kotlin.io.path.writeText
 import kotlin.test.Test
 
 @Tag("cli-test-group-dependencies")
@@ -27,6 +31,14 @@ class ShowDependenciesCommandTest : CliTestBase() {
             // TODO normalize golden file line endings to LF via gitattributes (stdoutClean is normalized to LF)
             goldenFormatter = SystemLineSeparatorGoldenFormatter,
         )
+    }
+
+    private fun androidAppWithVariants(): Path {
+        val projectDir = testProject("android/variants")
+        val moduleFile = projectDir / "app/module.yaml"
+        val signingWithoutKeystore = "    signing: enabled\n"
+        moduleFile.writeText(moduleFile.readText().replace(signingWithoutKeystore, ""))
+        return projectDir
     }
 
     @Test
@@ -153,6 +165,26 @@ class ShowDependenciesCommandTest : CliTestBase() {
             assertEmptyStdErr = false,
         )
         r.assertStderrContains("ERROR: Module 'root' doesn't support platform 'ios'")
+    }
+
+    @Test
+    fun `show dependencies for android app with variants - default variant`() = runSlowTest {
+        val r = runCli(
+            projectDir = androidAppWithVariants(),
+            "show", "dependencies", "--module", "app",
+        )
+
+        r.checkGold("android-variants_app_default")
+    }
+
+    @Test
+    fun `show dependencies for android app with variants - requested variant`() = runSlowTest {
+        val r = runCli(
+            projectDir = androidAppWithVariants(),
+            "show", "dependencies", "--module", "app", "-v", "release",
+        )
+
+        r.checkGold("android-variants_app_release")
     }
 
     @Test

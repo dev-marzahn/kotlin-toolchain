@@ -363,6 +363,7 @@ internal enum class AndroidModuleTaskType(
     Aar("aar", "writing AAR"),
     ResolveDesugaredLibrary("resolveDesugaredLibrary", "resolving the core library for desugaring"),
     CheckVariants("checkVariants", "checking Android variants"),
+    CheckForbiddenDependencies("checkForbiddenDependencies", "checking for forbidden dependencies"),
     Prepare("prepare", "processing Android resources"),
     Code("code", "converting classes to DEX"),
     StaticContent("staticContent", "packaging Android assets and native libraries"),

@@ -26,7 +26,19 @@ internal fun ProjectTasksBuilder.setupAndroidAppTasks() {
             tasks.registerTask(AndroidVariantCheckTask(checkVariantsTask(module), module))
             module.androidVariants.forEach { androidVariant ->
                 val app = AndroidApp(module, androidVariant)
-                registerAndroidAppTasks(app, inAndroidVariant(app.variant).runtimeDependencies())
+                val inVariant = inAndroidVariant(app.variant)
+                val dependencies = inVariant.runtimeDependencies()
+                tasks.registerTask(
+                    task = AndroidForbiddenDependenciesTask(
+                        taskName = app.taskName(AndroidModuleTaskType.CheckForbiddenDependencies),
+                        variant = androidVariant,
+                        moduleDependencies = inVariant.moduleDependencies,
+                        userCacheRoot = context.userCacheRoot,
+                        incrementalCache = context.incrementalCache,
+                    ),
+                    dependsOn = [dependencies.externalDependenciesTask],
+                )
+                registerAndroidAppTasks(app, dependencies)
             }
         }
 }
@@ -158,8 +170,11 @@ private fun ProjectTasksBuilder.registerBundleTask(app: AndroidApp) {
     )
 }
 
-private fun AndroidApp.packagingDependencies(): List<TaskName> =
-    [taskName(AndroidModuleTaskType.Code), taskName(AndroidModuleTaskType.StaticContent)]
+private fun AndroidApp.packagingDependencies(): List<TaskName> = [
+    taskName(AndroidModuleTaskType.CheckForbiddenDependencies),
+    taskName(AndroidModuleTaskType.Code),
+    taskName(AndroidModuleTaskType.StaticContent),
+]
 
 private fun AndroidApp.codeDependencies(dependencies: RuntimeDependencies): List<TaskName> = buildList {
     add(taskName(AndroidModuleTaskType.Prepare))

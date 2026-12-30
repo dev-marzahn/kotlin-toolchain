@@ -25,7 +25,7 @@ internal class AndroidVariantCheckTask(
     }
 
     private fun refuseUnsupportedParts() {
-        val unsupported = module.unsupportedVariantProperties() + module.unsupportedVariantFolders()
+        val unsupported = module.unsupportedVariantFolders()
         if (unsupported.isEmpty()) return
         userReadableError(
             "This version doesn't support these parts of a single Android variant yet. " +

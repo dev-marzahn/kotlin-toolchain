@@ -49,7 +49,6 @@ class AndroidVariantCheckTest {
         assertEquals(
             """
             Task ':app:checkVariantsAndroid' failed: This version doesn't support these parts of a single Android variant yet. Remove them from the module 'app':
-              - variant 'release': forbiddenDependencies
               - variant 'release': testResources@release
               - variant 'smoke': composeResources@smoke
               - variant 'smoke': test@smoke
