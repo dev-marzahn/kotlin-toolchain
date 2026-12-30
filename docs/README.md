@@ -6,9 +6,6 @@ It uses [Material for MkDocs](https://squidfunk.github.io/mkdocs-material) for t
 website, which is itself based on [MkDocs](https://www.mkdocs.org/).
 We also use the [MKDocs Macros plugin](https://mkdocs-macros-plugin.readthedocs.io/en/latest/) with it.
 
-For more details about how docs are versioned and published see 
-[Publication and versioning](#publication-and-versioning) below.
-
 ## Structure
 
 * `mkdocs.yml`: the main configuration file for MkDocs
@@ -28,8 +25,7 @@ For more details about how docs are versioned and published see
 Use the `./mkdocs` script from this folder to build and serve the documentation locally at http://localhost:8000
 (don't try the advertised `0.0.0.0:8000` URL, it doesn't work through the Docker container).
 
-You will need to have Docker installed. Make sure you checked the `Need Docker subscription` checkbox in 
-[your Space profile](https://code.jetbrains.team/m/me/edit?tab=PersonalData) to avoid breaking any licensing agreements. 
+You will need to have Docker installed.
 
 > Alternatively, you can work without Docker if you have Python installed.
 > Use `uv` or virtual env to install the required Python packages:
@@ -38,7 +34,6 @@ You will need to have Docker installed. Make sure you checked the `Need Docker s
 > mkdocs-material[imaging]
 > mkdocs-macros-plugin
 > mkdocs-git-revision-date-localized-plugin
-> mkdocs-git-committers-plugin-2
 > mike
 > ```
 > Then use the `mkdocs serve` command from this package instead of the `./mkdocs` script (check the command inside the
@@ -68,90 +63,3 @@ Subdirectories determine the prefix in the icon references in the docs, and is u
 
 To make the icon look nice in both dark and light themes, it is sometimes necessary to remove the `fill` attribute from 
 some part of the SVG. Don't forget to check how the icon looks in both themes!
-
-## Publication and versioning
-
-First, everything related to building, publishing, and version docs is fully automated.
-This is just a description of what happens automatically.
-
-The website is generated via GitHub Actions and published to GitHub pages.
-All the generated HTML resides in the `gh-pages` branch in git.
-The docs have a version selector in the header.
-This is effectively a master switch that chooses between entirely different copies of the website.
-The different copies are actually different directories in the `gh-pages` branch, and it's reflected in the URL 
-(`https://kotlin-toolchain.org/<version>/<path-in-docs>`).
-
-We have one copy of the website for the main branch, and one copy for each release/* branch as well.
-Any update to the `docs/` folder made in one of these branches will trigger a build that will update the corresponding
-copy of the website. This means we can change stuff in `main` or in release branches at any time, and it will be
-reflected in the docs within a couple of minutes.
-
-The version selector labels are not `main` and `release/x.y` because users don't care about this.
-Instead, we have nicer labels:
-
-* for the copy built from `main`, the label is `dev`
-* for the copy built from `release/x.y`, the label is the latest `x.y.z` tag on that branch (without the `v` prefix).
-  * When we just branched out the `release/0.9` branch and it has no tags yet, the label is set to `0.9 (coming soon)`.
-  * When we release `0.9.0`, a new entry `0.9.0` will appear in the selector, and it will point to the copy of the 
-    website made from `release/0.9`. If we update docs in that branch, the website copy for that branch will be updated
-    automatically, and thus the website shown when selecting `0.9.0` will also be the updated copy.
-  * If later we publish a `0.9.1` patch, the `0.9.0` entry in the selector will **be replaced with** the `0.9.1` label,
-    and still point to the `release/0.9` copy of the website.
-
-There is a `latest` alias as well (not visible in the selector) that can be used for links if we don't want to hardcode
-the latest version.
-The `latest` alias is updated anytime we publish a tag higher than the highest tag (in semver terms). This means we 
-update it when we release a patch of our latest version, but not when patching older versions.
-
-Example: if `0.10.0` is our current `latest`:
-* releasing `0.10.1` updates the `latest` alias to `0.10.1`
-* releasing `0.9.2` does **not** update the `latest` alias (it just replaces `0.9.1` with `0.9.2`)
-
-### Search engines (SEO)
-
-Mike's `canonical_version` is configured as `!ENV [MKDOCS_CANONICAL_VERSION, latest]`: release builds use `latest`
-as the canonical version, so all release copies (including older ones) point search engines to the corresponding
-`/latest/` page. The default is `latest`; the `publish-docs` workflow sets `MKDOCS_CANONICAL_VERSION=dev` for `main` so
-the development copy remains self-canonical.
-
-Pages built from `main` also get `<meta name="robots" content="noindex, follow">` from `overrides/main.html`. This keeps
-the dev guide out of search results while allowing crawlers to follow its links. The `robots.txt` at the site root must
-not disallow `/dev/`, because crawlers need to fetch those pages to see the `noindex` directive.
-
-The files in `site-root/` are published automatically from `main` to the root of `gh-pages`: `redirect.html` supplies
-the instant root redirect and canonical, `robots.txt` allows crawling and references the root sitemap, and `sitemap.xml`
-is a sitemap index pointing to `/latest/sitemap.xml`. Mike uses the canonical URLs when generating that sitemap, so it
-lists `/latest/` URLs rather than version-specific release paths.
-
-After merging SEO changes into `main`, cherry-pick the canonicalization commit onto the existing `release/*` branches,
-starting with the release currently aliased as `latest`. Only backport the canonical configuration, its workflow
-environment variables, and the local preview dependency updates; the remaining SEO changes stay on `main`.
-Each branch's deployment uses its own configuration, so merging into `main` alone does not update existing release copies.
-
-Push the backports and wait for `publish-docs` to complete: changes under `docs/` trigger it automatically.
-If needed, run it manually with `workflow_dispatch`, selecting the release branch after backporting the changes.
-Verify that `/latest/` pages have `/latest/` canonical URLs and that `/latest/sitemap.xml` lists `/latest/` URLs.
-After deployment, request reindexing in Google Search Console.
-
-### Warning banner for non-latest versions
-
-Readers who land on a copy of the website that is not the one aliased as `latest` get a warning banner at the top of
-every page, with a link to the latest version.
-There are three variants of the banner:
-
-* one for the `dev` copy (built from `main`, which may document unreleased features)
-* one for "coming soon" copies (built from a `release/x.y` branch that has no tag yet)
-* a generic one for older releases
-
-The banner markup lives in the `outdated` block of `overrides/main.html`:
-
-* **Whether** the banner is shown is decided at runtime by the Material theme: its JavaScript fetches `versions.json`
-  and unhides the banner unless the current copy has the alias configured in `extra.version.default` (`latest`).
-* **Which** variant is rendered is decided at build time, based on variables from `mkdocs.yml`:
-  * `extra.docs_version_id` reads the `MKDOCS_VERSION_ID` environment variable, which the `publish-docs` workflow sets
-    to the version ID passed to mike when deploying (`dev`, `0.10`, …).
-  * `extra.dosc_version_coming_soon` reads the `MKDOCS_VERSION_COMING_SOON` environment variable, which the
-    `publish-docs` workflow sets to `true` when the release branch has no tag yet.
-
-  Both are unset when building locally, in which case the generic variant is rendered (but never shown, since there
-  is no `versions.json` locally).
