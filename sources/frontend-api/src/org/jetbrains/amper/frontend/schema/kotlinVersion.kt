@@ -126,6 +126,11 @@ value class KotlinVersion(
 
     fun hasStandaloneCompiler(): Boolean = "-" !in notation && this >= firstWithStandaloneCompiler
 
+    /**
+     * Whether this version supports the Ktor OpenAPI compiler plugin (`io.ktor:ktor-compiler-plugin`).
+     */
+    fun supportsKtorOpenApiCompilerPlugin(): Boolean = this >= firstWithKtorOpenApiCompilerPlugin
+
     companion object {
         private val firstWithStandaloneCompiler = KotlinVersion("2.5.0")
         private val firstWithSanitizedJvmModuleFileName = KotlinVersion("2.4.0-Beta2") // See KT-82216
@@ -139,5 +144,6 @@ value class KotlinVersion(
         private val firstSupportingNativeDependenciesCaching = KotlinVersion("2.4.20-RC2") // See KT-88316
         private val firstWithPackedKlibByDefaultForWeb = KotlinVersion("2.4.20")
         private val firstWithPowerAssertRuntime = KotlinVersion("2.4.0")
+        private val firstWithKtorOpenApiCompilerPlugin = KotlinVersion("2.4.0")
     }
 }

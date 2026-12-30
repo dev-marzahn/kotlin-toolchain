@@ -624,7 +624,13 @@ class ModuleDependencies private constructor(
             }
         }
 
-        private fun SerializableDependencyNode.fillNotation(sourceNode: DependencyNodeHolderWithContext) {
+        private fun SerializableDependencyNode.fillNotation(
+            sourceNode: DependencyNodeHolderWithContext,
+            filledNodes: MutableSet<SerializableDependencyNode> = mutableSetOf(),
+        ) {
+            // All nodes of one module have the same children, so this function can reach a node more than one time
+            if (!filledNodes.add(this)) return
+
             val sourceDirectDeps = sourceNode.children.groupBy { it.key }
             this.children.forEach { serializableNode ->
                 when (serializableNode) {
@@ -638,11 +644,11 @@ class ModuleDependencies private constructor(
                     is SerializableModuleDependencyNodeWithModule -> {
                         val sourceNode = sourceDirectDeps[serializableNode.key].resolveCorrespondingSourceNode<ModuleDependencyNodeWithModuleAndContext>(serializableNode)
                         serializableNode.notation = sourceNode.notation
-                        serializableNode.fillNotation(sourceNode)
+                        serializableNode.fillNotation(sourceNode, filledNodes)
                     }
                     is SerializableRootDependencyNode -> {
                         val sourceNode = sourceDirectDeps[serializableNode.key].resolveCorrespondingSourceNode<RootDependencyNodeWithContext>(serializableNode)
-                        serializableNode.fillNotation(sourceNode)
+                        serializableNode.fillNotation(sourceNode, filledNodes)
                     }
                     is SerializableSwiftPMDependencyNodeFromAmperModule -> {
                         val sourceNode = sourceDirectDeps[serializableNode.key].resolveCorrespondingSourceNode<SwiftPMDependencyNodeFromAmperModule>(serializableNode)
@@ -752,6 +758,8 @@ class ModuleDependencies private constructor(
                 .drop(1)
                 .filterIsInstance<ModuleDependencyNodeWithModuleAndContext>()
                 .map { it.module }
+                // Each dependency on a module has its own node
+                .distinct()
         }
 
         /**

@@ -20,6 +20,7 @@ import kotlin.io.path.copyToRecursively
 import kotlin.io.path.createDirectories
 import kotlin.io.path.deleteExisting
 import kotlin.io.path.div
+import kotlin.io.path.exists
 import kotlin.io.path.name
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
@@ -92,7 +93,7 @@ class KarTest : BaseDRTest() {
         val karSample = root.children.single() as MavenDependencyNode
         assertEquals(
             ["kar-sample-1.2.0-mingwX64.kotlin_resources.zip"],
-            karSample.dependency.kmpResourcesFiles.mapNotNull { it.path?.name },
+            karSample.dependency.kmpResourcesFiles.mapNotNull { it.resolvedPath?.name },
         )
     }
 
@@ -118,11 +119,11 @@ class KarTest : BaseDRTest() {
         // The files are asserted raw, not through a helper that deduplicates them.
         assertEquals(
             ["kar-sample-1.2.0-mingwX64.klib", "kar-sample-1.2.0-mingwX64-kar-sample-cinterop-answer.klib"],
-            karSample.dependency.files().mapNotNull { it.path?.name },
+            karSample.dependency.files().mapNotNull { it.resolvedPath?.name },
         )
         assertEquals(
             ["kar-sample-1.2.0-mingwX64.kotlin_resources.zip"],
-            karSample.dependency.kmpResourcesFiles.mapNotNull { it.path?.name },
+            karSample.dependency.kmpResourcesFiles.mapNotNull { it.resolvedPath?.name },
         )
     }
 
@@ -142,6 +143,63 @@ class KarTest : BaseDRTest() {
         val karSample = root.children.single() as MavenDependencyNode
         val files = karSample.dependency.files(withSources = true) + karSample.dependency.kmpResourcesFiles
         assertTrue(files.filterIsInstance<DependencyFileImpl>().none { it.fileName.endsWith(".kar.xz") })
+    }
+
+    /**
+     * A LOCAL resolution of a fresh graph picks up the files that a previous full resolution extracted
+     * from the Kotlin Archive: nothing is downloaded, and every file is reachable from the graph
+     * with a resolved path to an existing local file.
+     */
+    @Test
+    fun `local resolution picks up files extracted from the archive before`() = runDrTest {
+        val testCacheRoot = (tmpDir / UUID.randomUUID().toString().substring(0, 8)).createDirectories()
+        // Both resolutions share the repository and the local storage, like two resolutions of one project do.
+        val repository = (testCacheRoot / ".m2.test").createDirectories()
+        karFixtureRepositoryPath().copyToRecursively(repository, followLinks = false, overwrite = false)
+        val mavenLocalRepository = MavenLocalRepository(repository)
+        val coordinates = "org.jetbrains.amper.test:kar-sample:1.2.0"
+
+        fun freshRoot(): RootDependencyNodeWithContext {
+            val context = Context {
+                scope = ResolutionScope.COMPILE
+                platforms = setOf(ResolutionPlatform.MINGW_X64)
+                repositories = [MAVEN_LOCAL]
+                cache = mavenLocalCacheBuilder(testCacheRoot, mavenLocalRepository)
+            }
+            return RootDependencyNodeWithContext(
+                children = [coordinates.toMavenNode(context)],
+                templateContext = context,
+            )
+        }
+
+        // The full resolution downloads the archive and extracts the files of the platform from it.
+        val networkRoot = freshRoot()
+        Resolver().buildGraph(networkRoot, transitive = false)
+        Resolver().downloadDependencies(networkRoot)
+        val networkKarSample = networkRoot.children.single() as MavenDependencyNode
+        val networkFiles = networkKarSample.dependency.files() + networkKarSample.dependency.kmpResourcesFiles
+        assertTrue(networkFiles.isNotEmpty())
+
+        val localRoot = freshRoot()
+        Resolver().buildGraph(localRoot, ResolutionLevel.LOCAL, transitive = false)
+        Resolver().downloadDependencies(localRoot, ResolutionLevel.LOCAL)
+
+        val karSample = localRoot.children.single() as MavenDependencyNode
+        val localFiles = karSample.dependency.files() + karSample.dependency.kmpResourcesFiles
+        assertEquals(
+            networkFiles.mapNotNull { it.resolvedPath?.name }.sorted(),
+            localFiles.mapNotNull { it.resolvedPath?.name }.sorted(),
+            "The LOCAL resolution must pick up the files extracted by the full resolution",
+        )
+        assertTrue(localFiles.all { it.resolvedPath?.exists() == true },
+            "Every file of the LOCAL resolution must be resolved to an existing local file")
+
+        val errors = localRoot.distinctBfsSequence()
+            .flatMap { it.messages }
+            .filter { it.severity >= Severity.ERROR }
+            .map { it.message }
+            .toList()
+        assertEquals([], errors)
     }
 
     /**
@@ -211,7 +269,7 @@ class KarTest : BaseDRTest() {
         val karSample = root.children.single() as MavenDependencyNode
         assertEquals(
             ["kar-sample-1.2.0-linuxX64.kotlin_resources.zip"],
-            karSample.dependency.kmpResourcesFiles.mapNotNull { it.path?.name },
+            karSample.dependency.kmpResourcesFiles.mapNotNull { it.resolvedPath?.name },
         )
     }
 
@@ -244,7 +302,7 @@ class KarTest : BaseDRTest() {
         val sourcesJar = karSample.dependency.files(withSources = true)
             .filterIsInstance<DependencyFileImpl>()
             .single { it.fileName == "kar-sample-1.2.0-sources.jar" }
-            .getPath()
+            .getOrResolvePath()
         assertNotNull(sourcesJar)
         val entries = sourcesJar.entryNames()
         // The sources of the resolved platform are picked up from the jar of all of them:
@@ -522,7 +580,7 @@ class KarTest : BaseDRTest() {
         assertEquals("1.3.0", library.dependency.version)
         val legacyJsModule = root.children[1] as MavenDependencyNode
         assertNull(legacyJsModule.dependency.substitutedBy)
-        assertEquals(["kar-sample-js-1.3.0.klib"], legacyJsModule.dependency.files().mapNotNull { it.path?.name })
+        assertEquals(["kar-sample-js-1.3.0.klib"], legacyJsModule.dependency.files().mapNotNull { it.resolvedPath?.name })
     }
 
     /**

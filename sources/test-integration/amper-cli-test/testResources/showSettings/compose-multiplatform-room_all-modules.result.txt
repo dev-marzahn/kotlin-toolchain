@@ -114,6 +114,10 @@ settings@android:
   ktor:
     applyBom: true  # default
     enabled: false  # default
+    openApi:
+      codeInference: true  # default
+      enabled: false  # default
+      onlyCommented: false  # default
     version: 3.6.2  # default
   lombok:
     enabled: false  # default
@@ -215,6 +219,10 @@ settings@iosSimulatorArm64:
   ktor:
     applyBom: true  # default
     enabled: false  # default
+    openApi:
+      codeInference: true  # default
+      enabled: false  # default
+      onlyCommented: false  # default
     version: 3.6.2  # default
   publishing:
     artifactId: null  # default, from ${name}
@@ -324,6 +332,10 @@ settings@jvm:
   ktor:
     applyBom: true  # default
     enabled: false  # default
+    openApi:
+      codeInference: true  # default
+      enabled: false  # default
+      onlyCommented: false  # default
     version: 3.6.2  # default
   lombok:
     enabled: false  # default
@@ -435,6 +447,10 @@ settings@iosArm64+iosSimulatorArm64:
   ktor:
     applyBom: true  # default
     enabled: false  # default
+    openApi:
+      codeInference: true  # default
+      enabled: false  # default
+      onlyCommented: false  # default
     version: 3.6.2  # default
   publishing:
     artifactId: null  # default, from ${name}
@@ -573,6 +589,10 @@ settings@jvm+android+iosArm64+iosSimulatorArm64:
   ktor:
     applyBom: true  # default
     enabled: false  # default
+    openApi:
+      codeInference: true  # default
+      enabled: false  # default
+      onlyCommented: false  # default
     version: 3.6.2  # default
   lombok:
     enabled: false  # default
@@ -692,6 +712,10 @@ settings@jvm:
   ktor:
     applyBom: true  # default
     enabled: false  # default
+    openApi:
+      codeInference: true  # default
+      enabled: false  # default
+      onlyCommented: false  # default
     version: 3.6.2  # default
   lombok:
     enabled: false  # default
@@ -836,6 +860,10 @@ settings@android:
   ktor:
     applyBom: true  # default
     enabled: false  # default
+    openApi:
+      codeInference: true  # default
+      enabled: false  # default
+      onlyCommented: false  # default
     version: 3.6.2  # default
   lombok:
     enabled: false  # default
@@ -942,6 +970,10 @@ settings@iosArm64:
   ktor:
     applyBom: true  # default
     enabled: false  # default
+    openApi:
+      codeInference: true  # default
+      enabled: false  # default
+      onlyCommented: false  # default
     version: 3.6.2  # default
   publishing:
     artifactId: null  # default, from ${name}
@@ -1045,6 +1077,10 @@ settings@iosSimulatorArm64:
   ktor:
     applyBom: true  # default
     enabled: false  # default
+    openApi:
+      codeInference: true  # default
+      enabled: false  # default
+      onlyCommented: false  # default
     version: 3.6.2  # default
   publishing:
     artifactId: null  # default, from ${name}

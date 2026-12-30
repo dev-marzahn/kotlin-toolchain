@@ -103,7 +103,6 @@ class ProjectTasksBuilder(
         setupJavaAnnotationProcessingTasks()
         setupComposeTasks()
         setupAmperPluginTasks()
-        setupCustomTaskDependencies()
         setupTasksFromPlugins(moduleDependenciesMap)
         return tasks.build()
     }

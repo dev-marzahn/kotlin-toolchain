@@ -55,7 +55,7 @@ private suspend fun DependencyNode.toLibraries(): List<LintLibrary> = distinctBf
     .flatMap { node -> node.dependency.existingFiles().map { it.toLibrary(node.dependency.coordinatesForLint()) } }
     .distinct()
 
-private fun MavenDependency.existingFiles(): List<Path> = files().mapNotNull { it.path }.filter { it.exists() }
+private fun MavenDependency.existingFiles(): List<Path> = files().mapNotNull { it.resolvedPath }.filter { it.exists() }
 
 private fun MavenDependency.coordinatesForLint(): String = with(coordinates) {
     listOfNotNull(groupId, artifactId, version, classifier).joinToString(":")

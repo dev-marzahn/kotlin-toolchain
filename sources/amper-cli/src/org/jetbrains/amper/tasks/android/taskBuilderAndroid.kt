@@ -35,47 +35,50 @@ import org.jetbrains.amper.tasks.modulesInScope
 import org.jetbrains.amper.tasks.platformProvidedFor
 
 fun ProjectTasksBuilder.setupAndroidTasks() {
-    val androidSdkProvider = context.androidSdkProvider
+    // Accessing the Android SDK can fail (e.g. because ANDROID_HOME points to a broken location),
+    // so projects without Android modules must not pay for it. We can also save a little bit of time with this.
+    val hasAndroidModules = allModules().alsoPlatforms(Platform.ANDROID).any()
+    if (!hasAndroidModules) {
+        return
+    }
+
     val needDefaultSystemImage = runSettings.deviceId == null
 
-    val hasAndroidModules = allModules().alsoPlatforms(Platform.ANDROID).any()
-    if (hasAndroidModules) {
-        tasks.registerTask(
-            GetAndroidPlatformFileFromPackageTask(
-                AndroidSdkPackageRequest.CommandLineTools("latest"),
-                androidSdkProvider = androidSdkProvider,
-                taskName = AndroidGlobalTaskType.InstallCmdlineTools,
-            )
+    tasks.registerTask(
+        GetAndroidPlatformFileFromPackageTask(
+            AndroidSdkPackageRequest.CommandLineTools("latest"),
+            androidSdkProvider = context.androidSdkProvider,
+            taskName = AndroidGlobalTaskType.InstallCmdlineTools,
         )
-        tasks.registerTask(
-            task = GetAndroidPlatformFileFromPackageTask(
-                packageRequest = AndroidSdkPackageRequest.Emulator,
-                androidSdkProvider = androidSdkProvider,
-                taskName = AndroidGlobalTaskType.InstallEmulator
-            ),
-        )
-        tasks.registerTask(
-            GetAndroidPlatformFileFromPackageTask(
-                packageRequest = AndroidSdkPackageRequest.PlatformTools,
-                androidSdkProvider = androidSdkProvider,
-                taskName = AndroidGlobalTaskType.InstallPlatformTools
-            ),
-        )
-    }
+    )
+    tasks.registerTask(
+        task = GetAndroidPlatformFileFromPackageTask(
+            packageRequest = AndroidSdkPackageRequest.Emulator,
+            androidSdkProvider = context.androidSdkProvider,
+            taskName = AndroidGlobalTaskType.InstallEmulator
+        ),
+    )
+    tasks.registerTask(
+        GetAndroidPlatformFileFromPackageTask(
+            packageRequest = AndroidSdkPackageRequest.PlatformTools,
+            androidSdkProvider = context.androidSdkProvider,
+            taskName = AndroidGlobalTaskType.InstallPlatformTools
+        ),
+    )
 
     allModules().alsoPlatforms(Platform.ANDROID)
         .alsoTests()
         .withEach {
-            tasks.setupAndroidPlatformTask(module, androidSdkProvider, isTest)
+            tasks.setupAndroidPlatformTask(module, context.androidSdkProvider, isTest)
         }
 
     allModules().alsoPlatforms(Platform.ANDROID)
         .filterModuleType { it != ProductType.KMP_LIB }
         .alsoTests()
         .withEach {
-            tasks.setupDownloadBuildToolsTask(module, androidSdkProvider, isTest)
+            tasks.setupDownloadBuildToolsTask(module, context.androidSdkProvider, isTest)
             if (needDefaultSystemImage) {
-                tasks.setupDownloadSystemImageTask(module, androidSdkProvider, isTest)
+                tasks.setupDownloadSystemImageTask(module, context.androidSdkProvider, isTest)
             }
         }
 

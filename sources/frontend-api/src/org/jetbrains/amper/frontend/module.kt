@@ -5,7 +5,6 @@
 package org.jetbrains.amper.frontend
 
 import com.intellij.openapi.util.NlsSafe
-import com.intellij.openapi.vfs.VirtualFile
 import org.jetbrains.amper.core.UsedInIdePlugin
 import org.jetbrains.amper.frontend.plugins.AmperMavenPluginDescription
 import org.jetbrains.amper.frontend.plugins.CheckFromPlugin
@@ -15,6 +14,7 @@ import org.jetbrains.amper.frontend.schema.InternalSettings
 import org.jetbrains.amper.frontend.schema.JdkSettings
 import org.jetbrains.amper.frontend.schema.JvmSettings
 import org.jetbrains.amper.frontend.schema.KotlinVersion
+import org.jetbrains.amper.frontend.schema.KtorSettings
 import org.jetbrains.amper.frontend.schema.MavenPluginSettings
 import org.jetbrains.amper.frontend.schema.Module
 import org.jetbrains.amper.frontend.schema.ProductType
@@ -31,12 +31,6 @@ data class AmperModuleFileSource(val buildFile: Path) {
 }
 
 sealed interface ModulePart<SelfT>
-
-data class ModuleTasksPart(
-    val settings: Map<String, TaskSettings>,
-) : ModulePart<ModuleTasksPart> {
-    data class TaskSettings(val dependsOn: List<String>)
-}
 
 enum class Layout {
     /**
@@ -127,7 +121,7 @@ interface AmperModule {
     val usedCatalog: VersionCatalog
 
     @UsedInIdePlugin
-    val usedTemplates: List<VirtualFile>
+    val usedTemplates: List<Path>
 
     val mavenResolveRepositories: List<ResolutionRepository>
 
@@ -270,6 +264,13 @@ val AmperModule.jdkSettings: JdkSettings get() = fragments.first { !it.isTest }.
  */
 // We don't have to go through all fragments, the JdkSettings are platform-agnostic.
 val AmperModule.testJdkSettings: JdkSettings get() = fragments.first { it.isTest }.settings.jvm.jdk
+
+/**
+ * Returns the Ktor settings for this module's production code.
+ */
+// We don't have to go through all fragments because these settings are platform-agnostic.
+// We also don't care about test fragments because the Ktor server is about the main code.
+val AmperModule.ktorSettings: KtorSettings get() = fragments.first { !it.isTest }.settings.ktor
 
 /**
  * Returns the internal settings for this module's production code.
