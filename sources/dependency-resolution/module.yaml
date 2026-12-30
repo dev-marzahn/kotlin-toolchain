@@ -50,4 +50,3 @@ plugins:
     classSimpleName: DependencyResolutionBuild
     classPackage: org.jetbrains.amper.dependency.resolution.buildinfo
     addDocumentationUrl: false
-
