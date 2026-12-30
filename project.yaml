@@ -62,6 +62,7 @@ modules:
   - sources/java-incremental-compilation/intellij-build-zip
   - sources/java-incremental-compilation/jvm-inc-builder
   - sources/libraries/agent-detection
+  - sources/libraries/android-device-tests
   - sources/libraries/android-emulator-manager
   - sources/libraries/android-packaging
   - sources/libraries/apple-ffm
