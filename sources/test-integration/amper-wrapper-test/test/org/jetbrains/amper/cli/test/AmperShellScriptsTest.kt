@@ -42,6 +42,7 @@ import kotlin.io.path.notExists
 import kotlin.io.path.readText
 import kotlin.io.path.walk
 import kotlin.io.path.writeText
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
@@ -60,9 +61,30 @@ class AmperShellScriptsTest : AmperCliWithWrapperTestBase() {
 
     private val shellScriptExampleProject = Dirs.amperTestProjectsRoot / "shell-scripts"
 
+    private val runCliOnJvm: MutableMap<String, String>.() -> Unit = { put("KOTLIN_CLI_RUNTIME", "jvm") }
+
     @BeforeEach
     fun prepareScript() {
         LocalAmperPublication.setupWrappersIn(tempDir)
+    }
+
+    @Test
+    fun `a CLI that is an executable starts without downloading a JRE`() = runBlocking {
+        val bootstrapCacheDir = tempDir.resolve("boot strap")
+
+        val result = runAmper(
+            workingDir = tempDir,
+            args = ["--version"],
+            configureEnvironment = { remove("KOTLIN_CLI_RUNTIME") },
+            bootstrapCacheDir = bootstrapCacheDir,
+        )
+
+        assertContains(result.stdout, "Kotlin Toolchain version ")
+        val downloads = result.stdout.lines().filter { it.startsWith("Downloading ") }
+        assertTrue("Only the distribution should be downloaded, got:\n${downloads.joinToString("\n")}") {
+            downloads.singleOrNull()?.startsWith("Downloading Kotlin Toolchain distribution") == true
+        }
+        assertEquals([], bootstrapCacheDir.listDirectoryEntries("zulu*"), "No JRE should be provisioned")
     }
 
     /**
@@ -80,6 +102,7 @@ class AmperShellScriptsTest : AmperCliWithWrapperTestBase() {
         val result1 = runAmper(
             workingDir = tempDir,
             args = listOf("run"),
+            configureEnvironment = runCliOnJvm,
             bootstrapCacheDir = bootstrapCacheDir,
             // We want to test the proper download of the JRE to the bootstrap dir, so we have to unset this
             amperJavaHomeMode = JavaHomeMode.ForceUnset,
@@ -100,6 +123,7 @@ class AmperShellScriptsTest : AmperCliWithWrapperTestBase() {
         val result2 = runAmper(
             workingDir = tempDir,
             args = listOf("run"),
+            configureEnvironment = runCliOnJvm,
             bootstrapCacheDir = bootstrapCacheDir,
             // We want to test the check of JRE presence in the bootstrap dir, so we have to unset this
             amperJavaHomeMode = JavaHomeMode.ForceUnset,
@@ -163,6 +187,7 @@ class AmperShellScriptsTest : AmperCliWithWrapperTestBase() {
                     runAmper(
                         workingDir = tempDir,
                         args = listOf("--version"),
+                        configureEnvironment = runCliOnJvm,
                         bootstrapCacheDir = bootstrapCacheDir,
                         // We want to test concurrent downloads of the JRE to the bootstrap dir, so we have to unset this
                         amperJavaHomeMode = JavaHomeMode.ForceUnset,
@@ -187,6 +212,7 @@ class AmperShellScriptsTest : AmperCliWithWrapperTestBase() {
         val result = runAmper(
             workingDir = tempDir,
             args = listOf("--version"),
+            configureEnvironment = runCliOnJvm,
             bootstrapCacheDir = bootstrapCacheDir,
             // We want to test the proper download of the JRE to the bootstrap dir, so we have to unset this
             amperJavaHomeMode = JavaHomeMode.ForceUnset,
@@ -220,6 +246,7 @@ class AmperShellScriptsTest : AmperCliWithWrapperTestBase() {
         val result = runAmper(
             workingDir = tempDir,
             args = listOf("--version"),
+            configureEnvironment = runCliOnJvm,
             amperJavaHomeMode = JavaHomeMode.Custom(jreHomePath = jdkHome),
             bootstrapCacheDir = tempDir.resolve("boot strap"),
         )
@@ -292,6 +319,7 @@ class AmperShellScriptsTest : AmperCliWithWrapperTestBase() {
         runAmper(
             workingDir = tempDir,
             args = listOf("--version"),
+            configureEnvironment = runCliOnJvm,
             bootstrapCacheDir = bootstrapCacheDir,
             amperJavaHomeMode = JavaHomeMode.Custom(jreHomePath = jdkHome),
         )
@@ -318,6 +346,7 @@ class AmperShellScriptsTest : AmperCliWithWrapperTestBase() {
         val result = runAmper(
             workingDir = tempDir,
             args = listOf("--version"),
+            configureEnvironment = runCliOnJvm,
             expectedExitCode = 1,
             assertEmptyStdErr = false,
             bootstrapCacheDir = bootstrapCacheDir,
@@ -335,7 +364,12 @@ class AmperShellScriptsTest : AmperCliWithWrapperTestBase() {
     fun `the provisioned JRE doesn't contain compromised CA certs`() = runBlocking {
         val bootstrapCacheDir = tempDir.resolve("boot strap")
 
-        runAmper(workingDir = tempDir, args = ["--version"], bootstrapCacheDir = bootstrapCacheDir)
+        runAmper(
+            workingDir = tempDir,
+            args = ["--version"],
+            configureEnvironment = runCliOnJvm,
+            bootstrapCacheDir = bootstrapCacheDir,
+        )
 
         val jreExtractDir = bootstrapCacheDir.listDirectoryEntries("zulu*").singleOrNull()
         assertNotNull(jreExtractDir, "a JRE should be provisioned")
