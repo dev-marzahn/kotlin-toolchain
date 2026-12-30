@@ -1,6 +1,7 @@
 package org.jetbrains.amper.android.lint
 
 import org.jetbrains.amper.android.packaging.AndroidAppIdentity
+import org.jetbrains.amper.android.packaging.AppManifests
 import org.jetbrains.amper.android.packaging.mergeManifests
 import java.net.URI
 import java.nio.file.FileSystems
@@ -130,8 +131,7 @@ internal class SampleApp(private val project: Path) {
                 targetSdk = COMPILE_SDK,
                 debuggable = true,
             ),
-            appManifest = manifest,
-            variantManifest = null,
+            appManifests = AppManifests(main = manifest, overlay = null),
             libraryManifests = [],
             output = mergedManifest,
             originsOfOutput = manifestOrigins,
