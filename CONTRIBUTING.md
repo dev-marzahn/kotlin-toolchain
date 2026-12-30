@@ -4,6 +4,7 @@ This is a fork of [JetBrains' Kotlin Toolchain](https://github.com/JetBrains/kot
 
 - It builds Android apps without Gradle, also in
   [variants of the app's own](docs/src/user-guide/product-types/android-app.md#variants).
+- It checks Android apps with [Android Lint](docs/src/user-guide/product-types/android-app.md#checking-with-android-lint).
 - It packages desktop apps as a [DMG for macOS](docs/src/user-guide/product-types/jvm-app.md#dmg-for-macos).
 - It can ship the CLI and the Kotlin, Java and Kotlin/Native compilers as native executables. The CLI hands over to the
   JVM for the work that needs one.

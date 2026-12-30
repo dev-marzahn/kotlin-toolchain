@@ -380,6 +380,59 @@ To see everything a variant depends on, use `show dependencies`:
 kotlin show dependencies -m android-app -v release
 ```
 
+## Checking with Android Lint
+
+The `lint` check runs [Android Lint](https://developer.android.com/studio/write/lint) on an application and on every
+Android module that it uses in the chosen variant. Without `-v`, that is `debug`:
+
+```bash
+kotlin check lint -m android-app -v smoke
+```
+
+An error fails the check. A warning doesn't, unless you set `warningsAsErrors`. The text, HTML and XML reports of each
+module are in `build/reports/<module>/android-lint/`. In this example, those of the application are named `lint-smoke`,
+and those of its libraries `lint-release`, because `smoke` uses their release build.
+
+- Without `-m`, Lint checks all Android modules of the project, except applications that don't have the variant and
+  libraries that only other variants use.
+- Test sources aren't checked, and `build` and `package` don't run Lint.
+
+Set up Lint in each module. Modules can share the [settings](../../reference/module.md#settingsandroidlint) in a
+[template](../templates.md), except `baseline`, because each module needs its own file:
+
+```yaml title="android-app/module.yaml"
+settings:
+  android:
+    lint:
+      config: ../config/lint.xml
+      baseline: lint-baseline.xml
+```
+
+A baseline lists known problems, which Lint doesn't report again. To record one, set `baseline` to a file that doesn't
+exist and run the check with the variant that you will check later. It writes the file and fails. The next run reports
+only problems that aren't in the file. To record the baseline again, delete the file first.
+
+### Coming from Gradle
+
+`lintConfig` is called `config` here. `baseline`, `warningsAsErrors` and `disable` keep their names. Replace `enable`,
+`error`, `warning` and `informational` with severities in `lint.xml`, and `checkGeneratedSources = true` with
+`<lint checkGeneratedSources="true">` in the file named in `config`. By default, Lint skips generated code, and reports a
+resource as unused if only generated code uses it. An existing `lint.xml` works, but if an `<ignore path="...">` names a
+Gradle folder, such as `src/main/assets`, change it to the toolchain's, here `assets`.
+
+A baseline recorded with Gradle works unchanged: an entry for `src/main/res/` also hides the problem in `res/`. Lint's
+messages then name a translated copy, `baseline-for-folders-of-toolchain.xml`. These entries hide nothing:
+
+- those for files of another module, which belong in that module's baseline;
+- in a library, those for the folders of a variant, such as `src/debug`;
+- in a library, those for code in `src/<name>Main` that isn't in `src@<name>` or, for `src/commonMain`, in `src`.
+
+Lint reports some problems differently than with Gradle:
+
+- It never reports newer versions of dependencies (`GradleDependency`, `NewerVersionAvailable`, `AndroidGradlePluginVersion`).
+- It doesn't run the checks for tests, which Gradle runs on test sources unless `ignoreTestSources` is set.
+- It can report files in `assets` that it skips in `src/main/assets`, such as a private key (`PackagedPrivateKey`).
+
 ## Publishing
 
 See the [Publishing an Android application](../publishing/android-application.md) guide to publish your application

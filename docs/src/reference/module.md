@@ -307,6 +307,7 @@ Read more in the [Testing](../user-guide/testing.md) section.
 | `abiFilters: string list`     | (all ABIs)              | The Android ABIs to package native libraries for. When unset, all ABIs are packaged. See [Filtering native library ABIs](../user-guide/product-types/android-app.md#filtering-native-library-abis). |
 | `parcelize: object \| string` | (disabled)              | Configure [Parcelize](https://developer.android.com/kotlin/parcelize).                                                                                                                                                                          |
 | `desugaring: object \| string` | (disabled)            | Configure [core library desugaring](https://developer.android.com/studio/write/java8-support) to use Java 8+ APIs, such as `java.time`, on older Android versions.                                                                              |
+| `lint: object`                |                         | Configure how [Android Lint](../user-guide/product-types/android-app.md#checking-with-android-lint) checks the module.                                                                                                                          |
 | `buildToolsVersion: string`   | 37.0.0                  | Version of [SDK Build Tools](https://developer.android.com/tools/releases/build-tools) to use.                                                                                                                                                  |
 
 #### `settings.android.compileSdk`
@@ -425,6 +426,19 @@ settings:
       enabled: true
       library: com.android.tools:desugar_jdk_libs_nio:2.0.3
 ```
+
+#### `settings.android.lint`
+
+`settings.android.lint` configures [Android Lint](../user-guide/product-types/android-app.md#checking-with-android-lint).
+Paths are relative to the file that contains them, which can be a template.
+
+| Attribute                   | Default  | Description |
+|-----------------------------|----------|-------------|
+| `version: string`           | `32.5.3` | The version of Lint. Lint 32.x.y belongs to Android Gradle Plugin 9.x.y. |
+| `config: path`              | (none)   | The [`lint.xml`](https://developer.android.com/studio/write/lint#pref) to use. It must exist. Without it, Lint uses each `lint.xml` in the module folder and above it, and the nearest one wins. With it, Lint uses those only if the module folder has one, which then wins over `config`. A `lint.xml` in a source folder, or in a folder such as `res/layout`, always applies to the files there, and wins over the others. |
+| `baseline: path`            | (none)   | The file with the known problems, which Lint doesn't report again. If it doesn't exist, the check writes it and fails. |
+| `warningsAsErrors: boolean` | `false`  | Whether to report warnings as errors. A severity set in a `lint.xml` wins over it. |
+| `disable: string list`      | `[]`     | The IDs of the issues that Lint doesn't check, such as `ChromeOsAbiSupport`. It wins over every `lint.xml`. |
 
 #### `settings.android.signing`
 
