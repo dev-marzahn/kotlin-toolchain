@@ -13,6 +13,7 @@ import org.jetbrains.amper.frontend.LeafFragment
 import org.jetbrains.amper.frontend.Platform
 import org.jetbrains.amper.frontend.isDescendantOf
 import org.jetbrains.amper.tasks.native.NativeTaskType
+import org.jetbrains.amper.util.BuildType
 import org.jetbrains.amper.util.BuildVariant
 
 internal fun compilationTaskNameFor(
@@ -52,6 +53,20 @@ internal fun dependencyCompilationTaskNameFor(
     isTest = false,
     variant = BuildVariant(variant.buildType),
 )
+
+internal fun dependencyJarTaskNameFor(
+    dependency: AmperModule,
+    platform: Platform,
+    buildType: BuildType,
+): TaskName {
+    val providedPlatform = dependency.platformProvidedFor(platform)
+    return CommonTaskType.Jar.getTaskName(
+        module = dependency,
+        platform = providedPlatform,
+        isTest = false,
+        buildType = buildType.takeIf { providedPlatform == Platform.ANDROID },
+    )
+}
 
 internal fun AmperModule.platformProvidedFor(dependentPlatform: Platform): Platform = when {
     dependentPlatform in leafPlatforms -> dependentPlatform

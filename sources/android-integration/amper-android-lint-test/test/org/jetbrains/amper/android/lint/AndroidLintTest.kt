@@ -55,6 +55,15 @@ class AndroidLintTest {
     }
 
     @Test
+    fun `gives each of two problems on one line its column`() = lintTest {
+        app.kotlinFile.write("""val folders = "/sdcard/Download" to "/sdcard/Music"""")
+
+        val findings = completedCheck(app.lintModule()).findings.filter { it.id == "SdCardPath" }
+
+        assertEquals([1 to 16, 1 to 38], findings.map { it.line to it.column })
+    }
+
+    @Test
     fun `writes a missing baseline, then returns only what is not in it`() = lintTest {
         val settings = LintSettings(baseline = app.directory / "lint-baseline.xml")
 

@@ -13,6 +13,7 @@ data class LintFinding(
     val message: String,
     val file: Path,
     val line: Int?,
+    val column: Int?,
 )
 
 enum class LintSeverity { Fatal, Error, Warning, Hint }

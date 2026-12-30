@@ -13,6 +13,7 @@ internal fun readFindings(xmlReport: Path, moduleDirectory: Path): List<LintFind
             message = issue.getAttribute("message"),
             file = moduleDirectory.resolve(location.getAttribute("file")),
             line = location.getAttribute("line").toIntOrNull(),
+            column = location.getAttribute("column").toIntOrNull(),
         )
     }
 
