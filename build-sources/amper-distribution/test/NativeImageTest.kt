@@ -49,6 +49,7 @@ class NativeImageTest {
         val nativeImage = (graalVmHome / "bin").createDirectories() / "native-image"
         nativeImage.writeText("#!/bin/sh\nprintf '%s\\n' \"$@\" > '$file'\n")
         nativeImage.setPosixFilePermissions(PosixFilePermissions.fromString("rwx------"))
+        writeGraalVmVersionAndLicense(graalVmHome)
         return graalVmHome
     }
 }

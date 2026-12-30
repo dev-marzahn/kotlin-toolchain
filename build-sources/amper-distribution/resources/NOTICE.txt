@@ -2,12 +2,14 @@ This software includes code from the Kotlin Toolchain
 Copyright (C) JetBrains s.r.o.
 https://www.jetbrains.com
 
-This software is distributed under the Apache 2.0 license.
-The full text of the license is available at:
+This is a changed version of the Kotlin Toolchain. It is not made or endorsed
+by JetBrains or the Kotlin Foundation. CHANGES.txt says what was changed.
+
+Except for the third-party components, this software is distributed under the
+Apache 2.0 license. The full text of the license is available at:
     licenses/Apache-2.0.txt
 
-Some third-party components may be included under separate licenses, see
-the corresponding sections below.
+The third-party components are under separate licenses, see the sections below.
 
 ===============================================================================
 THIRD-PARTY NOTICES
@@ -17,6 +19,41 @@ This product includes third-party software distributed under separate license
 terms. This file provides attribution and license information for those
 components. It is informational only and does not modify the terms of any
 upstream license.
+
+===============================================================================
+Libraries
+===============================================================================
+
+This list names each library, its version and its license, and where the license
+asks for it, its copyright notice or the address of its source code:
+    licenses/THIRD-PARTY.txt
+
+===============================================================================
+Oracle GraalVM and the Kotlin compilers (macOS and Linux)
+===============================================================================
+
+The archives for macOS and Linux contain three native executables:
+    - bin/kotlin-cli
+    - compilers/kotlin-compiler/kotlin-compiler
+    - compilers/konan-compiler/konan-compiler
+
+They contain parts of Oracle GraalVM. These parts are not under the Apache 2.0
+license, but under the GraalVM Free Terms and Conditions. They may only be
+passed on free of charge and under the same terms:
+    licenses/GraalVM-GFTC.txt
+
+GraalVM's own notices for the third-party software in these parts:
+    licenses/graalvm/
+
+kotlin-compiler and konan-compiler also contain the compilers of Kotlin and
+Kotlin/Native. Their license, notice and third-party licenses:
+    licenses/kotlin/
+
+The libraries compiled into these two executables, some of which are not in the
+archive as files of their own:
+    licenses/THIRD-PARTY-COMPILERS.txt
+
+The archive for other systems contains neither the executables nor these files.
 
 ===============================================================================
 BusyBox for Windows (busybox-w32)
@@ -45,7 +82,7 @@ License:
 
     The full text of the GNU General Public License, version 2, is included
     in this distribution at:
-        licenses/GPL-2.txt
+        licenses/GPL-2.0.txt
 
 Included binaries:
     - bin/busybox64u.exe   (Windows x86_64 / AMD64 build)

@@ -29,6 +29,7 @@ fun buildDist(
     @Output distribution: Distribution,
     @Input unpackedDistDir: Path,
 ) {
+    checkNotices(unpackedDistDir, noticesOfNativeArchives)
     val cliTgzPath = distribution.cliTgz.createParentDirectories()
 
     println("Writing CLI distribution to $cliTgzPath")
