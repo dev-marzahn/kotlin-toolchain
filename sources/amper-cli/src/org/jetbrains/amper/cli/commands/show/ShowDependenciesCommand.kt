@@ -21,7 +21,9 @@ import org.jetbrains.amper.cli.options.moduleFilter
 import org.jetbrains.amper.cli.options.platformGroupOption
 import org.jetbrains.amper.cli.options.selectModules
 import org.jetbrains.amper.cli.options.validLeavesIn
+import org.jetbrains.amper.cli.options.variantOption
 import org.jetbrains.amper.cli.userReadableError
+import org.jetbrains.amper.cli.variantsToShow
 import org.jetbrains.amper.dependency.resolution.DependencyNode
 import org.jetbrains.amper.dependency.resolution.MavenCoordinates
 import org.jetbrains.amper.dependency.resolution.ResolutionScope
@@ -90,13 +92,19 @@ internal class ShowDependenciesCommand: AmperModelAwareCommand(name = "dependenc
         )
         .multiple(default = listOf(ResolutionScope.COMPILE, ResolutionScope.RUNTIME))
 
+    private val variant by variantOption(
+        help = "Show the dependencies of the specified variant of an Android application. " +
+                "If the application has `variants` in its module file, the debug variant is shown by default.",
+    )
+
     override fun help(context: com.github.ajalt.clikt.core.Context): String = "Print the resolved dependencies graph of the module"
 
     override suspend fun run(cliContext: ProjectCliContext, model: Model) {
         val selectedModules = moduleFilter.selectModules(projectModules = model.modules)
+        val variantsToShow = selectedModules.variantsToShow(variant)
         selectedModules.forEachEndAware { isLast, selectedModule ->
             printModuleDependencies(
-                module = selectedModule, cliContext = cliContext,
+                module = selectedModule, variant = variantsToShow.getValue(selectedModule)?.name, cliContext = cliContext,
                 // When using --all-modules, the user most likely just wants to filter "all" dependencies based on the
                 // platforms and is ok ignoring some modules that don't have these platforms.
                 failOnUnsupportedPlatforms = moduleFilter !is ModuleFilter.All,
@@ -107,7 +115,12 @@ internal class ShowDependenciesCommand: AmperModelAwareCommand(name = "dependenc
         }
     }
 
-    private suspend fun printModuleDependencies(module: AmperModule, cliContext: ProjectCliContext, failOnUnsupportedPlatforms: Boolean) {
+    private suspend fun printModuleDependencies(
+        module: AmperModule,
+        variant: String?,
+        cliContext: ProjectCliContext,
+        failOnUnsupportedPlatforms: Boolean,
+    ) {
         val platformSetsToResolveFor = if (platformGroups.isEmpty()) {
             module.fragments.map { it.platforms }.distinct()
         } else {
@@ -120,8 +133,9 @@ internal class ShowDependenciesCommand: AmperModelAwareCommand(name = "dependenc
 
         val mavenCoordinates = filter?.resolveFilter()
 
-        val resolvedModuleDependencies = module.resolveDependencies(platformSetsToResolveFor, cliContext)
+        val resolvedModuleDependencies = module.resolveDependencies(variant, platformSetsToResolveFor, cliContext)
 
+        if (variant != null) terminal.println("Android variant: $variant")
         printDependencies(
             mavenCoordinates,
             module,
@@ -129,7 +143,18 @@ internal class ShowDependenciesCommand: AmperModelAwareCommand(name = "dependenc
             resolvedModuleDependencies, filter)
     }
 
+    private fun AmperModule.dependenciesOf(variant: String?, cliContext: ProjectCliContext): ModuleDependencies {
+        val resolutionSettings = AmperResolutionSettings(
+            userCacheRoot = commonOptions.sharedCachesRoot,
+            incrementalCache = cliContext.incrementalCache,
+            openTelemetry = GlobalOpenTelemetry.get(),
+        )
+        val dependencies = with(ModuleDependencies) { moduleDependencies(resolutionSettings) }
+        return if (variant == null) dependencies else dependencies.forAndroidVariant(variant)
+    }
+
     private suspend fun AmperModule.resolveDependencies(
+        variant: String?,
         platformSetsToResolveFor: List<Set<Platform>>,
         cliContext: ProjectCliContext
     ): List<DependencyNode> {
@@ -140,12 +165,8 @@ internal class ShowDependenciesCommand: AmperModelAwareCommand(name = "dependenc
             //  but not for many combined graphs, see [isConstraintAffectingTheGraph])
             ModuleDependencies
                 .resolveModuleDependencies(
-                    modules = listOf(this@resolveDependencies),
-                    resolutionSettings = AmperResolutionSettings(
-                        userCacheRoot = commonOptions.sharedCachesRoot,
-                        incrementalCache = cliContext.incrementalCache,
-                        openTelemetry = GlobalOpenTelemetry.get(),
-                    ),
+                    moduleDependenciesList = [dependenciesOf(variant, cliContext)],
+                    leafPlatformsOnly = false,
                     // Filtering by scope and platforms is done later
                     filter = ModuleResolutionFilter(
                         resolutionType = if (includeTests) ResolutionType.ALL else ResolutionType.MAIN,

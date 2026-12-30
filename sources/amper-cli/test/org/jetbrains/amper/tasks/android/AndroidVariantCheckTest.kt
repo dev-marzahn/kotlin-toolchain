@@ -46,7 +46,6 @@ class AndroidVariantCheckTest {
             """
             Task ':app:checkVariantsAndroid' failed: This version doesn't support dependencies or folders of a single Android variant yet. Remove these from the module 'app':
               - variant 'release': forbiddenDependencies
-              - variant 'smoke': dependencies
               - variant 'debug': res@debug
               - variant 'release': resources@release
               - variant 'release': testResources@release

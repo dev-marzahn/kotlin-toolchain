@@ -6,6 +6,8 @@ import org.jetbrains.amper.cli.context.ProjectCliContext
 import org.jetbrains.amper.core.AmperUserCacheRoot
 import org.jetbrains.amper.engine.TaskGraph
 import org.jetbrains.amper.events.sink.NoopEventSink
+import org.jetbrains.amper.frontend.AmperModule
+import org.jetbrains.amper.frontend.Model
 import org.jetbrains.amper.frontend.TaskId
 import org.jetbrains.amper.frontend.aomBuilder.readProjectModel
 import org.jetbrains.amper.frontend.project.AmperProjectContext
@@ -24,27 +26,34 @@ internal class AndroidTestProject(private val rootDir: Path) {
         (rootDir / path).createParentDirectories().writeText(content.trimIndent())
     }
 
+    suspend fun modules(): List<AmperModule> =
+        with(CollectingProblemReporter()) { readModel(projectContext()) }.modules
+
     suspend fun backend(): AmperBackend {
         val problemReporter = CollectingProblemReporter()
-        return with(problemReporter) {
-            val projectContext = checkNotNull(
-                AmperProjectContext.create(rootDir = rootDir, buildDir = (rootDir / "build").createDirectories())
-            )
-            val model = projectContext.readProjectModel(pluginData = [], mavenPluginXmls = [])
-            assertEquals([], problemReporter.problems.map { it.message })
-            AmperBackend(
-                context = ProjectCliContext(
-                    commandName = "variants-test",
-                    userCacheRoot = AmperUserCacheRoot(Dirs.userCacheRoot),
-                    terminal = Terminal(),
-                    problemReporter = problemReporter,
-                    projectContext = projectContext,
-                ),
-                model = model,
-                runSettings = AllRunSettings(),
-                globalEventSink = NoopEventSink,
-            )
-        }
+        val projectContext = problemReporter.projectContext()
+        return AmperBackend(
+            context = ProjectCliContext(
+                commandName = "variants-test",
+                userCacheRoot = AmperUserCacheRoot(Dirs.userCacheRoot),
+                terminal = Terminal(),
+                problemReporter = problemReporter,
+                projectContext = projectContext,
+            ),
+            model = problemReporter.readModel(projectContext),
+            runSettings = AllRunSettings(),
+            globalEventSink = NoopEventSink,
+        )
+    }
+
+    private fun CollectingProblemReporter.projectContext(): AmperProjectContext = checkNotNull(
+        AmperProjectContext.create(rootDir = rootDir, buildDir = (rootDir / "build").createDirectories())
+    )
+
+    private suspend fun CollectingProblemReporter.readModel(projectContext: AmperProjectContext): Model {
+        val model = projectContext.readProjectModel(pluginData = [], mavenPluginXmls = [])
+        assertEquals([], problems.map { it.message })
+        return model
     }
 }
 

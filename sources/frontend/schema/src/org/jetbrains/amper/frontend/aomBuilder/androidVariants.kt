@@ -2,6 +2,8 @@ package org.jetbrains.amper.frontend.aomBuilder
 
 import org.jetbrains.amper.frontend.AndroidSigning
 import org.jetbrains.amper.frontend.AndroidVariant
+import org.jetbrains.amper.frontend.Fragment
+import org.jetbrains.amper.frontend.LeafFragment
 import org.jetbrains.amper.frontend.Notation
 import org.jetbrains.amper.frontend.schema.AndroidSigningKey
 import org.jetbrains.amper.frontend.schema.AndroidSigningSettings
@@ -21,6 +23,13 @@ internal val Module.describedAndroidVariants: Map<String, AndroidVariantSettings
 
 internal fun Map<String, AndroidVariantSettings>.baseOf(variant: String): String? =
     if (variant in builtInAndroidVariants) null else this[variant]?.basedOn
+
+internal val Fragment.dependenciesInAnyAndroidVariant: List<Notation>
+    get() = if (this is LeafFragment && !isTest) {
+        externalDependencies + module.androidVariants.flatMap { it.dependencies }
+    } else {
+        externalDependencies
+    }
 
 internal fun DefaultModule.buildAndroidVariants(resolveDependency: (Dependency) -> Notation?): List<AndroidVariant> {
     if (type != ProductType.ANDROID_APP) return []
