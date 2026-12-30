@@ -4,11 +4,9 @@ import org.jetbrains.amper.cli.runtime.fallBackToJvmCompiler
 import org.jetbrains.amper.frontend.schema.KotlinVersion
 import org.jetbrains.amper.jdk.provisioning.Jdk
 import org.jetbrains.amper.kotlin.native.KonanDistribution
-import kotlin.io.path.Path
+import java.nio.file.Path
 import kotlin.io.path.name
 import kotlin.io.path.pathString
-
-private const val pluginOption = "-Xplugin="
 
 private val bundledPluginNames: List<String> = [
     "kotlin-allopen-compiler-plugin",
@@ -23,16 +21,8 @@ internal fun findBundledKonanCommand(
     jdk: Jdk,
     toolArguments: List<String>,
 ): List<String>? {
-    val requestedVersion = konanDistribution.kotlinVersion
-    if (KotlinVersion(requestedVersion) != bundledKotlinVersion) {
-        return fallBackToJvmCompiler(
-            "the bundled Kotlin/Native compiler has version ${bundledKotlinVersion.notation}, not $requestedVersion"
-        )
-    }
-    val unsupportedOption = toolArguments.find { !usesOnlyBundledPlugins(it) }
-    if (unsupportedOption != null) {
-        return fallBackToJvmCompiler("the bundled Kotlin/Native compiler doesn't support the option $unsupportedOption")
-    }
+    val reasonAgainstBundled = reasonAgainstBundledKonanCompiler(konanDistribution, toolArguments)
+    if (reasonAgainstBundled != null) return fallBackToJvmCompiler(reasonAgainstBundled)
     val executable = findBundledExecutable("konan-compiler")
         ?: return fallBackToJvmCompiler("the distribution contains no konan-compiler")
     val konanHome = konanDistribution.homeDir.pathString
@@ -45,9 +35,18 @@ internal fun findBundledKonanCommand(
     ]
 }
 
-private fun usesOnlyBundledPlugins(argument: String): Boolean {
-    if (!argument.startsWith(pluginOption)) return true
-    return argument.removePrefix(pluginOption).split(",").all { path ->
-        bundledPluginNames.any(Path(path).name::startsWith)
+internal fun reasonAgainstBundledKonanCompiler(
+    konanDistribution: KonanDistribution,
+    toolArguments: List<String>,
+): String? {
+    val requestedVersion = konanDistribution.kotlinVersion
+    if (KotlinVersion(requestedVersion) != bundledKotlinVersion) {
+        return "the bundled Kotlin/Native compiler has version ${bundledKotlinVersion.notation}, not $requestedVersion"
     }
+    val missingPlugin = pluginClasspathNamedIn(toolArguments, compilerDirectory = konanDistribution.homeDir)
+        .find { !isBundledPlugin(it) }
+        ?: return null
+    return "the bundled Kotlin/Native compiler doesn't contain the plugin ${missingPlugin.pathString}"
 }
+
+private fun isBundledPlugin(plugin: Path): Boolean = bundledPluginNames.any(plugin.name::startsWith)

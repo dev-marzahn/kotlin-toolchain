@@ -41,7 +41,7 @@ At the moment, we’re working on extensibility, publication, and exploring Mave
 
 ### Will the Kotlin Toolchain be open source?
 
-The Kotlin Toolchain is already open source. Check out our [GitHub repository](https://github.com/JetBrains/kotlin-toolchain) to see what we're 
+The Kotlin Toolchain is already open source. Check out our [GitHub repository](https://github.com/dev-marzahn/kotlin-toolchain) to see what we're 
 up to!
 
 ### When will the Kotlin Toolchain be released as stable?

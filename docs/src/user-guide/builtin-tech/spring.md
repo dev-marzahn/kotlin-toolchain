@@ -31,10 +31,7 @@ Setting `springBoot: enabled` performs the following actions:
 
 Mixed projects (containing Java and Kotlin sources simultaneously) are supported.
 
-Examples of Spring Boot projects:
-
-* [spring-petclinic]({{ examples_base_url }}/spring-petclinic)
-* [spring-petclinic-kotlin]({{ examples_base_url }}/spring-petclinic-kotlin)
+Example of a Spring Boot project: [spring-petclinic]({{ examples_base_url }}/spring-petclinic)
 
 You can also customize the version of the Spring Boot libraries using the full form of the configuration:
 ```yaml
