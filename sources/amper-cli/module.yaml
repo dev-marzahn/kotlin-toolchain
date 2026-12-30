@@ -34,6 +34,7 @@ dependencies:
   - //sources/frontend/dr
   - //sources/libraries/agent-detection
   - //sources/libraries/android-device-tests
+  - //sources/libraries/android-lint
   - //sources/libraries/android-packaging
   - //sources/libraries/async-processes
   - //sources/libraries/compose-resources

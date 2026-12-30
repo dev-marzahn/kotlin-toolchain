@@ -1,0 +1,9 @@
+product:
+  type: kmp/lib
+  platforms: [ jvm, android ]
+
+settings:
+  android:
+    lint:
+      config: <![Error] There is no file at `{{ testResources/ }}missing-lint.xml`. Create it, or correct the path in `config`.!>missing-lint.xml<!>
+      baseline: missing-baseline.xml

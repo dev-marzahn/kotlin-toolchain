@@ -499,15 +499,15 @@ class DiagnosticsTest : AbstractDependencyInsightsTest() {
     fun `exclusion hint for transitive dependency with unsupported capabilities`() = runModuleDependenciesTest {
         val buildProblem = unsupportedCapabilitiesProblems(module = "transitive").single()
 
-        assertTrue(buildProblem.isTransitive, "Dependency org.apache.groovy:groovy is expected to be transitive")
+        assertTrue(buildProblem.isTransitive, "Dependency at.yawk.lz4:lz4-java is expected to be transitive")
         assertContains(
             buildProblem.message,
             """
-                If `org.apache.groovy:groovy` is not needed, it could be excluded from the module dependencies:
+                If `at.yawk.lz4:lz4-java` is not needed, it could be excluded from the module dependencies:
                 settings:
                   internal:
                     excludeDependencies:
-                      - org.apache.groovy:groovy
+                      - at.yawk.lz4:lz4-java
             """.trimIndent()
         )
     }
@@ -516,9 +516,9 @@ class DiagnosticsTest : AbstractDependencyInsightsTest() {
     fun `no exclusion hint for direct dependency with unsupported capabilities`() = runModuleDependenciesTest {
         val buildProblem = unsupportedCapabilitiesProblems(module = "direct").single()
 
-        assertFalse(buildProblem.isTransitive, "Dependency org.apache.groovy:groovy is expected to be direct")
+        assertFalse(buildProblem.isTransitive, "Dependency at.yawk.lz4:lz4-java is expected to be direct")
         assertEquals(
-            "The library org.apache.groovy:groovy:5.0.3 cannot be used for jvm: " +
+            "The library at.yawk.lz4:lz4-java:1.10.1 cannot be used for jvm: " +
                     "its matching variants declare capabilities, which is not supported yet (KTC-5532)",
             buildProblem.message,
         )
@@ -531,7 +531,7 @@ class DiagnosticsTest : AbstractDependencyInsightsTest() {
             ideSyncTestResolutionInput,
             verifyMessages = false,
             module = module,
-            filter = ideSyncModuleResolutionFilter.copy(scope = ResolutionScope.COMPILE),
+            filter = ideSyncModuleResolutionFilter.copy(scope = ResolutionScope.RUNTIME),
         )
 
         val diagnosticsReporter = CollectingProblemReporter()

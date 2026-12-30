@@ -2711,6 +2711,7 @@ class MavenDependencyImpl internal constructor(
                 || variant.capabilities.isEmpty()
                 || variant.capabilities == listOf(toCapability())
                 || variant.isOneOfExceptions()
+                || variant.declaresLegacyGroupOf(toCapability())
                 || variant.isKotlinArchiveException()
 
     private fun AvailableAt.asDependency() = Dependency(group, module, Version(version))

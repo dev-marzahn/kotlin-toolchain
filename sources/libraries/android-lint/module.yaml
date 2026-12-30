@@ -1,0 +1,25 @@
+product: jvm/lib
+
+description: |
+  Runs Android Lint on a module and returns what it found.
+
+  This library drives Google's own Lint in a separate JVM, the way the Android Gradle Plugin does.
+  The caller passes Lint's classpath: `com.android.tools.lint:lint-gradle` with its runtime dependencies. The artifact
+  `com.android.tools.lint:lint` alone lacks Groovy, and Lint then crashes on a problem in a Gradle build file.
+
+  When Lint can't run some of its checks, it reports a `LintError`, and the result is a failure. Known limit: an
+  `<ignore>` with a `path` or `regexp` in a `lint.xml`, also under the id `all`, hides a `LintError` whose file or message
+  it matches. The check then completes without saying that checks are missing.
+
+  A baseline recorded with Gradle names files in Gradle's folders. Lint then gets a copy of it that names the Kotlin
+  Toolchain's folders, so Lint's own hints about the baseline name that copy in the work directory.
+
+apply:
+  - //sources/common.module-template.yaml
+
+dependencies:
+  - //sources/libraries/async-processes
+  - //sources/libraries/system-info
+
+test-dependencies:
+  - $libs.kotlinx.coroutines.test

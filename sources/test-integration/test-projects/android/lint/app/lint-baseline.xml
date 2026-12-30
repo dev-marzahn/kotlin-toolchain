@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<issues format="6" by="lint 9.5.3" type="baseline" client="gradle" dependencies="false" name="AGP (9.5.3)" variant="all" version="9.5.3">
+
+    <issue
+        id="SetTextI18n"
+        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
+        errorLine1="        findViewById&lt;TextView>(R.id.count).text = &quot;Saved: &quot; + describeCount(3)"
+        errorLine2="                                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/com/example/notes/MainActivity.kt"
+            line="12"
+            column="51"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="String literal in `setText` can not be translated. Use Android resources instead."
+        errorLine1="        findViewById&lt;TextView>(R.id.count).text = &quot;Saved: &quot; + describeCount(3)"
+        errorLine2="                                                   ~~~~~~~">
+        <location
+            file="src/main/kotlin/com/example/notes/MainActivity.kt"
+            line="12"
+            column="52"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;All notes&quot;, should use `@string` resource"
+        errorLine1="        android:text=&quot;All notes&quot; />"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/layout/main.xml"
+            line="10"
+            column="9"/>
+    </issue>
+
+</issues>

@@ -58,10 +58,7 @@ internal class ShowChecksCommand : AmperModelAwareCommand(name = "checks") {
     override suspend fun run(cliContext: ProjectCliContext, model: Model) {
         val selectedModules = (modules ?: ModuleFilter.All).selectModules(model.modules)
 
-        val allChecks = selectedModules.flatMap { it.checksFromPlugins }
-            .map { CheckEntry.Custom(it).name }
-            .distinct()
-            .plus(CheckEntry.Tests.name)
+        val allChecks = CheckEntry.availableFor(selectedModules, model).map { it.name }.distinct()
 
         val checksToShow = allChecks.run {
             pluginIdFilter?.let { filterByPluginId(model, it) } ?: this
