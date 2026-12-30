@@ -1,0 +1,8 @@
+product: android/test
+testedApp: ../app
+
+dependencies:
+  - <![Error] `app` is the `testedApp` of this module, so its classes cannot be in the test APK too. Remove this dependency.!>../app<!>
+
+test-dependencies:
+  - <![Error] `app` is the `testedApp` of this module, so its classes cannot be in the test APK too. Remove this dependency.!>../app: compile-only<!>

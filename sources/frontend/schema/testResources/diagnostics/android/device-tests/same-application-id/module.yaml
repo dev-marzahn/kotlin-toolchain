@@ -1,0 +1,7 @@
+product: android/test
+testedApp: ../app
+
+settings:
+  android:
+    applicationId: <![Error] The test APK would have the application ID of the tested app, `com.example.app`, and a device cannot have both installed. Set `settings.android.applicationId` to another ID, for example `com.example.app.test`.!>com.example.app<!>
+    namespace: com.example.walk

@@ -63,7 +63,7 @@ class AndroidSettings : SchemaNode() {
             "If you need to change the package name for the generated `R` and `BuildConfig` " +
             "classes, leave the `applicationId` untouched, and set the `namespace` explicitly. " +
             "[Read more](https://developer.android.com/build/configure-app-module#set-application-id)")
-    @ProductTypeSpecific(ProductType.ANDROID_APP)
+    @ProductTypeSpecific(ProductType.ANDROID_APP, ProductType.ANDROID_TEST)
     @NotBlank
     val applicationId by nullableValue<String>()
 

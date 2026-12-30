@@ -89,6 +89,11 @@ class Module : Base() {
             "based on one of the variants")
     val variants by nullableValue<Map<TraceableString, AndroidVariantSettings>>()
 
+    @PlatformAgnostic
+    @ProductTypeSpecific(ProductType.ANDROID_TEST, isErrorInOtherProducts = true)
+    @SchemaDoc("The folder of the `android/app` module that the tests of this `android/test` module open and drive")
+    val testedApp by nullableValue<Path>()
+
     @ProductTypeSpecific(ProductType.JVM_AMPER_PLUGIN)
     val pluginInfo by nullableValue<PluginDeclarationSchema>()
 }
