@@ -39,6 +39,7 @@ import org.jetbrains.amper.dependency.resolution.distinctBfsSequence
 import org.jetbrains.amper.dependency.resolution.getDependenciesGraphInput
 import org.jetbrains.amper.dependency.resolution.infoSpanBuilder
 import org.jetbrains.amper.frontend.AmperModule
+import org.jetbrains.amper.frontend.AndroidVariant
 import org.jetbrains.amper.frontend.BomDependency
 import org.jetbrains.amper.frontend.Fragment
 import org.jetbrains.amper.frontend.Model
@@ -77,7 +78,14 @@ class ModuleDependencies private constructor(
     val module: AmperModule,
     private val resolutionSettings: AmperResolutionSettings,
     private val sharedResolutionCache: Cache,
+    val androidVariant: AndroidVariant? = null,
 ) {
+    val perAndroidVariantWithOwnDependencies: Map<AndroidVariant, ModuleDependencies> by lazy {
+        module.androidVariants
+            .filter { it.dependencies.isNotEmpty() }
+            .associateWith { ModuleDependencies(module, resolutionSettings, sharedResolutionCache, it) }
+    }
+
     private val mainDepsPerFragment: Map<Fragment, PerFragmentDependencies> =
         module.perFragmentDependencies(false)
 
@@ -114,8 +122,16 @@ class ModuleDependencies private constructor(
             .filter { it.isTest == isTest }
             .sortedBy { it.name }
             .associateBy(keySelector = { it }) {
-                PerFragmentDependencies(it, resolutionSettings, sharedResolutionCache)
+                PerFragmentDependencies(it, resolutionSettings, sharedResolutionCache, androidVariant)
             }
+
+    fun forAndroidVariant(name: String): ModuleDependencies {
+        check(androidVariant == null) { "These are already the dependencies of the variant ${androidVariant?.name}" }
+        if (module.androidVariants.isEmpty()) return this
+        val variant = module.androidVariants.find { it.name == name }
+            ?: error("Module ${module.userReadableName} has no Android variant '$name'")
+        return perAndroidVariantWithOwnDependencies[variant] ?: this
+    }
 
     /**
      * This method returns an unresolved graph of module dependencies for all leaf platforms.
@@ -150,7 +166,8 @@ class ModuleDependencies private constructor(
             rootCacheEntryKey = CacheEntryKey.CompositeCacheEntryKey(listOfNotNull(
                 module.uniqueModuleKey(),
                 "leaf platforms",
-                isForTests
+                isForTests,
+                androidVariant?.name,
             )).asRootCacheEntryKey(),
             children = leafPlatformDependencies,
             templateContext = resolutionSettings.toEmptyContext()
@@ -213,7 +230,8 @@ class ModuleDependencies private constructor(
                 rootCacheEntryKey = CacheEntryKey.CompositeCacheEntryKey(listOfNotNull(
                     module.uniqueModuleKey(),
                     "all platforms",
-                    isForTests
+                    isForTests,
+                    androidVariant?.name,
                 )).asRootCacheEntryKey(),
                 children = fragmentDependencies,
                 templateContext = resolutionSettings.toEmptyContext()
@@ -825,6 +843,7 @@ class PerFragmentDependencies(
     val fragment: Fragment,
     resolutionSettings: AmperResolutionSettings,
     sharedResolutionCache: Cache,
+    private val androidVariant: AndroidVariant? = null,
 ) {
     /**
      * This node represents a graph that contains external COMPILE dependencies of the module for the particular platform.
@@ -914,7 +933,7 @@ class PerFragmentDependencies(
             ?: throw IllegalArgumentException("Dependency resolution is not supported for the platform $it") }.toSet()
 
         val classpathResolutionFlow = Classpath(DependenciesFlowType.ClassPathType(
-            dependencyReason, resolutionPlatform, isTest, resolutionSettings.includeNonExportedNative
+            dependencyReason, resolutionPlatform, isTest, resolutionSettings.includeNonExportedNative, androidVariant
         ))
 
         return classpathResolutionFlow.directDependenciesGraph(

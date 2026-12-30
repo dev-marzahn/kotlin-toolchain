@@ -91,7 +91,8 @@ internal class AndroidRunTask(
 
         device.installPackage(apk.pathString, true, *extraArgs)
 
-        val activityName = findActivityToLaunch() ?: userReadableError("Could not find activity to launch")
+        val mergedManifest = dependenciesResult.requireSingleDependency<AndroidPrepareTask.Result>().mergedManifest
+        val activityName = findMainLauncherActivity(mergedManifest) ?: userReadableError("Could not find activity to launch")
 
         val outputReceiver = CollectingOutputReceiver()
         device.executeShellCommand(
@@ -183,13 +184,6 @@ internal class AndroidRunTask(
             removePrevious = true,
             editExisting = true,
         )
-    }
-
-    private fun findActivityToLaunch(): String? {
-        if (!app.manifest.exists()) {
-            userReadableError("AndroidManifest.xml not found in ${app.manifest.parent}")
-        }
-        return findMainLauncherActivity(app.manifest)
     }
 
     data class Result(val device: IDevice) : TaskResult

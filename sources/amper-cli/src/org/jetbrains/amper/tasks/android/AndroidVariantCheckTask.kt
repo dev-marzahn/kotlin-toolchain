@@ -8,6 +8,7 @@ import org.jetbrains.amper.engine.TaskName
 import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.tasks.EmptyTaskResult
 import org.jetbrains.amper.tasks.TaskResult
+import org.slf4j.LoggerFactory
 
 internal class AndroidVariantCheckTask(
     override val taskName: TaskName,
@@ -18,16 +19,32 @@ internal class AndroidVariantCheckTask(
 
     context(executionContext: TaskGraphExecutionContext)
     override suspend fun run(dependenciesResult: List<TaskResult>): TaskResult {
-        val unsupported = module.unsupportedVariantProperties() + module.unsupportedVariantFolders()
-        if (unsupported.isNotEmpty()) {
-            userReadableError(
-                "This version doesn't support dependencies or folders of a single Android variant yet. " +
-                        "Remove these from the module '${module.userReadableName}':\n" +
-                        unsupported.joinToString("\n") { "  - variant '${it.variant}': ${it.part}" }
-            )
-        }
+        refuseUnsupportedParts()
+        warnAboutUnknownVariants()
         return EmptyTaskResult
     }
+
+    private fun refuseUnsupportedParts() {
+        val unsupported = module.unsupportedVariantFolders()
+        if (unsupported.isEmpty()) return
+        userReadableError(
+            "This version doesn't support these parts of a single Android variant yet. " +
+                    "Remove them from the module '${module.userReadableName}':\n" +
+                    unsupported.joinToString("\n") { "  - variant '${it.variant}': ${it.part}" }
+        )
+    }
+
+    private fun warnAboutUnknownVariants() {
+        val folders = module.unknownVariantFolders()
+        if (folders.isEmpty()) return
+        logger.warn(
+            "These folders of the module '${module.userReadableName}' are ignored, because it has no Android variant, " +
+                    "platform or alias of that name: ${folders.joinToString()}. " +
+                    "Its variants are: ${module.androidVariants.joinToString { it.name }}"
+        )
+    }
+
+    private val logger = LoggerFactory.getLogger(javaClass)
 }
 
 internal data class UnsupportedVariantPart(val variant: String, val part: String)

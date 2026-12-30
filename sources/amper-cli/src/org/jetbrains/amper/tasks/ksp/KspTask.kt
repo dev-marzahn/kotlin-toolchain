@@ -48,6 +48,7 @@ import org.jetbrains.amper.tasks.ClasspathElementType
 import org.jetbrains.amper.tasks.ClasspathProvider
 import org.jetbrains.amper.tasks.TaskOutputRoot
 import org.jetbrains.amper.tasks.TaskResult
+import org.jetbrains.amper.tasks.android.foldersOfVariant
 import org.jetbrains.amper.tasks.artifacts.ArtifactTaskBase
 import org.jetbrains.amper.tasks.artifacts.KotlinJavaSourceDirArtifact
 import org.jetbrains.amper.tasks.artifacts.Selectors
@@ -111,6 +112,8 @@ internal class KspTask(
             predicate = { selector.predicate(it) && it !is KspGeneratedKotlinJavaSourceDirArtifact },
         )
     }
+
+    private val variantFolders = module.foldersOfVariant(androidVariant, isTest)
 
     private val generatedCodeRoot = buildOutputRoot.generatedCodeRoot(androidVariant)
 
@@ -219,7 +222,9 @@ internal class KspTask(
     ) {
         val compilationSettings = fragments.singleLeafFragment().serializableCompilationSettings()
         val kspCompilationType = KspCompilationType.forPlatform(platform)
-        val sources = (fragments.flatMap { it.sourceRoots } + additionalSourceDirs.map { it.path }).filter { it.exists() }
+        val possibleSources = fragments.flatMap { it.sourceRoots } + additionalSourceDirs.map { it.path } +
+                listOfNotNull(variantFolders?.sources)
+        val sources = possibleSources.filter { it.exists() }
         val sharedConfig: KspConfig.Builder.() -> Unit = {
             // KSP sees the same module name as the compile task of the compilation it processes: the version-gated,
             // group-qualified JVM module name for JVM/Android, and the qualified klib unique name otherwise.

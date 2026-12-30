@@ -33,7 +33,7 @@ class Aapt2(private val buildTools: Path) {
     suspend fun link(androidJar: Path, request: ResourceLinkRequest) {
         val overlays = request.compiledResourcesByIncreasingPriority.flatMap { listOf("-R", it.pathString) }
         val linkArguments = listOf(
-            "link", "--auto-add-overlay", "--no-version-vectors",
+            "link", "--auto-add-overlay", "--override-styles-instead-of-overlaying", "--no-version-vectors",
             "-I", androidJar.pathString,
             "--manifest", request.manifest.pathString,
             "-o", request.outputs.archive.pathString,

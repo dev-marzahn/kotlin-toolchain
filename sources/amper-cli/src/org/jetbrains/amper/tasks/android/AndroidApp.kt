@@ -11,7 +11,6 @@ import org.jetbrains.amper.frontend.Platform
 import org.jetbrains.amper.frontend.api.toStableJsonLikeString
 import org.jetbrains.amper.frontend.schema.AndroidSettings
 import org.jetbrains.amper.frontend.schema.effectiveNamespace
-import org.jetbrains.amper.frontend.singleSourceRoot
 import org.jetbrains.amper.util.BuildType
 import org.jetbrains.amper.util.BuildVariant
 import org.jetbrains.amper.util.buildVariant
@@ -26,14 +25,10 @@ internal class AndroidApp(val module: AmperModule, androidVariant: AndroidVarian
     val signing: AndroidAppSigning = AndroidAppSigning(androidVariant.signing, moduleDir)
     val settings: AndroidSettings = fragment.settings.android
 
-    val resources: Path = moduleDir / "res"
-    val assets: Path = moduleDir / "assets"
-    val nativeLibraries: Path = moduleDir / "jniLibs"
+    val folders: AndroidAppFolders = AndroidAppFolders(moduleDir)
+    val variantFolders: AndroidAppFolders = AndroidAppFolders.ofVariant(moduleDir, variant.name)
     val keepRules: Path = moduleDir / "proguard-rules.pro"
     val googleServicesConfiguration: Path = moduleDir / "google-services.json"
-
-    val manifest: Path
-        get() = fragment.singleSourceRoot("Android application must have a single source root") / "AndroidManifest.xml"
 
     val identity: AndroidAppIdentity
         get() = AndroidAppIdentity(

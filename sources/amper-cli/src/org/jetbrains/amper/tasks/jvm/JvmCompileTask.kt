@@ -70,6 +70,7 @@ import org.jetbrains.amper.tasks.CommonTaskUtils.userReadableList
 import org.jetbrains.amper.tasks.DownloadCompilerPluginsTask
 import org.jetbrains.amper.tasks.SourceRoot
 import org.jetbrains.amper.tasks.TaskResult
+import org.jetbrains.amper.tasks.android.foldersOfVariant
 import org.jetbrains.amper.tasks.artifacts.ArtifactTaskBase
 import org.jetbrains.amper.tasks.artifacts.JvmResourcesDirArtifact
 import org.jetbrains.amper.tasks.artifacts.KotlinJavaSourceDirArtifact
@@ -177,6 +178,8 @@ internal class JvmCompileTask(
         quantifier = Quantifier.AnyOrNone,
     ).usableIn(variant)
 
+    private val variantFolders = module.foldersOfVariant(variant, isTest)
+
     val taskOutputRoot get() = compiledJvmArtifact.path
 
     // This path is voluntarily not tied to the current module, so the snapshots are shared
@@ -220,7 +223,9 @@ internal class JvmCompileTask(
             .flatMap { it.sourceRoots }
             .distinctBy { it.path } // Need to remove duplicates, because a same path can be provided by multiple providers.
 
-        val additionalSources = additionalArtifactSources + additionalSourceRootsFromMaven
+        val variantSources = variantFolders?.let { SourceRoot(fragments.singleLeafFragment().name, it.sources) }
+
+        val additionalSources = additionalArtifactSources + additionalSourceRootsFromMaven + listOfNotNull(variantSources)
 
         val additionalResources = additionalResourcesDirs.map { artifact ->
             SourceRoot(
@@ -250,7 +255,8 @@ internal class JvmCompileTask(
         )
 
         val sources = fragments.flatMap { it.sourceRoots }.map { it.toAbsolutePath() } + additionalSources.map { it.path }
-        val resources = fragments.map { it.resourcesPath }.map { it.toAbsolutePath() } + additionalResources.map { it.path }
+        val resources = fragments.map { it.resourcesPath }.map { it.toAbsolutePath() } + additionalResources.map { it.path } +
+                listOfNotNull(variantFolders?.javaResources)
         val inputFiles = buildList {
             addAll(sources)
             addAll(resources)
@@ -272,15 +278,6 @@ internal class JvmCompileTask(
                 // output changed, we need to discard the caches along with the outputs and compile from scratch.
                 is CacheMiss.DataChanged -> TrackedElementType.OutputFile in reason.changes
             }
-            if (shouldWipeICCache || !compileJavaIncrementally) { // otherwise we keep compiler outputs to update incrementally
-                compiledJvmArtifact.javaCompilerOutputRoot.deleteRecursively()
-                compiledJvmArtifact.jicDataDir.deleteRecursively()
-            }
-            if (shouldWipeICCache || !userSettings.kotlin.compileIncrementally) { // otherwise we keep compiler outputs to update incrementally
-                compiledJvmArtifact.kotlinCompilerOutputRoot.deleteRecursively()
-                compiledJvmArtifact.kotlinIcDataDir.deleteRecursively()
-            }
-
             val nonEmptySourceDirs = sources
                 .filter {
                     when {
@@ -291,6 +288,17 @@ internal class JvmCompileTask(
                     }
                 }
 
+            val sourceFiles = SourceFiles.inDirectories(nonEmptySourceDirs)
+            if (shouldWipeICCache || !compileJavaIncrementally || sourceFiles.java.isEmpty()) {
+                compiledJvmArtifact.javaCompilerOutputRoot.deleteRecursively()
+                compiledJvmArtifact.jicDataDir.deleteRecursively()
+            }
+            if (shouldWipeICCache || !userSettings.kotlin.compileIncrementally || sourceFiles.kotlin.isEmpty()) {
+                compiledJvmArtifact.kotlinCompilerOutputRoot.deleteRecursively()
+                compiledJvmArtifact.kotlinIcDataDir.deleteRecursively()
+            }
+            if (sourceFiles.kotlin.isEmpty()) compiledJvmArtifact.kotlinAbiRoot.deleteRecursively()
+
             val outputPaths = mutableListOf<Path>()
             val allCompilerProblems = mutableListOf<CompilerBuildProblem>()
 
@@ -299,6 +307,7 @@ internal class JvmCompileTask(
                 val result = compileSources(
                     jdk = jdk,
                     sourceDirectories = nonEmptySourceDirs,
+                    sourceFiles = sourceFiles,
                     additionalSources = additionalSources,
                     userSettings = userSettings,
                     kotlinToolchainsResult = kotlinToolchainsResult,
@@ -344,9 +353,7 @@ internal class JvmCompileTask(
                 }
                 logger.debug("Copying resources from '{}' to '{}'...", resource, dest)
 
-                // if we compile incrementally, then we don't clean the output dir => overwrite instead of failing that a file exists
-                val overwrite = compileJavaIncrementally || userSettings.kotlin.compileIncrementally
-                BuildPrimitives.copy(from = resource, to = dest, overwrite = overwrite)
+                BuildPrimitives.copy(from = resource, to = dest, overwrite = true)
             }
 
             return@execute IncrementalCache.ExecutionResult(
@@ -373,6 +380,7 @@ internal class JvmCompileTask(
     private suspend fun compileSources(
         jdk: Jdk,
         sourceDirectories: List<Path>,
+        sourceFiles: SourceFiles,
         additionalSources: List<SourceRoot>,
         userSettings: CompilationUserSettings,
         kotlinToolchainsResult: ProvideKotlinToolchainsTask.Result,
@@ -389,13 +397,10 @@ internal class JvmCompileTask(
             }
         }
 
-        val sourcesFiles = sourceDirectories.flatMap { it.walk() }
-        val kotlinFilesToCompile = sourcesFiles.filter { it.extension == "kt" }
-        val javaFilesToCompile = sourcesFiles.filter { it.extension == "java" }
         val allCompilerProblems = mutableListOf<CompilerBuildProblem>()
         var didCompileSomething = false
 
-        if (kotlinFilesToCompile.isNotEmpty()) {
+        if (sourceFiles.kotlin.isNotEmpty()) {
             // Enable multi-platform support only if targeting other than JVM platforms
             // or having a common and JVM fragments (like src and src@jvm directories)
             val isMultiplatform = (module.leafPlatforms - Platform.JVM).isNotEmpty() || sourceDirectories.size > 1
@@ -407,7 +412,7 @@ internal class JvmCompileTask(
                 isMultiplatform = isMultiplatform,
                 classpath = classpath,
                 jdk = jdk,
-                sourceFiles = kotlinFilesToCompile + javaFilesToCompile,
+                sourceFiles = sourceFiles.kotlin + sourceFiles.java,
                 additionalSourceRoots = additionalSources,
                 friendPaths = friendPaths,
                 tempRoot = tempRoot,
@@ -416,14 +421,14 @@ internal class JvmCompileTask(
             didCompileSomething = result.didCompileSomething
         }
 
-        if (javaFilesToCompile.isNotEmpty()) {
+        if (sourceFiles.java.isNotEmpty()) {
             compileJavaSources(
                 jdk = jdk,
                 userSettings = userSettings,
                 classpath = classpath + listOf(compiledJvmArtifact.kotlinCompilerOutputRoot),
                 processorClasspath = javaAnnotationProcessorClasspath,
                 processorGeneratedDir = javaAnnotationProcessorsGeneratedDir,
-                javaSourceFiles = javaFilesToCompile,
+                javaSourceFiles = sourceFiles.java,
                 tempRoot = tempRoot,
             )
             didCompileSomething = true // we don't have the information for Java compilation for now
@@ -859,6 +864,18 @@ internal class JvmCompileTask(
     }
 
     private val logger = LoggerFactory.getLogger(javaClass)
+}
+
+private class SourceFiles(val kotlin: List<Path>, val java: List<Path>) {
+    companion object {
+        fun inDirectories(directories: List<Path>): SourceFiles {
+            val files = directories.flatMap { it.walk() }
+            return SourceFiles(
+                kotlin = files.filter { it.extension == "kt" },
+                java = files.filter { it.extension == "java" },
+            )
+        }
+    }
 }
 
 private fun buildAnnotationProcessorArgs(

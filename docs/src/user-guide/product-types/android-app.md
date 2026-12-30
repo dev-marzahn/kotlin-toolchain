@@ -107,9 +107,10 @@ available options.
 An Android package may carry pre-compiled native libraries (`.so` files) grouped by
 [ABI](https://developer.android.com/ndk/guides/abis)s, and by default it carries every ABI it can find.
 
-Native libraries come from two sources: the module's own [`jniLibs` directory](#module-layout), and those
-dependencies of the module that contain native libraries, each bringing the ABIs it was built for. Most dependencies
-contain none at all, but the ones that do could have different ABIs coverage.
+Native libraries come from three sources: the module's own [`jniLibs` directory](#module-layout), the
+[`jniLibs@` directory of the variant](#folders-of-one-variant), and those dependencies that contain native libraries,
+each bringing the ABIs it was built for. Most dependencies contain none at all, but the ones that do could have different
+ABIs coverage.
 
 This matters because Android picks a single ABI per installation: it takes the first entry of the device's supported
 ABI list that is present in the package, and then only that one `lib/<abi>/` directory is used. If an ABI doesn't
@@ -232,6 +233,9 @@ A variant takes over the build type and the signing of the variant it is based o
 | `debug`   | yes        | no                                | the debug key of your machine                         |
 | `release` | no         | yes                               | the keystore in `settings.android.signing`, if [signing](#signing) is enabled |
 
+It takes over nothing else: [dependencies](#dependencies-of-one-variant), [folders](#folders-of-one-variant) and
+[forbidden dependencies](#keeping-a-dependency-out-of-a-variant) belong only to the variant that has them.
+
 All variants have the module's application ID, so a device can have only one of them installed at a time.
 
 To sign a variant with a keystore of its own, give it a properties file of its own, with the same property names as
@@ -259,6 +263,122 @@ Only `release` and the variants that go back to it can be packaged as an AAB.
 
 See the [`variants` reference](../../reference/module.md#variants) for the rules for names, and
 [Choosing a variant](../../cli/index.md#choosing-a-variant) for what `-v` does in the other modules of the project.
+
+### Dependencies of one variant
+
+The `dependencies` of a variant are added to those of the module. In this example, `debug` and `smoke` contain the
+`demo` module, and `release` doesn't:
+
+```yaml title="android-app/module.yaml"
+dependencies:
+  - //common
+
+variants:
+  debug:
+    dependencies:
+      - //demo
+  smoke:
+    basedOn: release
+    signing: debug
+    dependencies:
+      - //demo
+```
+
+The versions of libraries are resolved for each variant, so two variants can have different versions of the same library.
+
+`kotlin build -m android-app -v release` doesn't compile `demo`. Without `-m`, `build` compiles every module of the
+project, including `demo`, but the release APK still doesn't contain it.
+
+### Folders of one variant
+
+Add `@` and the name of a variant to the name of a folder to use its files only in that variant. This works for `debug`,
+`release` and the variants you add:
+
+| Folder             | Contains                                 | If the module has the same                                          |
+|--------------------|------------------------------------------|---------------------------------------------------------------------|
+| `src@smoke/`       | Kotlin and Java code                     | The build fails if a class is also in `src/`.                       |
+| `src@smoke/`       | `AndroidManifest.xml`                    | The two manifests are merged.                                       |
+| `res@smoke/`       | Android resources                        | The variant's file wins. In `values`, the variant's resource wins.  |
+| `resources@smoke/` | Java resources                           | The variant's file wins.                                            |
+| `assets@smoke/`    | Assets                                   | The variant's file wins.                                            |
+| `jniLibs@smoke/`   | Native libraries, in a folder per ABI    | The variant's file wins.                                            |
+
+To give each variant its own version of a class, put the class into the `src@` folder of every variant and not into
+`src/`. Here, `MainActivity` uses `VariantTexts`, and `smoke` also has its own app name and an additional permission:
+
+```text
+android-app/
+├─ res/
+│  ╰─ values/
+│     ╰─ strings.xml
+├─ res@smoke/
+│  ╰─ values/
+│     ╰─ strings.xml
+├─ src/
+│  ├─ AndroidManifest.xml
+│  ╰─ MainActivity.kt
+├─ src@debug/
+│  ╰─ VariantTexts.kt
+├─ src@release/
+│  ╰─ VariantTexts.kt
+├─ src@smoke/
+│  ├─ AndroidManifest.xml
+│  ╰─ VariantTexts.kt
+╰─ module.yaml
+```
+
+```xml title="android-app/res@smoke/values/strings.xml"
+<resources>
+    <string name="app_name">My app (smoke)</string>
+</resources>
+```
+
+```xml title="android-app/src@smoke/AndroidManifest.xml"
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
+</manifest>
+```
+
+The manifest of a variant needs only what it adds or changes. If it sets an attribute that has another value in
+`src/AndroidManifest.xml`, the build fails unless the element has a
+[merge rule](https://developer.android.com/build/manage-manifests#merge_rule_markers) such as
+`tools:replace="android:label"`.
+
+A variant can't have Compose resources or tests of its own: the folders `composeResources@smoke`, `test@smoke`,
+`testResources@smoke` and `testComposeResources@smoke` are an error. If the name after `@` isn't a variant, a platform or
+an alias, the folder is ignored with a warning.
+
+### Keeping a dependency out of a variant
+
+A variant can also get a module or library through its other dependencies. List those that it must never contain under
+`forbiddenDependencies`:
+
+```yaml title="android-app/module.yaml"
+variants:
+  release:
+    forbiddenDependencies:
+      - //demo
+```
+
+If `common` depends on `demo`, then `build`, `run` and `package` fail for `release`, and the error shows where the
+dependency comes from:
+
+```text
+ERROR: Task ':android-app:checkForbiddenDependenciesAndroidRelease' failed: The variant 'release' of the module 'android-app' has dependencies that its 'forbiddenDependencies' name:
+  - demo: android-app -> common -> demo
+```
+
+- Write a library as `<groupId>:<artifactId>`. Every version of it is forbidden, even if the entry names one.
+- For a multiplatform library, `com.example:lib` also forbids its `lib-android` and `lib-jvm` modules. If the module for a
+  platform has a different name, add an entry for it.
+- Dependencies with the scope `compile-only` are allowed, because they aren't packaged.
+- To forbid a dependency in a variant based on `release` too, repeat the entry in that variant.
+
+To see everything a variant depends on, use `show dependencies`:
+
+```bash
+kotlin show dependencies -m android-app -v release
+```
 
 ## Publishing
 
