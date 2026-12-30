@@ -1,0 +1,53 @@
+package org.jetbrains.amper.tasks.android
+
+import org.jetbrains.amper.CliReportingMavenResolver
+import org.jetbrains.amper.android.lint.AndroidLint
+import org.jetbrains.amper.dependency.resolution.MavenCoordinates
+import org.jetbrains.amper.dependency.resolution.ResolutionPlatform
+import org.jetbrains.amper.dependency.resolution.ResolutionScope
+import org.jetbrains.amper.engine.ExecutionPool
+import org.jetbrains.amper.engine.Task
+import org.jetbrains.amper.engine.TaskGraphExecutionContext
+import org.jetbrains.amper.engine.TaskName
+import org.jetbrains.amper.engine.requireSingleDependency
+import org.jetbrains.amper.frontend.AmperModule
+import org.jetbrains.amper.frontend.dr.resolver.ModuleDependencies.Companion.toRepository
+import org.jetbrains.amper.incrementalcache.IncrementalCache
+import org.jetbrains.amper.tasks.ProvideKotlinCompilerRuntimeTask
+import org.jetbrains.amper.tasks.TaskResult
+import org.jetbrains.amper.tasks.toIncrementalCacheResult
+import java.nio.file.Path
+
+internal class ProvideAndroidLintTask(
+    override val taskName: TaskName,
+    private val module: AmperModule,
+    private val mavenResolver: CliReportingMavenResolver,
+    private val incrementalCache: IncrementalCache,
+    private val androidSdkHome: Path,
+) : Task {
+    override val executionPool: ExecutionPool
+        get() = ExecutionPool.IoIntensive
+
+    context(executionContext: TaskGraphExecutionContext)
+    override suspend fun run(dependenciesResult: List<TaskResult>): Result {
+        val version = module.androidMainFragment().settings.android.lint.version
+        val repositories = module.mavenResolveRepositories.map { it.toRepository() }.distinct()
+        val classpath = incrementalCache.execute(
+            key = taskName.id.value,
+            inputValues = mapOf("version" to version, "repositories" to repositories.joinToString("|")),
+            inputFiles = [],
+        ) {
+            mavenResolver.resolve(
+                coordinates = [MavenCoordinates("com.android.tools.lint", "lint-gradle", version)],
+                repositories = repositories,
+                scope = ResolutionScope.RUNTIME,
+                platform = ResolutionPlatform.JVM,
+                resolveSourceMoniker = "Android Lint $version",
+            ).toIncrementalCacheResult()
+        }.outputFiles
+        val jdk = dependenciesResult.requireSingleDependency<ProvideKotlinCompilerRuntimeTask.Result>().jdk
+        return Result(AndroidLint(version, classpath, jdk.homeDir, androidSdkHome))
+    }
+
+    class Result(val lint: AndroidLint) : TaskResult
+}

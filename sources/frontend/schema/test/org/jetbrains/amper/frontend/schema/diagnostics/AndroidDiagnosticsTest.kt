@@ -47,4 +47,9 @@ class AndroidDiagnosticsTest : FrontendTestCaseBase(Path("testResources") / "dia
     fun `test namespace cannot be null in Android libraries`() {
         diagnosticsTest("null-namespace-in-library")
     }
+
+    @Test
+    fun `a Lint config must exist but a baseline may be missing`() {
+        diagnosticsTest("lint-files-missing")
+    }
 }

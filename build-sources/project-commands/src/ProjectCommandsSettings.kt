@@ -67,5 +67,6 @@ interface AndroidVersions {
     val compileApiLevelMajor: Int
     val compileApiLevelMinor: Int
     val desugarJdkLibs: String
+    val lint: String
     val minApiLevel: Int
 }

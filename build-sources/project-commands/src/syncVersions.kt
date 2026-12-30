@@ -74,6 +74,7 @@ class VersionUpdater(val amperRootDir: Path) {
                 .replaceDefaultVersionIntVariable(variableName = "androidCompileApiLevelMajor", newValue = defaultVersions.android.compileApiLevelMajor)
                 .replaceDefaultVersionIntVariable(variableName = "androidCompileApiLevelMinor", newValue = defaultVersions.android.compileApiLevelMinor)
                 .replaceDefaultVersionVariable(variableName = "androidDesugarJdkLibs", newValue = defaultVersions.android.desugarJdkLibs)
+                .replaceDefaultVersionVariable(variableName = "androidLint", newValue = defaultVersions.android.lint)
                 .replaceDefaultVersionIntVariable(variableName = "androidMinApiLevel", newValue = defaultVersions.android.minApiLevel)
                 .replaceDefaultVersionVariable(variableName = "compose", newValue = defaultVersions.compose)
                 .replaceDefaultVersionVariable(variableName = "composeHotReload", newValue = defaultVersions.composeHotReload)
@@ -91,12 +92,12 @@ class VersionUpdater(val amperRootDir: Path) {
     }
 
     private fun String.replaceDefaultVersionVariable(variableName: String, newValue: String): String = replaceRegexGroup1(
-        regex = Regex("""/\*managed_default\*/\s*val\s+${Regex.escape(variableName)}\s*=\s*"([^"]+)""""),
+        regex = Regex("""\bval\s+${Regex.escape(variableName)}\s*=\s*"([^"]+)""""),
         replacement = newValue,
     )
 
     private fun String.replaceDefaultVersionIntVariable(variableName: String, newValue: Int): String = replaceRegexGroup1(
-        regex = Regex("""/\*managed_default\*/\s*val\s+${Regex.escape(variableName)}\s*=\s*(\d+)"""),
+        regex = Regex("""\bval\s+${Regex.escape(variableName)}\s*=\s*(\d+)"""),
         replacement = newValue.toString(),
     )
 

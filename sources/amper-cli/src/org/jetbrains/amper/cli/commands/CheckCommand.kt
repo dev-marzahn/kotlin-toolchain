@@ -13,6 +13,7 @@ import com.github.ajalt.clikt.parameters.options.unique
 import org.jetbrains.amper.cli.context.ProjectCliContext
 import org.jetbrains.amper.cli.options.ChecksCompletionCandidates
 import org.jetbrains.amper.cli.options.moduleOption
+import org.jetbrains.amper.cli.options.variantOption
 import org.jetbrains.amper.cli.userReadableError
 import org.jetbrains.amper.cli.withBackend
 import org.jetbrains.amper.engine.TaskExecutor
@@ -36,7 +37,9 @@ internal class CheckCommand : AmperModelAwareCommand(name = "check") {
         completionCandidates = ChecksCompletionCandidates,
     ).multiple()
 
-    // TODO: arguments for tests, like buildType, filter, etc.
+    private val variant by variantOption(
+        help = "The variant to run the tests and Android Lint on. Debug variant is checked by default."
+    )
 
     override fun help(context: Context): String = "Run checks in the project"
 
@@ -54,6 +57,7 @@ internal class CheckCommand : AmperModelAwareCommand(name = "check") {
                 modules = modules.takeIf { it.isNotEmpty() },
                 checkNames = checkNames.takeIf { it.isNotEmpty() }?.toSet(),
                 skip = skip,
+                variant = variant,
             )
         }
         printSuccessfulCommandConclusion("Check successful")

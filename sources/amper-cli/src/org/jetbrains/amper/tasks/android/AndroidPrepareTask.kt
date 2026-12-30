@@ -50,6 +50,9 @@ internal class AndroidPrepareTask(
     override val executionPool: ExecutionPool
         get() = ExecutionPool.CpuIntensive
 
+    private val googleServicesResources: Path?
+        get() = (taskOutputRoot.path / "google-services-res").takeIf { app.googleServicesConfiguration.exists() }
+
     context(executionContext: TaskGraphExecutionContext)
     override suspend fun run(dependenciesResult: List<TaskResult>): Result {
         val androidJar = dependenciesResult.androidJar()
@@ -57,6 +60,7 @@ internal class AndroidPrepareTask(
         val linkedResources = LinkedResources(taskOutputRoot.path)
         val rClasses = taskOutputRoot.path / "R.jar"
         val mergedManifest = taskOutputRoot.path / "AndroidManifest.xml"
+        val manifestOrigins = taskOutputRoot.path / "manifest-origins.txt"
 
         incrementalCache.execute(
             key = taskName.id.value,
@@ -74,16 +78,14 @@ internal class AndroidPrepareTask(
             val aars = dependenciesResult.externalAndroidLibraries().aars
             reportingPackagingErrors {
                 checkRequirements(aars)
-                mergeManifests(aars, mergedManifest)
+                mergeManifests(aars, mergedManifest, manifestOrigins)
                 val appResources = appResourceDirectories()
                 linkResources(Aapt2(buildTools), androidJar, buildTools, mergedManifest, aars, appResources, linkedResources)
                 writeRClasses(app.identity.namespace, appResources, linkedResources.symbols, aars, rClasses)
             }
-            IncrementalCache.ExecutionResult(
-                [linkedResources.archive, linkedResources.symbols, linkedResources.keepRules, rClasses, mergedManifest],
-            )
+            IncrementalCache.ExecutionResult([taskOutputRoot.path])
         }
-        return Result(linkedResources, rClasses, mergedManifest)
+        return Result(linkedResources, rClasses, mergedManifest, manifestOrigins, googleServicesResources)
     }
 
     private fun checkRequirements(aars: List<ExtractedAar>) = checkAarMetadata(
@@ -93,12 +95,13 @@ internal class AndroidPrepareTask(
         desugaringEnabled = app.settings.desugaring.enabled,
     )
 
-    private fun mergeManifests(aars: List<ExtractedAar>, output: Path) {
+    private fun mergeManifests(aars: List<ExtractedAar>, output: Path, originsOfOutput: Path) {
         mergeManifests(
             app = app.identity,
             appManifests = appManifests(),
             libraryManifests = moduleManifests() + aars.map { LibraryManifest(it.name, it.manifest) },
             output = output,
+            originsOfOutput = originsOfOutput,
         )
     }
 
@@ -122,8 +125,7 @@ internal class AndroidPrepareTask(
         val directories = app.foldersByDecreasingPriority.asReversed()
             .map { it.androidResources }
             .filter { it.isDirectory() }
-        if (!app.googleServicesConfiguration.exists()) return directories
-        val googleServicesResources = taskOutputRoot.path / "google-services-res"
+        val googleServicesResources = googleServicesResources ?: return directories
         writeGoogleServicesResources(app.googleServicesConfiguration, app.identity.applicationId, googleServicesResources)
         return [googleServicesResources] + directories
     }
@@ -167,6 +169,8 @@ internal class AndroidPrepareTask(
         val linkedResources: LinkedResources,
         val rClasses: Path,
         val mergedManifest: Path,
+        val manifestOrigins: Path,
+        val googleServicesResources: Path?,
     ) : TaskResult, ClasspathProvider {
         override val compileClasspath: List<Path>
             get() = [rClasses]
