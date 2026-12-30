@@ -172,6 +172,10 @@ settings:
 ```
 This will make the generated accessors and the `Res` class `public`.
 
+## Packaging a desktop application
+
+A Compose application for the JVM can be packaged as a [DMG for macOS](../product-types/jvm-app.md#dmg-for-macos).
+
 ## :jetbrains-compose-hot-reload: Compose Hot Reload
 
 The Kotlin Toolchain supports [Compose Hot Reload](https://github.com/JetBrains/compose-hot-reload), allowing you to see UI changes in

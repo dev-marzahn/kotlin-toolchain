@@ -100,7 +100,7 @@ object IncorrectSettingsSectionFactory : TreeDiagnosticFactory {
                     prop.key, // TODO use full path of the property instead
                     usedProductType,
                     productTypes.joinToString { "`${it.value}`" },
-                    level = Level.Warning,
+                    level = if (prop.propertyDeclaration?.isErrorInOtherProducts == true) Level.Error else Level.Warning,
                 )
             )
         }

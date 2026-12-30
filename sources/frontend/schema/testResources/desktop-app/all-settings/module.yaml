@@ -1,0 +1,13 @@
+product: jvm/app
+
+settings:
+  jvm:
+    desktopApp:
+      name: Example
+      version: 1.2.0
+      jvmArgs: [ -Xmx512m ]
+      jdkModules: [ java.instrument ]
+      appResources: packaging/resources
+      macos:
+        bundleId: com.example.app
+        icon: packaging/icon.icns

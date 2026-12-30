@@ -141,6 +141,7 @@ internal fun <T : SchemaNode> parseAndGenerateSchemaNode(clazz: KClass<T>): Pars
                         it.productTypes.forEach { product -> add("%T.%N, ", ProductType::class, product.name) }
                     }.build()
                     add("specificToProducts = setOf(%L),\n", list)
+                    if (it.isErrorInOtherProducts) add("isErrorInOtherProducts = true,\n")
                 }
                 prop.findAnnotation<PathMark>()?.let {
                     add("inputOutputMark = %T.%N,\n", InputOutputMark::class, it.type.name)

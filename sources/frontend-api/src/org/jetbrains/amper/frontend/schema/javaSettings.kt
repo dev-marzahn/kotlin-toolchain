@@ -84,6 +84,12 @@ class JvmSettings : SchemaNode() {
     @NotBlank
     val mainClass by nullableValue<String>()
 
+    @SchemaDoc("(Only for `jvm/app` [product type]($userGuideUrl/product-types)). Describes the desktop application " +
+            "to package for users to install. Without it, no desktop application is packaged.")
+    @ProductTypeSpecific(ProductType.JVM_APP, isErrorInOtherProducts = true)
+    @PlatformAgnostic
+    val desktopApp by nullableValue<DesktopAppSettings>()
+
     @PlatformAgnostic
     @Misnomers("parameters")
     @SchemaDoc("Enables storing formal parameter names of constructors and methods in the generated class files. " +

@@ -22,6 +22,7 @@ val AomSingleModuleDiagnosticFactories: List<AomSingleModuleDiagnosticFactory> =
     AndroidVersionShouldBeAtLeastMinSdkFactory,
     ApplePlatformsKotlinSupportFactory,
     ComposeVersionWithDisabledCompose,
+    DesktopAppSettingsFactory,
     JavaIncrementalCompilationRequiresJava21Factory,
     JdkDistributionRequiresLicenseFactory,
     KotlinIncrementalCompilationMayBehaveIncorrectlyFactory,
