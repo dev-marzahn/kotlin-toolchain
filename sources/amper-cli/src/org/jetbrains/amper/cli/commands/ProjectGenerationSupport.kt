@@ -6,10 +6,10 @@ package org.jetbrains.amper.cli.commands
 
 import com.github.ajalt.clikt.core.PrintMessage
 import com.github.ajalt.mordant.terminal.Terminal
-import org.jetbrains.amper.buildinfo.AmperBuild
 import org.jetbrains.amper.cli.terminal.promptBoolean
 import org.jetbrains.amper.cli.userReadableError
 import org.jetbrains.amper.system.info.OsFamily
+import org.jetbrains.amper.wrapper.AmperWrapperData
 import org.jetbrains.amper.wrapper.AmperWrappers
 import org.slf4j.Logger
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
@@ -22,7 +22,6 @@ import kotlin.io.path.isDirectory
 import kotlin.io.path.isRegularFile
 import kotlin.io.path.isSymbolicLink
 import kotlin.io.path.pathString
-import kotlin.io.path.readText
 import kotlin.io.path.relativeToOrNull
 
 internal const val OverwriteOptionName = "--overwrite"
@@ -168,36 +167,26 @@ private fun String.ancestorRelativePaths(): Sequence<Path> = generateSequence(Pa
 /**
  * Generates the `./kotlin` wrapper scripts in [targetRootDir], if the CLI was itself run from a wrapper.
  *
- * A downloaded distribution gets its checksum from its `.flag` file. A distribution built from sources has no
- * archive checksum, so wrapper generation is skipped in that case.
- *
  * Returns whether the wrapper scripts were actually generated.
  */
 internal fun generateWrapperScripts(
     targetRootDir: Path,
     logger: Logger,
-    distributionDir: Path? = System.getenv("KOTLIN_TOOLCHAIN_DISTRIBUTION_DIR")
+    pinningScript: Path? = System.getenv("KOTLIN_CLI_PINNING_SCRIPT")
         ?.takeIf { it.isNotEmpty() }
         ?.let(::Path),
 ): Boolean {
-    if (distributionDir == null) {
+    val pinned = pinningScript?.let(AmperWrapperData::parseIfWrapper)
+    if (pinned == null) {
         logger.warn("Kotlin CLI was not run from kotlin wrapper, skipping generating wrappers for $targetRootDir")
-        return false
-    }
-
-    val distributionChecksumFile = distributionDir.resolve(".flag")
-    if (!distributionChecksumFile.isRegularFile()) {
-        logger.warn(
-            "Kotlin CLI distribution at $distributionDir has no archive checksum, " +
-                    "skipping generating wrappers for $targetRootDir"
-        )
         return false
     }
 
     AmperWrappers.generate(
         targetDir = targetRootDir,
-        amperVersion = AmperBuild.mavenVersion,
-        amperDistTgzSha256 = distributionChecksumFile.readText().trim(),
+        amperVersion = pinned.version,
+        amperDistTgzSha256 = pinned.sha256,
+        release = pinned.release,
     )
     return true
 }

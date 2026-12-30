@@ -44,12 +44,17 @@ object AmperWrappers {
         amperDistTgzSha256: String,
         includePosix: Boolean = true,
         includeWindows: Boolean = true,
+        release: GitHubRelease? = null,
     ): GeneratedWrappers {
         require(includePosix || includeWindows) { "Nothing to generate" }
 
         val macros = mapOf(
             "KOTLIN_TOOLCHAIN_VERSION" to amperVersion,
             "KOTLIN_TOOLCHAIN_DIST_TGZ_SHA256" to amperDistTgzSha256,
+            "KOTLIN_TOOLCHAIN_RELEASE_ARCHIVE_PREFIX" to releaseArchivePrefix,
+            "KOTLIN_TOOLCHAIN_RELEASE_TAG" to release?.tag.orEmpty(),
+            "KOTLIN_TOOLCHAIN_MACOS_AARCH64_SHA256" to release?.macosAarch64Sha256.orEmpty(),
+            "KOTLIN_TOOLCHAIN_LINUX_X64_SHA256" to release?.linuxX64Sha256.orEmpty(),
         )
 
         return GeneratedWrappers(

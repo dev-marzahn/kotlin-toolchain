@@ -5,8 +5,6 @@
 @rem
 
 @rem Possible environment variables:
-@rem   KOTLIN_CLI_DOWNLOAD_ROOT        Maven repository to download the Kotlin CLI dist from
-@rem                              default: https://packages.jetbrains.team/maven/p/amper/amper
 @rem   KOTLIN_CLI_JRE_DOWNLOAD_ROOT    Url prefix to download the Kotlin CLI JRE from.
 @rem                              default: https:/
 @rem   KOTLIN_CLI_BOOTSTRAP_CACHE_DIR  Cache directory to store the extracted JRE and Kotlin CLI distribution
@@ -20,8 +18,10 @@ setlocal
 set kotlin_cli_version={{KOTLIN_TOOLCHAIN_VERSION}}
 @rem Establish chain of trust from here by specifying the exact checksum of the Kotlin Toolchain distribution to be run
 set kotlin_cli_sha256={{KOTLIN_TOOLCHAIN_DIST_TGZ_SHA256}}
-
-if not defined KOTLIN_CLI_DOWNLOAD_ROOT set KOTLIN_CLI_DOWNLOAD_ROOT=https://packages.jetbrains.team/maven/p/amper/amper
+set kotlin_cli_release_tag={{KOTLIN_TOOLCHAIN_RELEASE_TAG}}
+set kotlin_cli_macos_aarch64_sha256={{KOTLIN_TOOLCHAIN_MACOS_AARCH64_SHA256}}
+set kotlin_cli_linux_x64_sha256={{KOTLIN_TOOLCHAIN_LINUX_X64_SHA256}}
+set "KOTLIN_CLI_PINNING_SCRIPT=%~f0"
 
 @rem /!\ Careful: this needs to stay aligned with the other wrapper and with AmperUserCacheRoot
 if not defined KOTLIN_CLI_BOOTSTRAP_CACHE_DIR set KOTLIN_CLI_BOOTSTRAP_CACHE_DIR=%LOCALAPPDATA%\JetBrains\Kotlin\cli
@@ -41,6 +41,7 @@ set target_dir=%~3
 set sha=%~4
 set sha_size=%~5
 set show_banner_on_cache_miss=%~6
+set advice_if_missing=%~7
 
 setlocal enableDelayedExpansion
 
@@ -109,9 +110,26 @@ try { ^
         Write-Host 'Downloading %moniker%...'; ^
         [void](New-Item '%KOTLIN_CLI_BOOTSTRAP_CACHE_DIR%' -ItemType Directory -Force); ^
         if (Get-Command curl.exe -errorAction SilentlyContinue) { ^
-            curl.exe -L --silent --show-error --fail --output $temp_file '%url%'; ^
+            $status = curl.exe -L --silent --show-error --fail --write-out '%%{http_code}' --output $temp_file '%url%'; ^
+            $downloaded = $LASTEXITCODE -eq 0; ^
+            $missing = $status -eq '404'; ^
         } else { ^
-            (New-Object Net.WebClient).DownloadFile('%url%', $temp_file); ^
+            try { ^
+                (New-Object Net.WebClient).DownloadFile('%url%', $temp_file); ^
+                $downloaded = $true; ^
+            } catch [Net.WebException] { ^
+                [Console]::Error.WriteLine($_.Exception.Message); ^
+                $downloaded = $false; ^
+                $missing = $_.Exception.Message -like '*(404)*'; ^
+            } ^
+        } ^
+        if (-not $downloaded) { ^
+            if ($missing) { ^
+                [Console]::Error.WriteLine('ERROR: %moniker% is not available: %url% does not exist. %advice_if_missing%'); ^
+            } else { ^
+                [Console]::Error.WriteLine('ERROR: Could not download %moniker% from %url%'); ^
+            } ^
+            exit 1; ^
         } ^
  ^
         $actualSha = (Get-FileHash -Algorithm SHA%sha_size% -Path $temp_file).Hash.ToString(); ^
@@ -166,11 +184,11 @@ exit /b 0
 @rem Sets wrapper_script to the found wrapper path, or empty string if not found.
 @rem Returns errorlevel 0 if a valid wrapper (that is not this script itself) was found, 1 otherwise.
 set wrapper_script=
-set this_script=%~f0
-set project_dir=%CD%
+set "this_script=%~f0"
+set "project_dir=%CD%"
 
 :find_loop
-set wrapper_candidate=%project_dir%\kotlin.bat
+set "wrapper_candidate=%project_dir%\kotlin.bat"
 if "%this_script%"=="%wrapper_candidate%" (
     @rem Found itself (local wrapper case), no need to update any version or search further.
     exit /b 1
@@ -179,11 +197,11 @@ if "%this_script%"=="%wrapper_candidate%" (
 if exist "%wrapper_candidate%" (
     @rem Found a wrapper — check that a project context exists alongside it
     if exist "%project_dir%\project.yaml" (
-        set wrapper_script=%wrapper_candidate%
+        set "wrapper_script=%wrapper_candidate%"
         exit /b 0
     )
     if exist "%project_dir%\module.yaml" (
-        set wrapper_script=%wrapper_candidate%
+        set "wrapper_script=%wrapper_candidate%"
         exit /b 0
     )
     echo WARNING: Found wrapper script '%wrapper_candidate%', but no project.yaml or module.yaml near it. Skipping. >&2
@@ -199,12 +217,12 @@ if exist "%project_dir%\project.yaml" (
 
 :find_next_parent
 @rem Move to parent directory
-for %%P in ("%project_dir%\..") do set parent_dir=%%~fP
+for %%P in ("%project_dir%\..") do set "parent_dir=%%~fP"
 if "%parent_dir%"=="%project_dir%" (
     @rem Reached the root, stop searching
     exit /b 1
 )
-set project_dir=%parent_dir%
+set "project_dir=%parent_dir%"
 goto :find_loop
 
 :parse_project_context
@@ -231,6 +249,9 @@ if not defined parsed_kotlin_cli_sha256 (
 @rem Overwrite builtin values and proceed
 set kotlin_cli_version=%parsed_kotlin_cli_version%
 set kotlin_cli_sha256=%parsed_kotlin_cli_sha256%
+set kotlin_cli_release_tag=
+for /f "tokens=2 delims==" %%A in ('findstr /r /c:"^set kotlin_cli_release_tag=[A-Za-z0-9._-]*$" "%wrapper_script%"') do set kotlin_cli_release_tag=%%A
+set "KOTLIN_CLI_PINNING_SCRIPT=%wrapper_script%"
 exit /b 0
 
 :fail
@@ -251,9 +272,26 @@ if errorlevel 1 goto fail
 
 REM ********** Provision the Kotlin Toolchain distribution **********
 
-set kotlin_cli_url=%KOTLIN_CLI_DOWNLOAD_ROOT%/org/jetbrains/kotlin/kotlin-cli/%kotlin_cli_version%/kotlin-cli-%kotlin_cli_version%-dist.tgz
-set kotlin_cli_target_dir=%KOTLIN_CLI_BOOTSTRAP_CACHE_DIR%\kotlin-cli-%kotlin_cli_version%
-call :download_and_extract "Kotlin Toolchain distribution v%kotlin_cli_version%" "%kotlin_cli_url%" "%kotlin_cli_target_dir%" "%kotlin_cli_sha256%" "256" "true"
+if defined kotlin_cli_release_tag goto :select_release_archive
+
+if not defined KOTLIN_CLI_DOWNLOAD_ROOT (
+    echo ERROR: Kotlin Toolchain v%kotlin_cli_version% is not a release of this fork. To run it anyway, set KOTLIN_CLI_DOWNLOAD_ROOT to the Maven repository that has it. >&2
+    goto fail
+)
+set kotlin_cli_dist_name=kotlin-cli-%kotlin_cli_version%
+set kotlin_cli_url=%KOTLIN_CLI_DOWNLOAD_ROOT%/org/jetbrains/kotlin/kotlin-cli/%kotlin_cli_version%/%kotlin_cli_dist_name%-dist.tgz
+goto :provision_distribution
+
+:select_release_archive
+set release_root=https://github.com/dev-marzahn/kotlin-toolchain/releases/download
+if defined KOTLIN_CLI_DOWNLOAD_ROOT set release_root=%KOTLIN_CLI_DOWNLOAD_ROOT%
+set kotlin_cli_dist_name={{KOTLIN_TOOLCHAIN_RELEASE_ARCHIVE_PREFIX}}-%kotlin_cli_version%-jvm
+set kotlin_cli_url=%release_root%/%kotlin_cli_release_tag%/%kotlin_cli_dist_name%.tgz
+
+:provision_distribution
+set kotlin_cli_target_dir=%KOTLIN_CLI_BOOTSTRAP_CACHE_DIR%\%kotlin_cli_dist_name%-%kotlin_cli_sha256:~0,12%
+set way_to_update=To update, replace the scripts kotlin and kotlin.bat with those of a version from https://github.com/dev-marzahn/kotlin-toolchain/releases. A canary or nightly is only there until the next one.
+call :download_and_extract "Kotlin Toolchain distribution v%kotlin_cli_version%" "%kotlin_cli_url%" "%kotlin_cli_target_dir%" "%kotlin_cli_sha256%" "256" "true" "%way_to_update%"
 if errorlevel 1 goto fail
 
 REM ********** Launch the Kotlin CLI **********
@@ -270,7 +308,7 @@ if "%PROCESSOR_ARCHITECTURE%"=="ARM64" (
 
 rem We use busybox here because it doesn't reinterpret the user-passed command-line arguments (that we pass via %*).
 rem Also this way we can use the unified launcher script (.sh)
-set KOTLIN_CLI_WRAPPER_PATH=%~f0
+set "KOTLIN_CLI_WRAPPER_PATH=%~f0"
 
 rem The '& call' after the app run is to avoid the "Terminate batch job (Y/N)?" prompt
 "%busybox_exe%" sh "%kotlin_cli_target_dir%\bin\launcher.sh" %* & call :exitWithErrorLevel

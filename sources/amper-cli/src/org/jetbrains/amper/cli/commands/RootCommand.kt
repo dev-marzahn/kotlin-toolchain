@@ -28,7 +28,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.debug.DebugProbes
 import kotlinx.datetime.LocalDateTime
-import org.apache.maven.artifact.versioning.ComparableVersion
 import org.jetbrains.amper.buildinfo.AmperBuild
 import org.jetbrains.amper.cli.AmperHelpFormatter
 import org.jetbrains.amper.cli.AmperVersion
@@ -265,9 +264,6 @@ internal class RootCommand : SuspendingCliktCommand(name = "kotlin") {
             callerType = FusEnvironmentDetection.callerType
             interactive = terminal.terminalInfo.interactive
             currentKtcVersion = AmperBuild.mavenVersion.trimKtcVersionForFus()
-            oldestInstalledKtcVersion = sharedCacheDir.cachedKtcVersions()
-                .minByOrNull { ComparableVersion(it.replace("-dev-", "-alpha")) }
-                ?.trimKtcVersionForFus()
         }
     }
 }
