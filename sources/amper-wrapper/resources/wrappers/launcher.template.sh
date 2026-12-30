@@ -10,7 +10,49 @@ script_path=$(realpath "$0")
 export KOTLIN_CLI_WRAPPER_PATH="${KOTLIN_CLI_WRAPPER_PATH:-$script_path}"
 kotlin_cli_dist_dir=${script_path%/bin/*}
 native_cli="$kotlin_cli_dist_dir/bin/kotlin-cli"
-if [ -x "$native_cli" ] && [ "${KOTLIN_CLI_RUNTIME:-native}" != "jvm" ] && [ -z "${KOTLIN_CLI_JAVA_OPTIONS:-}" ]; then
+glibc_needed_by_executables=2.35
+
+is_older_version() {
+  [ "$1" != "$2" ] && [ "$(printf '%s\n' "$1" "$2" | sort -V | head -n 1)" = "$1" ]
+}
+
+has_command() {
+  command -v "$1" >/dev/null 2>&1
+}
+
+read_glibc_version() {
+  { getconf GNU_LIBC_VERSION || ldd --version; } 2>/dev/null | sed -n '1s/.* \([0-9][0-9.]*\)$/\1/p'
+}
+
+why_executables_cannot_run() {
+  if [ ! -x "$native_cli" ] || [ "$(uname -s)" != "Linux" ]; then return; fi
+  glibc_version=$(read_glibc_version)
+  if [ -n "$glibc_version" ]; then
+    if ! is_older_version "$glibc_version" "$glibc_needed_by_executables"; then return; fi
+    this_linux="has glibc $glibc_version"
+  elif has_command getconf || has_command ldd; then
+    this_linux="has no glibc"
+  else
+    this_linux="has neither getconf nor ldd to read its glibc version"
+  fi
+  echo "the executables of this version need glibc $glibc_needed_by_executables or newer, and this Linux $this_linux"
+}
+
+why_jvm_is_needed() {
+  if [ ! -x "$native_cli" ]; then
+    echo "the distribution contains no kotlin-cli"
+  elif [ -n "$executables_problem" ]; then
+    echo "$executables_problem"
+  elif [ "${KOTLIN_CLI_RUNTIME:-}" = "jvm" ]; then
+    echo "KOTLIN_CLI_RUNTIME is jvm"
+  elif [ -n "${KOTLIN_CLI_JAVA_OPTIONS:-}" ]; then
+    echo "KOTLIN_CLI_JAVA_OPTIONS is set"
+  fi
+}
+
+executables_problem=$(why_executables_cannot_run)
+jvm_reason=$(why_jvm_is_needed)
+if [ -z "$jvm_reason" ]; then
   KOTLIN_TOOLCHAIN_DISTRIBUTION_DIR="$kotlin_cli_dist_dir" exec "$native_cli" "$@"
 fi
 
@@ -19,12 +61,10 @@ KOTLIN_CLI_JRE_DOWNLOAD_ROOT="${KOTLIN_CLI_JRE_DOWNLOAD_ROOT:-https:/}"
 {{include:common.template.sh}}
 
 if [ "${KOTLIN_CLI_RUNTIME:-}" = "native" ]; then
-  if [ -x "$native_cli" ]; then
-    jvm_reason="KOTLIN_CLI_JAVA_OPTIONS is set"
-  else
-    jvm_reason="the distribution contains no kotlin-cli"
-  fi
   die "KOTLIN_CLI_RUNTIME=native forbids the JVM, which is needed: $jvm_reason"
+fi
+if [ -n "$executables_problem" ]; then
+  echo "The Kotlin CLI and the compilers run on the JVM: $executables_problem" >&2
 fi
 
 # ********** System detection **********
@@ -46,7 +86,7 @@ case "$kernelName" in
     # If linux runs in 32-bit mode, we want the "fake" 32-bit architecture, not the real hardware,
     # because in this mode linux cannot run 64-bit binaries.
     # shellcheck disable=SC2046
-    arch=$(linux$(getconf LONG_BIT) uname -m)
+    arch=$(linux$(getconf LONG_BIT 2>/dev/null || echo 64) uname -m)
     ;;
   CYGWIN* | MSYS* | MINGW* )
     simpleOs="windows"
@@ -185,6 +225,10 @@ if [ -n "${KOTLIN_CLI_JAVA_OPTIONS:-}" ]; then
     sed ' s~[^-[:alnum:]+,./:=@_]~\\&~g; ' |
     tr '\n' ' '
   )" '"$@"'
+fi
+
+if [ -n "$executables_problem" ]; then
+  set -- -Dorg.jetbrains.amper.withoutExecutables=true "$@"
 fi
 
 # 3. Prepend default JVM args

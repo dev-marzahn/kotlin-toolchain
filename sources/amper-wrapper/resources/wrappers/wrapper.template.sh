@@ -127,11 +127,28 @@ kotlin_cli_cache_dir="${KOTLIN_CLI_BOOTSTRAP_CACHE_DIR:-$default_kotlin_cli_cach
 
 # ********** Provision the Kotlin Toolchain distribution **********
 
+after_installation=
+
+say_that_mac_executables_are_missing() {
+  echo "Kotlin Toolchain v$kotlin_cli_version has no executables for the Mac and runs on the JVM."
+}
+
 select_release_archive() {
+  release_system=jvm
+  kotlin_cli_dist_sha256=$kotlin_cli_sha256
   case "$kernelName $(uname -m)" in
-    "Darwin arm64") release_system=macos-aarch64 kotlin_cli_dist_sha256=$kotlin_cli_macos_aarch64_sha256 ;;
-    "Linux x86_64") release_system=linux-x64     kotlin_cli_dist_sha256=$kotlin_cli_linux_x64_sha256 ;;
-    *)              release_system=jvm           kotlin_cli_dist_sha256=$kotlin_cli_sha256 ;;
+    "Darwin arm64")
+      if [ "$kotlin_cli_macos_aarch64_sha256" = "{{KOTLIN_TOOLCHAIN_PIN_WITHOUT_EXECUTABLES}}" ]; then
+        after_installation=say_that_mac_executables_are_missing
+      else
+        release_system=macos-aarch64
+        kotlin_cli_dist_sha256=$kotlin_cli_macos_aarch64_sha256
+      fi
+      ;;
+    "Linux x86_64")
+      release_system=linux-x64
+      kotlin_cli_dist_sha256=$kotlin_cli_linux_x64_sha256
+      ;;
   esac
   if [ -z "$kotlin_cli_dist_sha256" ]; then
     die "ERROR: Suspicious wrapper script: there is no checksum for the $release_system archive in '$pinning_script'"
@@ -158,7 +175,7 @@ fi
 
 kotlin_cli_target_dir="$kotlin_cli_cache_dir/$kotlin_cli_dist_name-$(echo "$kotlin_cli_dist_sha256" | cut -c1-12)"
 way_to_update="To update, replace the scripts kotlin and kotlin.bat with those of a version from https://github.com/dev-marzahn/kotlin-toolchain/releases. A canary or nightly is only there until the next one."
-download_and_extract "Kotlin Toolchain distribution v$kotlin_cli_version" "$kotlin_cli_url" "$kotlin_cli_dist_sha256" 256 "$kotlin_cli_cache_dir" "$kotlin_cli_target_dir" "true" "" "$way_to_update"
+download_and_extract "Kotlin Toolchain distribution v$kotlin_cli_version" "$kotlin_cli_url" "$kotlin_cli_dist_sha256" 256 "$kotlin_cli_cache_dir" "$kotlin_cli_target_dir" "true" "$after_installation" "$way_to_update"
 
 # ********** Launch the Kotlin CLI **********
 

@@ -29,16 +29,17 @@ class ForkReleaseServer(private val folder: Path) : AutoCloseable {
 
     val url: String = "http://127.0.0.1:${server.address.port}"
 
-    fun publish(version: String, tag: String = "v$version"): PublishedRelease {
+    fun publish(version: String, tag: String = "v$version", macExecutables: Boolean = true): PublishedRelease {
         val release = PublishedRelease(version, tag, folder = (releases / tag).createDirectories())
-        archiveSystems.forEach { system -> packArchive(release, system) }
+        val systems = if (macExecutables) archiveSystems else archiveSystems - "macos-aarch64"
+        systems.forEach { system -> packArchive(release, system) }
         AmperWrappers.generate(
             targetDir = release.folder,
             amperVersion = version,
             amperDistTgzSha256 = release.archive("jvm").sha256String(),
             release = GitHubRelease(
                 tag = tag,
-                macosAarch64Sha256 = release.archive("macos-aarch64").sha256String(),
+                macosAarch64Sha256 = if (macExecutables) release.archive("macos-aarch64").sha256String() else null,
                 linuxX64Sha256 = release.archive("linux-x64").sha256String(),
             ),
         )

@@ -21,6 +21,7 @@ import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 
 @DisabledOnOs(OS.WINDOWS, disabledReason = "the kotlin script needs a POSIX shell")
 class ReleaseScriptTest {
@@ -147,15 +148,46 @@ class ReleaseScriptTest {
     }
 
     @Test
+    fun `a version without executables for the Mac runs there on the JVM and says so when it is installed`() {
+        val canary = releases.publish(version = "100.0.0+5.abc1234", tag = "canary", macExecutables = false)
+        val project = projectPinning(canary)
+        val notice = "has no executables for the Mac and runs on the JVM"
+
+        val firstRun = project.runScript(system = "Darwin arm64")
+        val secondRun = project.runScript(system = "Darwin arm64")
+
+        assertRan(canary, "jvm", firstRun)
+        assertContains(firstRun.output, notice)
+        assertRan(canary, "jvm", secondRun)
+        assertFalse(notice in secondRun.output)
+        assertRan(canary, "linux-x64", project.runScript(system = "Linux x86_64"))
+    }
+
+    @Test
+    fun `a global script runs a project's version that has no executables for the Mac`() {
+        val globalInstallation = projectPinning(releases.publish(version = "100.1.0", tag = "v100.1.0"))
+        val canary = releases.publish(version = "100.0.0+5.abc1234", tag = "canary", macExecutables = false)
+        val project = projectPinning(canary)
+        (project / "project.yaml").writeText("modules: []")
+
+        val run = project.runScript(system = "Darwin arm64", script = globalInstallation / "kotlin")
+
+        assertRan(canary, "jvm", run)
+    }
+
+    @Test
     fun `a script that lacks the checksum of an archive says so`() {
         val project = projectPinning(releases.publish(version = "100.0.0", tag = "v100.0.0"))
         val script = project / "kotlin"
-        script.writeText(script.readText().replace(Regex("(?m)^kotlin_cli_linux_x64_sha256=.*"), "kotlin_cli_linux_x64_sha256="))
+        script.writeText(script.readText().replace(Regex("(?m)^(kotlin_cli_(linux|macos)_\\w+_sha256)=.*"), "$1="))
 
-        val run = project.runScript(system = "Linux x86_64")
+        val linuxRun = project.runScript(system = "Linux x86_64")
+        val macRun = project.runScript(system = "Darwin arm64")
 
-        assertEquals(1, run.exitCode)
-        assertContains(run.output, "no checksum for the linux-x64 archive")
+        assertEquals(1, linuxRun.exitCode)
+        assertContains(linuxRun.output, "no checksum for the linux-x64 archive")
+        assertEquals(1, macRun.exitCode)
+        assertContains(macRun.output, "no checksum for the macos-aarch64 archive")
     }
 
     @Test
