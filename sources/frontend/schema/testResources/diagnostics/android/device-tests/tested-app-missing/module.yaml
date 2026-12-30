@@ -1,0 +1,2 @@
+product: android/test
+testedApp: <![Error] The project has no module in the folder that `testedApp` names. Set it to the folder of the `android/app` module to test, and check that `project.yaml` lists that module. To test no app, remove it.!>../missing-app<!>

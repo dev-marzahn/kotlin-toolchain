@@ -16,6 +16,10 @@ Here is an overview of the module layout for an Android application:
 
 --8<-- "includes/module-layouts/android-app.md"
 
+`res/`, `assets/` and `jniLibs/` are packaged only from the application's own module. The build leaves out these folders
+of a library module without a warning. The AAR dependencies of the application and of its library modules are packaged
+with their resources, assets and native libraries.
+
 ## Entry point
 
 The application's entry point is specified in the `AndroidManifest.xml` file according to the
@@ -50,6 +54,8 @@ present (you will need to accept licenses).
 
     ![](../../images/ij-run-config-android.png)
 
+To test the application on a device, add a module of [Android device tests](android-test.md).
+
 ## Packaging
 
 You can use the `build` command to create an APK, or the `package` command to create an Android Application Bundle (AAB).
@@ -74,8 +80,7 @@ build/tasks/_android-app_bundleAndroid/android-app-release.aab
 
 !!! note
 
-    This path is temporary: the build artifact layout will be revised in a future release. Use the path printed by the
-    command to locate your bundle.
+    Don't rely on this path. Use the one that the command prints to locate your bundle.
 
 ### Resolving duplicate Java resources
 
@@ -467,8 +472,8 @@ applications that consume them, so those applications are asked to enable desuga
 
 ## Google Services and Firebase
 
-To enable the [`google-services` plugin](https://developers.google.com/android/guides/google-services-plugin), place
-your `google-services.json` file in the module containing an `android/app` product, next to `module.yaml`.
+To use Google services such as Firebase, place your `google-services.json` file in the module containing an `android/app`
+product, next to `module.yaml`.
 
 ```
 ╰─ androidApp/

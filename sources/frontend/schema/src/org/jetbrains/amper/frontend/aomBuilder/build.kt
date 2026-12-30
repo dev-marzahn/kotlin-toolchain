@@ -114,7 +114,8 @@ internal suspend fun AmperProjectContext.doReadProjectModel(
     val unreadableModuleFiles = rawModulesByFile.filterValues { it == null }.keys
     val rawModules = rawModulesByFile.values.filterNotNull()
 
-    val modules = initializeModuleDependencies(rawModules)
+    val unreadableModuleDirs = unreadableModuleFiles.map { it.parent.toNioPath() }.toSet()
+    val modules = initializeModuleDependencies(rawModules, unreadableModuleDirs)
     val amperPlugins = buildAndApplyPlugins(pluginData, modules)
     modules.forEach {
         it.module.amperMavenPluginsDescriptions = mavenPluginXmls.map(::MavenPluginDescriptionAdapter)
@@ -221,6 +222,7 @@ internal fun readModuleMergedTree(
 context(_: ProblemReporter, _: SchemaTypingContext, _: AmperFrontendProjectRoot)
 private suspend fun initializeModuleDependencies(
     modules: List<ModuleBuildCtx>,
+    unreadableModuleDirs: Set<Path>,
 ): List<ModuleBuildCtx> {
     val dir2module = modules.associate { it.moduleFile.parent.toNioPath() to it.module }
     // The same unresolved dependency may be requested from several modules that are processed concurrently.
@@ -228,7 +230,7 @@ private suspend fun initializeModuleDependencies(
 
     return modules.mapConcurrentlyPreservingProblemOrder { module, moduleReporter ->
         context(moduleReporter) {
-            module.initializeFragmentsAndDependencies(dir2module, reportedUnresolvedModules)
+            module.initializeFragmentsAndDependencies(dir2module, unreadableModuleDirs, reportedUnresolvedModules)
         }
     }
 }
@@ -236,6 +238,7 @@ private suspend fun initializeModuleDependencies(
 context(_: ProblemReporter, _: SchemaTypingContext, _: AmperFrontendProjectRoot)
 private fun ModuleBuildCtx.initializeFragmentsAndDependencies(
     moduleDir2module: Map<Path, AmperModule>,
+    unreadableModuleDirs: Set<Path>,
     reportedUnresolvedModules: MutableSet<Trace>,
 ): ModuleBuildCtx {
     // Do build seeds and propagate settings.
@@ -257,6 +260,7 @@ private fun ModuleBuildCtx.initializeFragmentsAndDependencies(
         artifacts = createArtifacts(false, module.type, leaves) +
                 createArtifacts(true, module.type, testLeaves)
         androidVariants = buildAndroidVariants(::resolveDependency)
+        testedApp = resolveTestedApp(moduleDir2module, unreadableModuleDirs)
     }
     module.addImplicitDependencies()
 
