@@ -3,7 +3,6 @@ package org.jetbrains.amper.tasks.android
 import kotlinx.coroutines.sync.Mutex
 import org.jetbrains.amper.frontend.Platform
 import org.jetbrains.amper.frontend.schema.ProductType
-import org.jetbrains.amper.tasks.CommonTaskType
 import org.jetbrains.amper.tasks.ProjectTasksBuilder
 import org.jetbrains.amper.util.apkVariants
 
@@ -24,14 +23,14 @@ internal fun ProjectTasksBuilder.setupAndroidDeviceTestTasks() {
 private fun ProjectTasksBuilder.registerDeviceTestTask(testApp: AndroidApp, testedApp: AndroidApp?, oneRunAtATime: Mutex) {
     tasks.registerTask(
         task = AndroidDeviceTestTask(
-            taskName = testApp.taskName(CommonTaskType.Test),
+            taskName = AndroidDeviceTestTask.Name(testApp.compilation),
             testApp = testApp,
             testedApp = testedApp,
             runSettings = runSettings,
             buildOutputRoot = context.buildOutputRoot,
             oneRunAtATime = oneRunAtATime,
         ),
-        dependsOn = listOfNotNull(testApp, testedApp).map { it.taskName(AndroidModuleTaskType.Build) } +
-                AndroidGlobalTaskType.InstallPlatformTools,
+        dependsOn = listOfNotNull(testApp, testedApp).map { AndroidApkTask.Name(it.compilation) } +
+                GetAndroidPlatformFileFromPackageTask.InstallPlatformToolsTaskName,
     )
 }

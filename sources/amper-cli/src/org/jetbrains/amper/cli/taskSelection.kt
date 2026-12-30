@@ -39,7 +39,7 @@ internal fun <T> List<T>.filterByVariantAndReport(
     }
 }
 
-internal fun List<TestTask>.withSelectedDeviceTests(selectedModules: Set<String>?, deviceId: String?): List<TestTask> {
+internal fun List<TestTask<*>>.withSelectedDeviceTests(selectedModules: Set<String>?, deviceId: String?): List<TestTask<*>> {
     val testTasks = withoutUnselectedDeviceTests(selectedModules)
     if (testTasks.isEmpty()) {
         userReadableError("There are no tests to run besides the device tests")
@@ -54,8 +54,8 @@ internal fun TaskGraph.testTasksToCheck(
     selectedModules: Set<AmperModule>,
     namedModules: Set<AmperModule>,
     requestedVariants: Set<BuildVariant>?,
-): List<TestTask> {
-    val testTasks = tasks.filterIsInstance<TestTask>().filter {
+): List<TestTask<*>> {
+    val testTasks = tasks.filterIsInstance<TestTask<*>>().filter {
         it.module in selectedModules && it.platform in currentHostRunnablePlatforms
     }.withoutUnselectedDeviceTests(namedModules.mapToSet { it.userReadableName })
     val tasksToRun = testTasks.filterByVariantAndReport(explicit = requestedVariants, default = BuildVariant.Debug)

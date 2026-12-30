@@ -9,9 +9,9 @@ import org.jetbrains.amper.compilation.bta.loadMaybeCachedImpl
 import org.jetbrains.amper.compilation.compiler.StandaloneKotlinCompiler
 import org.jetbrains.amper.core.AmperUserCacheRoot
 import org.jetbrains.amper.engine.ExecutionPool
+import org.jetbrains.amper.engine.ProjectTaskName
 import org.jetbrains.amper.engine.Task
 import org.jetbrains.amper.engine.TaskGraphExecutionContext
-import org.jetbrains.amper.engine.TaskName
 import org.jetbrains.amper.frontend.schema.KotlinVersion
 import org.jetbrains.amper.incrementalcache.IncrementalCache
 import org.jetbrains.amper.problems.reporting.ProblemReporter
@@ -24,11 +24,11 @@ internal class ProvideKotlinToolchainsTask(
     private val kotlinVersion: KotlinVersion,
     private val userCacheRoot: AmperUserCacheRoot,
     incrementalCache: IncrementalCache,
-) : Task {
+) : Task<ProvideKotlinToolchainsTask.Result> {
     override val executionPool: ExecutionPool
         get() = ExecutionPool.IoIntensive
 
-    override val taskName: TaskName = kotlinToolchainsProvisionTaskName(kotlinVersion)
+    override val taskName: Name = Name(kotlinVersion)
     private val downloader = KotlinArtifactsDownloader(userCacheRoot, incrementalCache)
 
     context(executionContext: TaskGraphExecutionContext)
@@ -52,9 +52,9 @@ internal class ProvideKotlinToolchainsTask(
         suspend fun loadToolchains(): KotlinToolchains =
             KotlinToolchains.loadMaybeCachedImpl(kotlinVersion, downloader)
     }
-}
 
-internal fun kotlinToolchainsProvisionTaskName(kotlinVersion: KotlinVersion): TaskName = TaskName(
-    internalName = "provideKotlinToolchains${kotlinVersion.notation}",
-    operationMoniker = "provisioning Kotlin JVM compiler ${kotlinVersion.notation}",
-)
+    class Name(kotlinVersion: KotlinVersion) : ProjectTaskName<Result>(
+        internalName = "provideKotlinToolchains${kotlinVersion.notation}",
+        operationMoniker = "provisioning Kotlin JVM compiler ${kotlinVersion.notation}",
+    )
+}

@@ -43,9 +43,10 @@ import org.jetbrains.amper.compilation.singleLeafFragment
 import org.jetbrains.amper.concurrency.mapConcurrently
 import org.jetbrains.amper.engine.BuildTask
 import org.jetbrains.amper.engine.BuildVariantAware
+import org.jetbrains.amper.engine.Compilation
+import org.jetbrains.amper.engine.CompilationTaskName
 import org.jetbrains.amper.engine.ExecutionPool
 import org.jetbrains.amper.engine.TaskGraphExecutionContext
-import org.jetbrains.amper.engine.TaskName
 import org.jetbrains.amper.engine.requireSingleDependency
 import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.frontend.Fragment
@@ -62,6 +63,7 @@ import org.jetbrains.amper.problems.reporting.plus
 import org.jetbrains.amper.processes.LoggingProcessOutputListener
 import org.jetbrains.amper.processes.output.ProcessOutputMode
 import org.jetbrains.amper.processes.withJavaArgFile
+import org.jetbrains.amper.stdlib.collections.joinToString
 import org.jetbrains.amper.tasks.ClasspathElementType
 import org.jetbrains.amper.tasks.ClasspathProvider
 import org.jetbrains.amper.tasks.CommonTaskUtils.userReadableList
@@ -130,7 +132,7 @@ internal class JvmCompileTask(
     private val fragments: List<Fragment>,
     private val projectRoot: AmperProjectRoot,
     private val tempRoot: AmperProjectTempRoot,
-    override val taskName: TaskName,
+    override val taskName: Name,
     private val incrementalCache: IncrementalCache,
     private val buildOutputRoot: AmperBuildOutputRoot,
     override val variant: BuildVariant? = null,
@@ -138,7 +140,7 @@ internal class JvmCompileTask(
     private val processRunner: ProcessRunner,
     private val terminal: Terminal,
     private val openTelemetry: OpenTelemetry,
-) : ArtifactTaskBase(), BuildTask, BuildVariantAware {
+) : ArtifactTaskBase<JvmCompileTask.Result>(), BuildTask<JvmCompileTask.Result>, BuildVariantAware {
 
     init {
         require(platform == Platform.JVM || platform == Platform.ANDROID) {
@@ -184,7 +186,7 @@ internal class JvmCompileTask(
     private val icSnapshotsDir: Path = buildOutputRoot.path / "ic-cache/classpath-snapshots"
 
     context(executionContext: TaskGraphExecutionContext)
-    override suspend fun run(dependenciesResult: List<TaskResult>): TaskResult {
+    override suspend fun run(dependenciesResult: List<TaskResult>): Result {
         require(fragments.isNotEmpty()) {
             "fragments list is empty for jvm compile task, module=${module.userReadableName}"
         }
@@ -787,6 +789,12 @@ internal class JvmCompileTask(
     }
 
     private val logger = LoggerFactory.getLogger(javaClass)
+
+    class Name(compilation: Compilation) : CompilationTaskName<Result>(
+        compilation = compilation,
+        internalName = "compile",
+        operationMoniker = "compiling",
+    )
 }
 
 private fun buildAnnotationProcessorArgs(

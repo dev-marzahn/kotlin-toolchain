@@ -11,7 +11,8 @@ import org.jetbrains.amper.compilation.KotlinCompilationType
 import org.jetbrains.amper.compilation.KotlinUserSettings
 import org.jetbrains.amper.compilation.ResolvedCompilerPlugin
 import org.jetbrains.amper.compilation.kotlinJsCompilerArgs
-import org.jetbrains.amper.engine.TaskName
+import org.jetbrains.amper.engine.Compilation
+import org.jetbrains.amper.engine.CompilationTaskName
 import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.frontend.Fragment
 import org.jetbrains.amper.frontend.Platform
@@ -27,7 +28,7 @@ internal class JsCompileKlibTask(
     platform: Platform,
     taskOutputRoot: TaskOutputRoot,
     incrementalCache: IncrementalCache,
-    taskName: TaskName,
+    taskName: Name,
     tempRoot: AmperProjectTempRoot,
     isTest: Boolean,
     processRunner: ProcessRunner,
@@ -75,5 +76,11 @@ internal class JsCompileKlibTask(
         buildType,
         include,
         klibUniqueName = klibUniqueName,
+    )
+
+    class Name(compilation: Compilation) : CompilationTaskName<Result>(
+        compilation = compilation,
+        internalName = "compile",
+        operationMoniker = "compiling",
     )
 }

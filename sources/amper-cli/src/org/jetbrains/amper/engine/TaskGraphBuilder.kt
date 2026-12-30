@@ -12,14 +12,14 @@ import org.jetbrains.amper.tasks.artifacts.api.Quantifier
 
 class TaskGraphBuilder {
     // do not give access to the graph while it's being built
-    private val taskRegistry = mutableMapOf<TaskId, Task>()
+    private val taskRegistry = mutableMapOf<TaskId, Task<*>>()
     private val dependencies = mutableMapOf<TaskId, Set<TaskId>>()
     private val builtinArtifacts = mutableListOf<Artifact>()
 
-    fun registerTask(task: Task, dependsOn: List<TaskName> = emptyList()) =
-        registerTaskImpl(task, dependsOn.map(TaskName::id))
+    fun registerTask(task: Task<*>, dependsOn: List<TaskName<*>> = emptyList()) =
+        registerTaskImpl(task, dependsOn.map { it.id })
 
-    private fun registerTaskImpl(task: Task, dependsOn: List<TaskId> = emptyList()) {
+    private fun registerTaskImpl(task: Task<*>, dependsOn: List<TaskId> = emptyList()) {
         if (taskRegistry.contains(task.id)) {
             error("Task '${task.id}' already exists")
         }
@@ -30,14 +30,10 @@ class TaskGraphBuilder {
         }
     }
 
-    fun registerTask(task: Task, dependsOn: TaskName) = registerTaskImpl(task = task, dependsOn = listOf(dependsOn.id))
+    fun registerTask(task: Task<*>, dependsOn: TaskName<*>) = registerTaskImpl(task = task, dependsOn = listOf(dependsOn.id))
 
-    fun registerDependency(taskName: TaskId, dependsOn: TaskId) {
+    private fun registerDependency(taskName: TaskId, dependsOn: TaskId) {
         dependencies[taskName] = dependencies.getOrDefault(taskName, emptySet()) + dependsOn
-    }
-
-    fun registerDependency(taskName: TaskName, dependsOn: TaskName) {
-        dependencies[taskName.id] = dependencies.getOrDefault(taskName.id, emptySet()) + dependsOn.id
     }
 
     /**
@@ -54,7 +50,7 @@ class TaskGraphBuilder {
     }
 
     private fun autoWireTaskDependencies() {
-        val artifactTasks = taskRegistry.values.filterIsInstance<ArtifactTask>()
+        val artifactTasks = taskRegistry.values.filterIsInstance<ArtifactTask<*>>()
         val builtBy = artifactTasks.flatMap { artifactTask ->
             artifactTask.produces.map { it to artifactTask }
         }
@@ -69,7 +65,7 @@ class TaskGraphBuilder {
         }
 
         artifactTasks.forEach { artifactTask ->
-            val taskDependencies = mutableSetOf<ArtifactTask>()
+            val taskDependencies = mutableSetOf<ArtifactTask<*>>()
             val resolvedConsumes = mutableMapOf<ArtifactSelector<*, *>, List<Artifact>>()
 
             artifactTask.consumes.forEach { query ->
@@ -84,7 +80,7 @@ class TaskGraphBuilder {
                 resolvedConsumes[query] = matchedArtifacts
             }
             resolvedConsumes.forEach { [selector, resolved] ->
-                when(selector.quantifier) {
+                when (selector.quantifier) {
                     Quantifier.Single -> check(resolved.size == 1) { "Expected $selector, got ${resolved.size} artifacts" }
                     Quantifier.SingleOrNone -> check(resolved.size == 1 || resolved.isEmpty()) { "Expected $selector, got ${resolved.size} artifacts" }
                     Quantifier.AtLeastOne -> check(resolved.isNotEmpty()) { "Expected $selector, got ${resolved.size} artifacts" }
@@ -94,8 +90,8 @@ class TaskGraphBuilder {
             artifactTask.injectConsumes(resolvedConsumes)
             taskDependencies.forEach {
                 registerDependency(
-                    taskName = artifactTask.taskName,
-                    dependsOn = it.taskName,
+                    taskName = artifactTask.id,
+                    dependsOn = it.id,
                 )
             }
         }

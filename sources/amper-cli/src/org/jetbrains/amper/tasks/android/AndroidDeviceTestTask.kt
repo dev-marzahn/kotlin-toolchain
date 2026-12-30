@@ -11,9 +11,10 @@ import org.jetbrains.amper.cli.context.AmperBuildOutputRoot
 import org.jetbrains.amper.cli.logging.infoNoConsole
 import org.jetbrains.amper.cli.userReadableError
 import org.jetbrains.amper.engine.BuildVariantAware
+import org.jetbrains.amper.engine.Compilation
+import org.jetbrains.amper.engine.CompilationTaskName
 import org.jetbrains.amper.engine.ExecutionPool
 import org.jetbrains.amper.engine.TaskGraphExecutionContext
-import org.jetbrains.amper.engine.TaskName
 import org.jetbrains.amper.engine.TestTask
 import org.jetbrains.amper.engine.requireSingleDependency
 import org.jetbrains.amper.frontend.AmperModule
@@ -30,13 +31,13 @@ import java.nio.file.Path
 import kotlin.io.path.div
 
 internal class AndroidDeviceTestTask(
-    override val taskName: TaskName,
+    override val taskName: Name,
     private val testApp: AndroidApp,
     private val testedApp: AndroidApp?,
     private val runSettings: AndroidDeviceTestRunSettings,
     private val buildOutputRoot: AmperBuildOutputRoot,
     private val oneRunAtATime: Mutex,
-) : TestTask, BuildVariantAware {
+) : TestTask<EmptyTaskResult>, BuildVariantAware {
     override val module: AmperModule
         get() = testApp.module
     override val variant: BuildVariant
@@ -49,7 +50,7 @@ internal class AndroidDeviceTestTask(
     private val logger = LoggerFactory.getLogger(javaClass)
 
     context(executionContext: TaskGraphExecutionContext)
-    override suspend fun run(dependenciesResult: List<TaskResult>): TaskResult {
+    override suspend fun run(dependenciesResult: List<TaskResult>): EmptyTaskResult {
         val reportsDir = buildOutputRoot.path / "reports" / module.userReadableName / platform.schemaValue
         reportsDir.clean()
         if (!runSettings.testFilters.tagFiltersWouldMatchUntaggedTests()) {
@@ -84,6 +85,12 @@ internal class AndroidDeviceTestTask(
 
     private fun failTask(reason: String): Nothing =
         userReadableError("Android device tests failed for module '${module.userReadableName}'. $reason")
+
+    class Name(compilation: Compilation) : CompilationTaskName<EmptyTaskResult>(
+        compilation = compilation,
+        internalName = "test",
+        operationMoniker = "testing",
+    )
 }
 
 private fun AndroidApp.installableFrom(apks: List<AndroidApkTask.Result>) = InstallableApp(

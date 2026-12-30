@@ -15,8 +15,8 @@ import org.jetbrains.amper.dependency.resolution.group
 import org.jetbrains.amper.dependency.resolution.module
 import org.jetbrains.amper.dependency.resolution.version
 import org.jetbrains.amper.engine.ExecutionPool
+import org.jetbrains.amper.engine.ModuleTaskName
 import org.jetbrains.amper.engine.TaskGraphExecutionContext
-import org.jetbrains.amper.engine.TaskName
 import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.frontend.Platform
 import org.jetbrains.amper.frontend.dr.resolver.AmperResolutionSettings
@@ -47,7 +47,7 @@ import kotlin.io.path.isDirectory
  * so they can be created in a bunch.
  */
 class PhaseTaskParameters(
-    val taskName: TaskName,
+    val taskName: BeforeMavenPhaseTask.Name,
     val module: AmperModule,
     val moduleDependencies: ModuleDependencies,
     val isTest: Boolean,
@@ -65,7 +65,7 @@ class PhaseTaskParameters(
  */
 open class BeforeMavenPhaseTask(
     protected val parameters: PhaseTaskParameters,
-) : ArtifactTaskBase() {
+) : ArtifactTaskBase<EmptyTaskResult>() {
     override val executionPool: ExecutionPool
         get() = ExecutionPool.IoIntensive
 
@@ -82,10 +82,16 @@ open class BeforeMavenPhaseTask(
     context(executionContext: TaskGraphExecutionContext)
     override suspend fun run(
         dependenciesResult: List<TaskResult>,
-    ): TaskResult {
+    ): EmptyTaskResult {
         parameters.configureSharedMavenProject(dependenciesResult)
         return EmptyTaskResult
     }
+
+    class Name(module: AmperModule, phase: KnownMavenPhase) : ModuleTaskName<EmptyTaskResult>(
+        module = module,
+        internalName = "maven:${phase.name}:before",
+        operationMoniker = "configuring Maven project before `${phase.name}` phase",
+    )
 }
 
 /**

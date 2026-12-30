@@ -14,6 +14,7 @@ import org.jetbrains.amper.cli.context.ProjectCliContext
 import org.jetbrains.amper.cli.options.UserJvmArgsOption
 import org.jetbrains.amper.dependency.resolution.ResolutionScope
 import org.jetbrains.amper.engine.BuildTask
+import org.jetbrains.amper.engine.Compilation
 import org.jetbrains.amper.engine.GenerateKlibsForIdeTask
 import org.jetbrains.amper.engine.PackageTask
 import org.jetbrains.amper.engine.PublishTask
@@ -41,12 +42,11 @@ import org.jetbrains.amper.fus.schema.FusEvents
 import org.jetbrains.amper.fus.schema.FusModuleCountBucket
 import org.jetbrains.amper.incrementalcache.IncrementalCache
 import org.jetbrains.amper.stdlib.collections.filterIf
+import org.jetbrains.amper.stdlib.collections.joinToString
 import org.jetbrains.amper.stdlib.collections.mapToSet
 import org.jetbrains.amper.system.info.OsFamily
 import org.jetbrains.amper.tasks.AllRunSettings
 import org.jetbrains.amper.tasks.CinteropGenSettings
-import org.jetbrains.amper.tasks.CommonTaskType
-import org.jetbrains.amper.tasks.ModuleTaskTypes
 import org.jetbrains.amper.tasks.PackageSettings
 import org.jetbrains.amper.tasks.ProjectTasksBuilder
 import org.jetbrains.amper.tasks.PublishSettings
@@ -56,13 +56,12 @@ import org.jetbrains.amper.tasks.compose.GenerateResourceAccessorsTask
 import org.jetbrains.amper.tasks.compose.isComposeEnabledFor
 import org.jetbrains.amper.tasks.composeHotReloadMode
 import org.jetbrains.amper.tasks.getModuleDependencies
-import org.jetbrains.amper.tasks.getTaskName
 import org.jetbrains.amper.tasks.ios.IosPreBuildTask
-import org.jetbrains.amper.tasks.ios.IosTaskType
 import org.jetbrains.amper.tasks.ios.XcodeBuildSettingsResolution
 import org.jetbrains.amper.tasks.jvm.JvmCompileTask
 import org.jetbrains.amper.tasks.jvm.JvmHotRunTask
 import org.jetbrains.amper.tasks.jvm.JvmTestTask
+import org.jetbrains.amper.tasks.native.swiftpm.IntegrateLinkagePackageIfNeededTask
 import org.jetbrains.amper.tasks.native.swiftpm.checkNoPublishedLocalSwiftPackages
 import org.jetbrains.amper.telemetry.spanBuilder
 import org.jetbrains.amper.telemetry.useWithoutCoroutines
@@ -164,7 +163,7 @@ class AmperBackend(
 
         val tasksOfModules = taskGraph
             .tasks
-            .filterIsInstance<BuildTask>()
+            .filterIsInstance<BuildTask<*>>()
             .filter { it.module in modulesToCompile }
 
         val tasksOfModulesAndPlatforms = tasksOfModules.filter { it.platform in platformsToCompile }
@@ -240,7 +239,7 @@ class AmperBackend(
 
         val packageTasks = taskGraph
             .tasks
-            .filterIsInstance<PackageTask>()
+            .filterIsInstance<PackageTask<*>>()
             .filter {
                 it.module in modulesToPackage &&
                 (it.platform == null || it.platform in platformsToPackage) &&
@@ -358,7 +357,7 @@ class AmperBackend(
 
         val moduleNames = modules.mapTo(mutableSetOf()) { it.userReadableName }
         val publishTasks = taskGraph.tasks
-            .filterIsInstance<PublishTask>()
+            .filterIsInstance<PublishTask<*>>()
             .filter { it.targetRepositoryId == repositoryId && it.module.userReadableName in moduleNames }
 
         if (publishTasks.isEmpty()) {
@@ -405,7 +404,7 @@ class AmperBackend(
                 userReadableError(message)
             }
 
-        val allTestTasks = taskGraph.tasks.filterIsInstance<TestTask>()
+        val allTestTasks = taskGraph.tasks.filterIsInstance<TestTask<*>>()
         if (allTestTasks.isEmpty()) {
             userReadableError("No test tasks were found in the entire project")
         }
@@ -558,12 +557,12 @@ class AmperBackend(
         }
 
         val taskIds = buildSet {
-            add(CommonTaskType.Compile.getTaskName(module, Platform.JVM).id)
+            add(JvmCompileTask.Name(Compilation(module, Platform.JVM)).id)
             moduleDependencies.getModuleDependencies(
                 isTest = false,
                 Platform.JVM,
                 ResolutionScope.RUNTIME,
-            ).forEach { add(CommonTaskType.Compile.getTaskName(it, Platform.JVM).id) }
+            ).forEach { add(JvmCompileTask.Name(Compilation(it, Platform.JVM)).id) }
         }
         return runTasks(taskIds).values
             .filterIsInstance<JvmCompileTask.Result>()
@@ -583,7 +582,7 @@ class AmperBackend(
         }
 
         val moduleRunTasks = taskGraph.tasks
-            .filterIsInstance<RunTask>()
+            .filterIsInstance<RunTask<*>>()
             .filterIf(runSettings.composeHotReloadMode) { it is JvmHotRunTask }
             .filter { it.module == moduleToRun && it.platform == platform }
             .filterByVariantAndReport(
@@ -648,16 +647,18 @@ class AmperBackend(
         }
 
         runTask(
-            ModuleTaskTypes.IntegrateSwiftPMPackageIfNeeded.getTaskName(
+            IntegrateLinkagePackageIfNeededTask.Name(
                 module = module,
             ).id
         )
 
-        val taskId = IosTaskType.PreBuildIosApp.getTaskName(
-            module = module,
-            platform = platform,
-            isTest = false,
-            buildType = buildType,
+        val taskId = IosPreBuildTask.Name(
+            Compilation(
+                module = module,
+                platform = platform,
+                isTest = false,
+                buildType = buildType,
+            )
         ).id
         // If this cast fails, it should be an internal error anyway, no need for special handling
         return runTask(taskId) as IosPreBuildTask.Result
@@ -668,8 +669,8 @@ class AmperBackend(
      */
     suspend fun generateKlibsForIde() {
         val taskIds = taskGraph.tasks
-            .filterIsInstance<GenerateKlibsForIdeTask>()
-            .mapTo(mutableSetOf(), Task::id)
+            .filterIsInstance<GenerateKlibsForIdeTask<*>>()
+            .mapTo(mutableSetOf()) { it.id }
         if (taskIds.isEmpty()) return // silently
         runTasks(taskIds)
     }
@@ -684,7 +685,7 @@ class AmperBackend(
                 // directory is a dependency of GenerateResourceAccessorsTask.
                 it is GenerateResourceAccessorsTask || it is GenerateResClassTask
             }
-            .mapTo(mutableSetOf(), Task::id)
+            .mapTo(mutableSetOf(), Task<*>::id)
         if (taskIds.isEmpty()) return
         runTasks(taskIds)
     }

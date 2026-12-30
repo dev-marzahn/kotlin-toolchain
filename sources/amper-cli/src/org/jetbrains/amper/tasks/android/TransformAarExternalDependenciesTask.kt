@@ -5,10 +5,11 @@
 package org.jetbrains.amper.tasks.android
 
 import org.jetbrains.amper.cli.logging.infoNoConsole
+import org.jetbrains.amper.engine.Compilation
+import org.jetbrains.amper.engine.CompilationTaskName
 import org.jetbrains.amper.engine.ExecutionPool
 import org.jetbrains.amper.engine.Task
 import org.jetbrains.amper.engine.TaskGraphExecutionContext
-import org.jetbrains.amper.engine.TaskName
 import org.jetbrains.amper.incrementalcache.IncrementalCache
 import org.jetbrains.amper.tasks.ClasspathElementType
 import org.jetbrains.amper.tasks.ClasspathProvider
@@ -18,9 +19,9 @@ import org.slf4j.LoggerFactory
 import java.nio.file.Path
 
 internal class TransformAarExternalDependenciesTask(
-    override val taskName: TaskName,
+    override val taskName: Name,
     private val incrementalCache: IncrementalCache,
-) : Task {
+) : Task<TransformAarExternalDependenciesTask.Result> {
 
     override val executionPool: ExecutionPool
         get() = ExecutionPool.IoIntensive
@@ -28,7 +29,7 @@ internal class TransformAarExternalDependenciesTask(
     private val logger = LoggerFactory.getLogger(javaClass)
 
     context(executionContext: TaskGraphExecutionContext)
-    override suspend fun run(dependenciesResult: List<TaskResult>): TaskResult {
+    override suspend fun run(dependenciesResult: List<TaskResult>): Result {
         val resolvedAndroidDependencies = dependenciesResult
             .filterIsInstance<ResolveExternalDependenciesTask.Result>()
             .map { it.compileClasspath + it.runtimeClasspath }
@@ -54,4 +55,10 @@ internal class TransformAarExternalDependenciesTask(
     ) : TaskResult, ClasspathProvider {
         override val classpathElementType: ClasspathElementType = ClasspathElementType.TransformedDependencies
     }
+
+    class Name(compilation: Compilation) : CompilationTaskName<Result>(
+        compilation = compilation,
+        internalName = "transformDependencies",
+        operationMoniker = "transforming external dependencies",
+    )
 }

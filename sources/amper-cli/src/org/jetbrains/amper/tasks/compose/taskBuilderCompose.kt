@@ -5,13 +5,13 @@
 package org.jetbrains.amper.tasks.compose
 
 import org.jetbrains.amper.dependency.resolution.attributes.Usage
+import org.jetbrains.amper.engine.Compilation
+import org.jetbrains.amper.frontend.AmperModule
+import org.jetbrains.amper.frontend.Platform
 import org.jetbrains.amper.frontend.dr.resolver.flow.toResolutionPlatform
 import org.jetbrains.amper.frontend.isPublishingEnabled
-import org.jetbrains.amper.tasks.ModuleTaskTypes
 import org.jetbrains.amper.tasks.ProjectTasksBuilder
 import org.jetbrains.amper.tasks.ProjectTasksBuilder.Companion.getTaskOutputPath
-import org.jetbrains.amper.tasks.TaskNameFactory
-import org.jetbrains.amper.tasks.getTaskName
 import org.jetbrains.amper.tasks.refinedLeafFragmentsDependingOn
 import org.jetbrains.amper.tasks.rootFragment
 import kotlin.io.path.isDirectory
@@ -23,7 +23,7 @@ fun ProjectTasksBuilder.setupComposeTasks() {
 }
 
 private fun ProjectTasksBuilder.configureComposeResourcesGeneration() {
-    allModules().withEach configureModule@ {
+    allModules().withEach configureModule@{
         if (!isComposeEnabledFor(module)) {
             return@configureModule
         }
@@ -106,7 +106,8 @@ private fun ProjectTasksBuilder.configureComposeResourcesGeneration() {
                     packagingDir = packagingDir,
                     makeAccessorsPublic = makeAccessorsPublic,
                     resClassName = resClassName,
-            ))
+                )
+            )
         }
 
         // Configure tasks that generate code into the leaf-fragments
@@ -132,10 +133,8 @@ private fun ProjectTasksBuilder.configureComposeResourcesGeneration() {
             )
 
             // Platforms that can't pack the resources into their main artifact publish them in a dedicated archive.
-            val publishesKmpResources = module.isPublishingEnabled() &&
-                    Usage.kmpResourcesUsage(fragment.platform.toResolutionPlatform()!!) != null
-            if (publishesKmpResources) {
-                val archiveTaskName = ComposeTaskType.ComposeResourcesArchive.getTaskName(module, fragment.platform)
+            val archiveTaskName = module.composeResourcesArchiveTaskName(fragment.platform)
+            if (archiveTaskName != null) {
                 tasks.registerTask(
                     ComposeResourcesArchiveTask(
                         taskName = archiveTaskName,
@@ -145,18 +144,17 @@ private fun ProjectTasksBuilder.configureComposeResourcesGeneration() {
                         incrementalCache = context.incrementalCache,
                     ),
                 )
-                tasks.registerDependency(
-                    taskName = ModuleTaskTypes.PrepareMavenPublishables.getTaskName(module),
-                    dependsOn = archiveTaskName,
-                )
             }
         }
     }
 }
 
-internal enum class ComposeTaskType(
-    override val internalName: String,
-    override val operationMoniker: String,
-) : TaskNameFactory.LeafPlatform {
-    ComposeResourcesArchive("composeResourcesArchive", "compose resources > archiving"),
+internal fun AmperModule.composeResourcesArchiveTaskName(platform: Platform): ComposeResourcesArchiveTask.Name? {
+    if (!isComposeEnabledFor(this) || !isPublishingEnabled()) return null
+
+    val fragment = refinedLeafFragmentsDependingOn(rootFragment).firstOrNull {
+        it.platform == platform && Usage.kmpResourcesUsage(it.platform.toResolutionPlatform()!!) != null
+    } ?: return null
+
+    return ComposeResourcesArchiveTask.Name(Compilation(this, fragment.platform))
 }

@@ -11,7 +11,8 @@ import org.jetbrains.amper.compilation.KotlinCompilationType
 import org.jetbrains.amper.compilation.KotlinUserSettings
 import org.jetbrains.amper.compilation.ResolvedCompilerPlugin
 import org.jetbrains.amper.compilation.kotlinWasmCompilerArgs
-import org.jetbrains.amper.engine.TaskName
+import org.jetbrains.amper.engine.Compilation
+import org.jetbrains.amper.engine.CompilationTaskName
 import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.frontend.Fragment
 import org.jetbrains.amper.frontend.Platform
@@ -27,7 +28,7 @@ internal class WasmWasiLinkTask(
     platform: Platform,
     buildOutputRoot: AmperBuildOutputRoot,
     incrementalCache: IncrementalCache,
-    taskName: TaskName,
+    taskName: Name,
     tempRoot: AmperProjectTempRoot,
     isTest: Boolean,
     compileKLibTaskId: TaskId,
@@ -78,4 +79,10 @@ internal class WasmWasiLinkTask(
             buildType,
             include,
         )
+
+    class Name(compilation: Compilation) : CompilationTaskName<Result>(
+        compilation = compilation,
+        internalName = "link",
+        operationMoniker = "linking",
+    )
 }

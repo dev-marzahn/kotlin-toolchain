@@ -4,7 +4,6 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import org.jetbrains.amper.cli.UserReadableError
 import org.jetbrains.amper.cli.context.AmperBuildOutputRoot
-import org.jetbrains.amper.engine.TaskName
 import org.jetbrains.amper.events.OperationScopedEvent
 import org.jetbrains.amper.events.sink.NoopEventSink
 import org.jetbrains.amper.events.sink.OperationEventSink
@@ -110,9 +109,10 @@ class AndroidDeviceTestTaskTest {
         eventSink: OperationEventSink = NoopEventSink,
     ) {
         val walk = walkModule()
+        val testApp = AndroidApp(walk, walk.apkVariants.single())
         val task = AndroidDeviceTestTask(
-            taskName = TaskName("testWalk", "testing walk"),
-            testApp = AndroidApp(walk, walk.apkVariants.single()),
+            taskName = AndroidDeviceTestTask.Name(testApp.compilation),
+            testApp = testApp,
             testedApp = null,
             runSettings = AllRunSettings(),
             buildOutputRoot = AmperBuildOutputRoot((tempDir / "build").createDirectories()),

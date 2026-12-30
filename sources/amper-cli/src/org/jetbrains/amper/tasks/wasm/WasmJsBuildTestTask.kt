@@ -6,7 +6,8 @@ package org.jetbrains.amper.tasks.wasm
 
 import org.jetbrains.amper.cli.context.AmperProjectTempRoot
 import org.jetbrains.amper.core.AmperUserCacheRoot
-import org.jetbrains.amper.engine.TaskName
+import org.jetbrains.amper.engine.Compilation
+import org.jetbrains.amper.engine.CompilationTaskName
 import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.frontend.Platform
 import org.jetbrains.amper.frontend.dr.resolver.ModuleDependencies
@@ -23,7 +24,7 @@ class WasmJsBuildTestTask(
     module: AmperModule,
     buildType: BuildType,
     taskOutputPath: TaskOutputRoot,
-    taskName: TaskName,
+    taskName: Name,
     tempRoot: AmperProjectTempRoot,
     incrementalCache: IncrementalCache,
     userCacheRoot: AmperUserCacheRoot,
@@ -81,4 +82,10 @@ class WasmJsBuildTestTask(
             it.writeText(browserTestLoaderScript(testModuleFile = moduleFile))
         }
     }
+
+    class Name(compilation: Compilation) : CompilationTaskName<Result>(
+        compilation = compilation,
+        internalName = "buildWasmJsApp",
+        operationMoniker = "building Wasm JS app",
+    )
 }

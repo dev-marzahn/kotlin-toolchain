@@ -2,28 +2,16 @@ package org.jetbrains.amper.tasks.android
 
 import kotlinx.coroutines.sync.Semaphore
 import org.jetbrains.amper.CliReportingMavenResolver
-import org.jetbrains.amper.engine.TaskName
-import org.jetbrains.amper.frontend.AmperModule
+import org.jetbrains.amper.engine.Compilation
 import org.jetbrains.amper.frontend.Platform
 import org.jetbrains.amper.frontend.schema.ProductType
-import org.jetbrains.amper.tasks.CommonTaskType
-import org.jetbrains.amper.tasks.ModuleSequenceCtx
 import org.jetbrains.amper.tasks.ProjectTasksBuilder
 import org.jetbrains.amper.tasks.ProjectTasksBuilder.Companion.getTaskOutputPath
 import org.jetbrains.amper.tasks.ProvideKotlinCompilerRuntimeTask
-import org.jetbrains.amper.tasks.TaskNameFactory
 import org.jetbrains.amper.tasks.dependencyJarTaskNameFor
-import org.jetbrains.amper.tasks.getTaskName
+import org.jetbrains.amper.tasks.jvm.JvmCompileTask
 
 private const val MAX_LINT_PROCESSES = 2
-
-private enum class AndroidLintTaskType(
-    override val internalName: String,
-    override val operationMoniker: String,
-) : TaskNameFactory.LeafPlatform {
-    ProvideLint("provideLint", "provisioning Android Lint"),
-    Lint("lint", "running Android Lint"),
-}
 
 internal fun ProjectTasksBuilder.setupAndroidLintTasks() {
     val mavenResolver = CliReportingMavenResolver(context.userCacheRoot, context.incrementalCache)
@@ -32,17 +20,18 @@ internal fun ProjectTasksBuilder.setupAndroidLintTasks() {
     lintedModules.withEach {
         tasks.registerTask(
             task = ProvideAndroidLintTask(
-                taskName = provideLintTaskName(module),
+                taskName = ProvideAndroidLintTask.Name(Compilation(module, platform)),
                 module = module,
                 mavenResolver = mavenResolver,
                 incrementalCache = context.incrementalCache,
                 androidSdkHome = context.androidHomeRoot.path,
             ),
-            dependsOn = ProvideKotlinCompilerRuntimeTask.TASK_NAME,
+            dependsOn = ProvideKotlinCompilerRuntimeTask.Name,
         )
     }
     lintedModules.alsoAndroidVariants().withEach {
-        val taskName = taskNameInVariant(AndroidLintTaskType.Lint)
+        val compilation = Compilation(module, platform, isTest = false, variant)
+        val taskName = AndroidLintTask.Name(compilation)
         val app = module.androidVariants.find { it.name == variant.name }?.let { AndroidApp(module, it) }
         val classpaths = AndroidLintClasspaths(moduleDependencies, mavenResolver)
         tasks.registerTask(
@@ -56,18 +45,12 @@ internal fun ProjectTasksBuilder.setupAndroidLintTasks() {
                 processSlots = processSlots,
             ),
             dependsOn = buildList {
-                add(provideLintTaskName(module))
-                add(AndroidModuleTaskType.InstallPlatform.getTaskName(module, platform, isTest = false))
-                add(taskNameInVariant(CommonTaskType.Compile))
-                if (app != null) add(taskNameInVariant(AndroidModuleTaskType.Prepare))
+                add(ProvideAndroidLintTask.Name(Compilation(module, platform)))
+                add(GetAndroidPlatformJarTask.Name(Compilation(module, platform)))
+                add(JvmCompileTask.Name(compilation))
+                if (app != null) add(AndroidResourcesTask.Name(compilation))
                 addAll(classpaths.modules.map { dependencyJarTaskNameFor(it, platform, buildType) })
             },
         )
     }
 }
-
-private fun provideLintTaskName(module: AmperModule): TaskName =
-    AndroidLintTaskType.ProvideLint.getTaskName(module, Platform.ANDROID, isTest = false)
-
-private fun ModuleSequenceCtx.taskNameInVariant(type: TaskNameFactory.LeafPlatform): TaskName =
-    type.getTaskName(module, platform, isTest = false, variant)

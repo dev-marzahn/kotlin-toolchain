@@ -22,10 +22,11 @@ import org.jetbrains.amper.android.packaging.writeGoogleServicesResources
 import org.jetbrains.amper.android.packaging.writeLibraryManifest
 import org.jetbrains.amper.android.packaging.writeRClasses
 import org.jetbrains.amper.core.AmperUserCacheRoot
+import org.jetbrains.amper.engine.Compilation
+import org.jetbrains.amper.engine.CompilationTaskName
 import org.jetbrains.amper.engine.ExecutionPool
 import org.jetbrains.amper.engine.Task
 import org.jetbrains.amper.engine.TaskGraphExecutionContext
-import org.jetbrains.amper.engine.TaskName
 import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.frontend.schema.effectiveNamespace
 import org.jetbrains.amper.incrementalcache.IncrementalCache
@@ -44,13 +45,13 @@ import kotlin.io.path.pathString
 import kotlin.io.path.writeText
 
 internal class AndroidResourcesTask(
-    override val taskName: TaskName,
+    override val taskName: Name,
     private val app: AndroidApp,
     private val androidModuleDependencies: List<AmperModule>,
     private val incrementalCache: IncrementalCache,
     private val userCacheRoot: AmperUserCacheRoot,
     private val taskOutputRoot: TaskOutputRoot,
-) : Task {
+) : Task<AndroidResourcesTask.Result> {
     override val executionPool: ExecutionPool
         get() = ExecutionPool.CpuIntensive
 
@@ -181,6 +182,12 @@ internal class AndroidResourcesTask(
         override val classpathElementType: ClasspathElementType
             get() = ClasspathElementType.LocallyCompiledClasses
     }
+
+    class Name(compilation: Compilation) : CompilationTaskName<Result>(
+        compilation = compilation,
+        internalName = "prepare",
+        operationMoniker = "processing Android resources",
+    )
 }
 
 private fun AmperModule.requirements(): AarMetadata = AarMetadata(

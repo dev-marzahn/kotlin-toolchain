@@ -5,10 +5,11 @@ import org.jetbrains.amper.android.lint.AndroidLint
 import org.jetbrains.amper.dependency.resolution.MavenCoordinates
 import org.jetbrains.amper.dependency.resolution.ResolutionPlatform
 import org.jetbrains.amper.dependency.resolution.ResolutionScope
+import org.jetbrains.amper.engine.Compilation
+import org.jetbrains.amper.engine.CompilationTaskName
 import org.jetbrains.amper.engine.ExecutionPool
 import org.jetbrains.amper.engine.Task
 import org.jetbrains.amper.engine.TaskGraphExecutionContext
-import org.jetbrains.amper.engine.TaskName
 import org.jetbrains.amper.engine.requireSingleDependency
 import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.frontend.dr.resolver.ModuleDependencies.Companion.toRepository
@@ -19,12 +20,12 @@ import org.jetbrains.amper.tasks.toIncrementalCacheResult
 import java.nio.file.Path
 
 internal class ProvideAndroidLintTask(
-    override val taskName: TaskName,
+    override val taskName: Name,
     private val module: AmperModule,
     private val mavenResolver: CliReportingMavenResolver,
     private val incrementalCache: IncrementalCache,
     private val androidSdkHome: Path,
-) : Task {
+) : Task<ProvideAndroidLintTask.Result> {
     override val executionPool: ExecutionPool
         get() = ExecutionPool.IoIntensive
 
@@ -50,4 +51,10 @@ internal class ProvideAndroidLintTask(
     }
 
     class Result(val lint: AndroidLint) : TaskResult
+
+    class Name(compilation: Compilation) : CompilationTaskName<Result>(
+        compilation = compilation,
+        internalName = "provideLint",
+        operationMoniker = "provisioning Android Lint",
+    )
 }

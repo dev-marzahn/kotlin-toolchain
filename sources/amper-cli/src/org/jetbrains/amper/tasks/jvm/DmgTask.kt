@@ -5,10 +5,11 @@ import org.jetbrains.amper.desktop.packaging.DesktopApp
 import org.jetbrains.amper.desktop.packaging.DesktopPackagingException
 import org.jetbrains.amper.desktop.packaging.macos.MacosSettings
 import org.jetbrains.amper.desktop.packaging.macos.buildDmg
+import org.jetbrains.amper.engine.Compilation
+import org.jetbrains.amper.engine.CompilationTaskName
 import org.jetbrains.amper.engine.ExecutionPool
 import org.jetbrains.amper.engine.PackageTask
 import org.jetbrains.amper.engine.TaskGraphExecutionContext
-import org.jetbrains.amper.engine.TaskName
 import org.jetbrains.amper.engine.requireSingleDependency
 import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.frontend.Platform
@@ -25,12 +26,12 @@ import org.jetbrains.amper.util.BuildType
 import java.nio.file.Path
 
 internal class DmgTask(
-    override val taskName: TaskName,
+    override val taskName: Name,
     override val module: AmperModule,
     private val desktopApp: DesktopAppSettings,
     private val taskOutputRoot: TaskOutputRoot,
     private val incrementalCache: IncrementalCache,
-) : PackageTask {
+) : PackageTask<DmgTask.Result> {
 
     override val executionPool: ExecutionPool
         get() = ExecutionPool.CpuIntensive
@@ -83,4 +84,10 @@ internal class DmgTask(
     class Result(dmg: Path) : PackageTaskResult {
         override val packagePaths: List<Path> = [dmg]
     }
+
+    class Name(compilation: Compilation) : CompilationTaskName<Result>(
+        compilation = compilation,
+        internalName = "dmg",
+        operationMoniker = "packaging DMG",
+    )
 }

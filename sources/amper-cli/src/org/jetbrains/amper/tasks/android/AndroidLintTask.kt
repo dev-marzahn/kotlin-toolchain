@@ -10,10 +10,11 @@ import org.jetbrains.amper.android.lint.LintSettings
 import org.jetbrains.amper.android.lint.LintSources
 import org.jetbrains.amper.cli.context.AmperBuildOutputRoot
 import org.jetbrains.amper.engine.BuildVariantAware
+import org.jetbrains.amper.engine.Compilation
+import org.jetbrains.amper.engine.CompilationTaskName
 import org.jetbrains.amper.engine.ExecutionPool
 import org.jetbrains.amper.engine.ModuleAware
 import org.jetbrains.amper.engine.TaskGraphExecutionContext
-import org.jetbrains.amper.engine.TaskName
 import org.jetbrains.amper.engine.requireSingleDependency
 import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.frontend.Platform
@@ -39,14 +40,14 @@ import kotlin.io.path.exists
 import kotlin.io.path.name
 
 internal class AndroidLintTask(
-    override val taskName: TaskName,
+    override val taskName: Name,
     override val variant: BuildVariant,
     private val target: AndroidLintTarget,
     private val classpaths: AndroidLintClasspaths,
     private val buildOutputRoot: AmperBuildOutputRoot,
     private val taskOutputRoot: TaskOutputRoot,
     private val processSlots: Semaphore,
-) : ArtifactTaskBase(), ModuleAware, BuildVariantAware {
+) : ArtifactTaskBase<EmptyTaskResult>(), ModuleAware, BuildVariantAware {
     override val module: AmperModule = target.module
     val isOfApp: Boolean = target.type == LintModuleType.Application
     val usedModules: Set<AmperModule> = classpaths.modules
@@ -65,7 +66,7 @@ internal class AndroidLintTask(
     ).usableIn(variant)
 
     context(executionContext: TaskGraphExecutionContext)
-    override suspend fun run(dependenciesResult: List<TaskResult>): TaskResult {
+    override suspend fun run(dependenciesResult: List<TaskResult>): EmptyTaskResult {
         val lint = dependenciesResult.requireSingleDependency<ProvideAndroidLintTask.Result>().lint
         val lintModule = lintModule(dependenciesResult)
         val reports = reports()
@@ -132,6 +133,12 @@ internal class AndroidLintTask(
         val name = "lint-${variant.name}"
         return LintReports(directory / "$name.txt", directory / "$name.html", directory / "$name.xml")
     }
+
+    class Name(compilation: Compilation) : CompilationTaskName<EmptyTaskResult>(
+        compilation = compilation,
+        internalName = "lint",
+        operationMoniker = "running Android Lint",
+    )
 }
 
 private fun List<Path>.existing(): List<Path> = filter { it.exists() }

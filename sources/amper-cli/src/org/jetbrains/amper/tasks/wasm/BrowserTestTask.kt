@@ -17,8 +17,9 @@ import kotlinx.coroutines.newSingleThreadContext
 import kotlinx.coroutines.withContext
 import org.jetbrains.amper.ProcessRunner
 import org.jetbrains.amper.cli.userReadableError
+import org.jetbrains.amper.engine.Compilation
+import org.jetbrains.amper.engine.CompilationTaskName
 import org.jetbrains.amper.engine.TaskGraphExecutionContext
-import org.jetbrains.amper.engine.TaskName
 import org.jetbrains.amper.engine.TestTask
 import org.jetbrains.amper.engine.requireSingleDependency
 import org.jetbrains.amper.frontend.AmperModule
@@ -55,7 +56,7 @@ import kotlin.time.Duration.Companion.seconds
 private val TEST_RUN_TIMEOUT: Duration = 30.seconds
 
 class BrowserTestTask(
-    override val taskName: TaskName,
+    override val taskName: Name,
     override val platform: Platform,
     override val buildType: BuildType,
     override val module: AmperModule,
@@ -64,7 +65,7 @@ class BrowserTestTask(
     private val nodeJsProvider: NodeJsProvider,
     private val pnpmProvider: PnpmProvider,
     private val taskOutputPath: TaskOutputRoot,
-) : TestTask {
+) : TestTask<EmptyTaskResult> {
 
     override val needsJvmRuntime: Boolean
         get() = true
@@ -72,7 +73,7 @@ class BrowserTestTask(
     context(executionContext: TaskGraphExecutionContext)
     override suspend fun run(
         dependenciesResult: List<TaskResult>,
-    ): TaskResult {
+    ): EmptyTaskResult {
         if (!runSettings.testFilters.tagFiltersWouldMatchUntaggedTests()) {
             logger.debug("Skipping tests of module '${module.userReadableName}' for platform '${platform.pretty}' " +
                     "because Kotlin/Wasm tests are all untagged, and the given tag filters exclude untagged tests")
@@ -270,6 +271,12 @@ class BrowserTestTask(
     }
 
     private val logger = LoggerFactory.getLogger(javaClass)
+
+    class Name(compilation: Compilation) : CompilationTaskName<EmptyTaskResult>(
+        compilation = compilation,
+        internalName = "test",
+        operationMoniker = "running unit tests",
+    )
 }
 
 private val FLOW_ID_REGEX = Regex(" flowId='[^']*'")

@@ -71,7 +71,7 @@ internal class AndroidTestProject(private val rootDir: Path) {
 internal fun testExecutionContext(eventSink: OperationEventSink = NoopEventSink) =
     TaskGraphExecutionContext(NoopProblemReporter, eventSink, DefaultTaskGraphExecutionUtils())
 
-internal inline fun <reified T : Task> loggedWarnings(): List<String> =
+internal inline fun <reified T : Task<*>> loggedWarnings(): List<String> =
     Path(MDC.get(LogFileExtension.MDC_TEST_LOG_FILE_KEY)).readLines()
         .filter { " WARN " in it }
         .map { it.substringAfter(T::class.java.simpleName).trim() }

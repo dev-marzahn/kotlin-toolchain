@@ -15,9 +15,9 @@ import org.jetbrains.amper.util.BuildVariant
 import java.nio.file.Path
 import kotlin.io.path.extension
 
-interface Task {
+interface Task<out R : TaskResult> {
 
-    val taskName: TaskName
+    val taskName: TaskName<R>
 
     val executionPool: ExecutionPool
 
@@ -25,7 +25,7 @@ interface Task {
         get() = false
 
     context(executionContext: TaskGraphExecutionContext)
-    suspend fun run(dependenciesResult: List<TaskResult>): TaskResult
+    suspend fun run(dependenciesResult: List<TaskResult>): R
 }
 
 /**
@@ -82,7 +82,7 @@ interface PlatformAware : MaybePlatformAware {
     override val platform: Platform
 }
 
-interface RunTask : Task, MaybeBuildTypeAware, PlatformAware {
+interface RunTask<out R : TaskResult> : Task<R>, MaybeBuildTypeAware, PlatformAware {
     override val platform: Platform
     val module: AmperModule
 
@@ -93,7 +93,7 @@ interface RunTask : Task, MaybeBuildTypeAware, PlatformAware {
         get() = ExecutionPool.CpuIntensive
 }
 
-interface PackageTask : Task, ModuleAware, MaybeBuildTypeAware, MaybePlatformAware {
+interface PackageTask<out R : TaskResult> : Task<R>, ModuleAware, MaybeBuildTypeAware, MaybePlatformAware {
     /**
      * [value] is the name of the format in the CLI, and [fileExtension] is the extension (without the leading
      * dot) of the package files that the format produces.
@@ -112,16 +112,9 @@ interface PackageTask : Task, ModuleAware, MaybeBuildTypeAware, MaybePlatformAwa
     }
 
     val format: Format
-
-    /**
-     * Ensures at compile time that packaging tasks report the paths of the packages they produce
-     * via [PackageTaskResult.packagePaths].
-     */
-    context(executionContext: TaskGraphExecutionContext)
-    override suspend fun run(dependenciesResult: List<TaskResult>): PackageTaskResult
 }
 
-interface PublishTask : Task {
+interface PublishTask<out R : TaskResult> : Task<R> {
     val module: AmperModule
     val targetRepositoryId: String
 
@@ -134,7 +127,7 @@ interface PublishTask : Task {
     val publishesToLocalRepository: Boolean
 }
 
-interface TestTask : Task, ModuleAware, MaybeBuildTypeAware, PlatformAware {
+interface TestTask<out R : TaskResult> : Task<R>, ModuleAware, MaybeBuildTypeAware, PlatformAware {
     override val platform: Platform
 
     /**
@@ -147,7 +140,7 @@ interface TestTask : Task, ModuleAware, MaybeBuildTypeAware, PlatformAware {
 /**
  * A task attached to the 'build' command.
  */
-interface BuildTask : Task, ModuleAware, MaybeBuildTypeAware, PlatformAware {
+interface BuildTask<out R : TaskResult> : Task<R>, ModuleAware, MaybeBuildTypeAware, PlatformAware {
     val isTest: Boolean
     override val platform: Platform
 }
@@ -160,7 +153,7 @@ interface BuildTask : Task, ModuleAware, MaybeBuildTypeAware, PlatformAware {
  *
  * @see org.jetbrains.amper.cli.AmperBackend.generateKlibsForIde
  */
-interface GenerateKlibsForIdeTask : Task
+interface GenerateKlibsForIdeTask<out R : TaskResult> : Task<R>
 
 /**
  * Find a task dependency with a specified type.

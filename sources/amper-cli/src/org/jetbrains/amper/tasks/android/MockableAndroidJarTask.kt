@@ -5,10 +5,11 @@
 package org.jetbrains.amper.tasks.android
 
 import org.jetbrains.amper.android.packaging.writeMockableAndroidJar
+import org.jetbrains.amper.engine.Compilation
+import org.jetbrains.amper.engine.CompilationTaskName
 import org.jetbrains.amper.engine.ExecutionPool
 import org.jetbrains.amper.engine.Task
 import org.jetbrains.amper.engine.TaskGraphExecutionContext
-import org.jetbrains.amper.engine.TaskName
 import org.jetbrains.amper.incrementalcache.IncrementalCache
 import org.jetbrains.amper.tasks.ClasspathElementType
 import org.jetbrains.amper.tasks.ClasspathProvider
@@ -18,10 +19,10 @@ import java.nio.file.Path
 import kotlin.io.path.div
 
 internal class MockableAndroidJarTask(
-    override val taskName: TaskName,
+    override val taskName: Name,
     private val incrementalCache: IncrementalCache,
     private val taskOutputRoot: TaskOutputRoot,
-) : Task {
+) : Task<MockableAndroidJarTask.Result> {
     override val executionPool: ExecutionPool
         get() = ExecutionPool.CpuIntensive
 
@@ -40,4 +41,10 @@ internal class MockableAndroidJarTask(
         override val classpathElementType: ClasspathElementType
             get() = ClasspathElementType.PlatformJar
     }
+
+    class Name(compilation: Compilation) : CompilationTaskName<Result>(
+        compilation = compilation,
+        internalName = "mockablePlatformJar",
+        operationMoniker = "providing mockable platform JAR",
+    )
 }

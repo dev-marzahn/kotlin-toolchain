@@ -4,6 +4,7 @@
 
 package org.jetbrains.amper.tasks
 
+import org.jetbrains.amper.engine.Compilation
 import org.jetbrains.amper.engine.TaskName
 import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.frontend.Fragment
@@ -12,7 +13,12 @@ import org.jetbrains.amper.frontend.FragmentLink
 import org.jetbrains.amper.frontend.LeafFragment
 import org.jetbrains.amper.frontend.Platform
 import org.jetbrains.amper.frontend.isDescendantOf
-import org.jetbrains.amper.tasks.native.NativeTaskType
+import org.jetbrains.amper.tasks.js.JsCompileKlibTask
+import org.jetbrains.amper.tasks.jvm.JvmClassesJarTask
+import org.jetbrains.amper.tasks.jvm.JvmCompileTask
+import org.jetbrains.amper.tasks.native.NativeCompileKlibTask
+import org.jetbrains.amper.tasks.wasm.WasmJsCompileKlibTask
+import org.jetbrains.amper.tasks.wasm.WasmWasiCompileKlibTask
 import org.jetbrains.amper.util.BuildType
 import org.jetbrains.amper.util.BuildVariant
 
@@ -21,33 +27,41 @@ internal fun compilationTaskNameFor(
     platform: Platform,
     isTest: Boolean,
     variant: BuildVariant,
-): TaskName = when {
-    platform.isDescendantOf(Platform.ANDROID) -> CommonTaskType.Compile.getTaskName(
-        module = module,
-        platform = platform,
-        isTest = isTest,
-        variant = variant,
+): TaskName<*> = when {
+    platform.isDescendantOf(Platform.ANDROID) -> JvmCompileTask.Name(
+        Compilation(
+            module = module,
+            platform = platform,
+            isTest = isTest,
+            variant = variant,
+        )
     )
 
-    platform.isDescendantOf(Platform.NATIVE) -> NativeTaskType.CompileKLib.getTaskName(
-        module = module,
-        platform = platform,
-        isTest = isTest,
-        buildType = variant.buildType,
+    platform.isDescendantOf(Platform.NATIVE) -> NativeCompileKlibTask.Name(
+        Compilation(
+            module = module,
+            platform = platform,
+            isTest = isTest,
+            buildType = variant.buildType,
+        )
     )
 
-    else -> CommonTaskType.Compile.getTaskName(
-        module = module,
-        platform = platform,
-        isTest = isTest,
-    )
+    platform == Platform.JVM -> JvmCompileTask.Name(Compilation(module, platform, isTest))
+
+    platform == Platform.JS -> JsCompileKlibTask.Name(Compilation(module, platform, isTest))
+
+    platform == Platform.WASM_JS -> WasmJsCompileKlibTask.Name(Compilation(module, platform, isTest))
+
+    platform == Platform.WASM_WASI -> WasmWasiCompileKlibTask.Name(Compilation(module, platform, isTest))
+
+    else -> error("Unsupported platform for compilation: $platform")
 }
 
 internal fun dependencyCompilationTaskNameFor(
     dependency: AmperModule,
     platform: Platform,
     variant: BuildVariant,
-): TaskName = compilationTaskNameFor(
+): TaskName<*> = compilationTaskNameFor(
     module = dependency,
     platform = dependency.platformProvidedFor(platform),
     isTest = false,
@@ -58,13 +72,15 @@ internal fun dependencyJarTaskNameFor(
     dependency: AmperModule,
     platform: Platform,
     buildType: BuildType,
-): TaskName {
+): JvmClassesJarTask.Name {
     val providedPlatform = dependency.platformProvidedFor(platform)
-    return CommonTaskType.Jar.getTaskName(
-        module = dependency,
-        platform = providedPlatform,
-        isTest = false,
-        buildType = buildType.takeIf { providedPlatform == Platform.ANDROID },
+    return JvmClassesJarTask.Name(
+        Compilation(
+            module = dependency,
+            platform = providedPlatform,
+            isTest = false,
+            variant = if (providedPlatform == Platform.ANDROID) BuildVariant(buildType) else null,
+        )
     )
 }
 

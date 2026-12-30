@@ -30,7 +30,7 @@ class AndroidDeviceTestTasksTest {
             )
             assertEquals(setOf(":library-tests:buildAndroidDebug"), graph.apkTasksOf("library-tests"))
             assertEquals(setOf("app", "library"), graph.modulesWith<JvmTestTask> { it.module.userReadableName })
-            assertEquals(setOf("app"), graph.modulesWith<RunTask> { it.module.userReadableName })
+            assertEquals(setOf("app"), graph.modulesWith<RunTask<*>> { it.module.userReadableName })
             assertEquals(setOf("app"), graph.modulesWith<AndroidAppBundleTask> { it.module.userReadableName })
         }
 
@@ -59,7 +59,7 @@ class AndroidDeviceTestTasksTest {
 
     @Test
     fun `device tests are left out unless their module is selected`() = runTestWithMdc {
-        val tests = taskGraph().tasks.filterIsInstance<TestTask>()
+        val tests = taskGraph().tasks.filterIsInstance<TestTask<*>>()
 
         assertEquals(setOf("app", "library"), tests.withoutUnselectedDeviceTests(selectedModules = null).moduleNames())
         assertEquals(
@@ -86,7 +86,7 @@ class AndroidDeviceTestTasksTest {
         return AndroidTestProject(tempDir).backend().taskGraph
     }
 
-    private fun List<TestTask>.moduleNames(): Set<String> = mapTo(mutableSetOf()) { it.module.userReadableName }
+    private fun List<TestTask<*>>.moduleNames(): Set<String> = mapTo(mutableSetOf()) { it.module.userReadableName }
 
     private fun TaskGraph.apkTasksOf(module: String): Set<String> = tasks
         .filterIsInstance<AndroidApkTask>()

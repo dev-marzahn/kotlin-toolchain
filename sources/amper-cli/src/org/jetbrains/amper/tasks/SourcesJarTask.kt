@@ -4,7 +4,8 @@
 
 package org.jetbrains.amper.tasks
 
-import org.jetbrains.amper.engine.TaskName
+import org.jetbrains.amper.engine.Compilation
+import org.jetbrains.amper.engine.CompilationTaskName
 import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.frontend.Platform
 import org.jetbrains.amper.incrementalcache.IncrementalCache
@@ -26,12 +27,12 @@ import kotlin.io.path.exists
  * Creates a jar file containing all the main sources of the given [module] that are relevant to the given [platform].
  */
 class SourcesJarTask(
-    override val taskName: TaskName,
+    taskName: Name,
     private val module: AmperModule,
     private val platform: Platform,
     private val taskOutputRoot: TaskOutputRoot,
     incrementalCache: IncrementalCache,
-) : AbstractJarTask(taskName, incrementalCache) {
+) : AbstractJarTask<SourcesJarTask.Result>(taskName, incrementalCache) {
 
     private val generatedSourceDirs by Selectors.fromMatchingFragments(
         type = KotlinJavaSourceDirArtifact::class,
@@ -65,7 +66,13 @@ class SourcesJarTask(
 
     override fun jarConfig(): JarConfig = JarConfig()
 
-    override fun createResult(jarPath: Path): AbstractJarTask.Result = Result(jarPath, platform)
+    override fun createResult(jarPath: Path): Result = Result(jarPath, platform)
 
     class Result(jarPath: Path, val platform: Platform) : AbstractJarTask.Result(jarPath)
+
+    class Name(compilation: Compilation) : CompilationTaskName<Result>(
+        compilation = compilation,
+        internalName = "sourcesJar",
+        operationMoniker = "writing source JAR",
+    )
 }

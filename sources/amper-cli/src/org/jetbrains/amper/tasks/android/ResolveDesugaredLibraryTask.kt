@@ -10,10 +10,11 @@ import org.jetbrains.amper.core.AmperUserCacheRoot
 import org.jetbrains.amper.dependency.resolution.MavenCoordinates
 import org.jetbrains.amper.dependency.resolution.ResolutionPlatform
 import org.jetbrains.amper.dependency.resolution.ResolutionScope
+import org.jetbrains.amper.engine.Compilation
+import org.jetbrains.amper.engine.CompilationTaskName
 import org.jetbrains.amper.engine.ExecutionPool
 import org.jetbrains.amper.engine.Task
 import org.jetbrains.amper.engine.TaskGraphExecutionContext
-import org.jetbrains.amper.engine.TaskName
 import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.frontend.dr.resolver.ModuleDependencies.Companion.toRepository
 import org.jetbrains.amper.frontend.schema.desugarJdkLibsCoordinates
@@ -23,11 +24,11 @@ import org.jetbrains.amper.tasks.toIncrementalCacheResult
 import kotlin.io.path.name
 
 internal class ResolveDesugaredLibraryTask(
-    override val taskName: TaskName,
+    override val taskName: Name,
     private val module: AmperModule,
     private val userCacheRoot: AmperUserCacheRoot,
     private val incrementalCache: IncrementalCache,
-) : Task {
+) : Task<ResolveDesugaredLibraryTask.Result> {
     override val executionPool: ExecutionPool
         get() = ExecutionPool.IoIntensive
 
@@ -54,6 +55,12 @@ internal class ResolveDesugaredLibraryTask(
     }
 
     class Result(val library: DesugaredLibrary) : TaskResult
+
+    class Name(compilation: Compilation) : CompilationTaskName<Result>(
+        compilation = compilation,
+        internalName = "resolveDesugaredLibrary",
+        operationMoniker = "resolving the core library for desugaring",
+    )
 }
 
 private fun parseCoordinates(coordinates: String): MavenCoordinates {

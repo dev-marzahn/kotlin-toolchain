@@ -3,9 +3,9 @@ package org.jetbrains.amper.tasks.ios
 import org.apache.maven.artifact.versioning.ComparableVersion
 import org.jetbrains.amper.ProcessRunner
 import org.jetbrains.amper.cli.UserReadableError
+import org.jetbrains.amper.engine.Compilation
 import org.jetbrains.amper.engine.DefaultTaskGraphExecutionUtils
 import org.jetbrains.amper.engine.TaskGraphExecutionContext
-import org.jetbrains.amper.engine.TaskName
 import org.jetbrains.amper.events.sink.NoopEventSink
 import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.frontend.Platform
@@ -36,11 +36,13 @@ class IosKotlinTestTaskTest {
     @Test
     @MacOnly
     fun `a missing simulator is reported as an error the user can fix`() = runTestWithMdc {
+        val module = readIosModule()
+        val platform = Platform.IOS_SIMULATOR_ARM64
         val task = IosKotlinTestTask(
-            taskName = TaskName("testIos", "Test iOS"),
-            module = readIosModule(),
+            taskName = IosKotlinTestTask.Name(Compilation(module, platform)),
+            module = module,
             runSettings = AllRunSettings(),
-            platform = Platform.IOS_SIMULATOR_ARM64,
+            platform = platform,
             buildType = BuildType.Debug,
             processRunner = ProcessRunner(telemetryDir = tempDir),
         )

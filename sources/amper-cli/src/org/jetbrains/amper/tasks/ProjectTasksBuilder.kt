@@ -6,7 +6,7 @@ package org.jetbrains.amper.tasks
 
 import io.opentelemetry.api.GlobalOpenTelemetry
 import org.jetbrains.amper.cli.context.ProjectCliContext
-import org.jetbrains.amper.dependency.resolution.ResolutionScope
+import org.jetbrains.amper.engine.Compilation
 import org.jetbrains.amper.engine.TaskGraph
 import org.jetbrains.amper.engine.TaskGraphBuilder
 import org.jetbrains.amper.engine.TaskName
@@ -28,7 +28,6 @@ import org.jetbrains.amper.tasks.java.setupJavaAnnotationProcessingTasks
 import org.jetbrains.amper.tasks.js.setupJsTasks
 import org.jetbrains.amper.tasks.jvm.ProvideJdkTask
 import org.jetbrains.amper.tasks.jvm.ProvideKotlinToolchainsTask
-import org.jetbrains.amper.tasks.jvm.provideJdkTaskName
 import org.jetbrains.amper.tasks.jvm.setupJvmTasks
 import org.jetbrains.amper.tasks.ksp.setupKspTasks
 import org.jetbrains.amper.tasks.maven.setupMavenCompatibilityTasks
@@ -55,23 +54,9 @@ data class ModuleSequenceCtx(
     internal fun inAndroidVariant(variant: BuildVariant): ModuleSequenceCtx =
         copy(variant = variant, moduleDependencies = moduleDependencies.forAndroidVariant(variant.name))
 
-    internal fun resolutionTaskName(type: CommonTaskType): TaskName =
-        if (moduleDependencies.androidVariant == null) {
-            type.getTaskName(module, platform, isTest)
-        } else {
-            type.getTaskName(module, platform, isTest, variant)
-        }
+    internal val resolutionCompilation: Compilation
+        get() = Compilation(module, platform, isTest, variant.takeIf { moduleDependencies.androidVariant != null })
 }
-
-data class ModuleDependencySequenceCtx(
-    val module: AmperModule,
-    val dependencyReason: ResolutionScope,
-    val dependsOn: AmperModule,
-    // For decomposing declarations.
-    val platform: Platform = Platform.COMMON,
-    val isTest: Boolean = false,
-    val buildType: BuildType = BuildType.Debug,
-)
 
 class ProjectTasksBuilder(
     val context: ProjectCliContext,
@@ -113,7 +98,7 @@ class ProjectTasksBuilder(
     private fun setupJdkTasks() {
         allFragments()
             .map { it.settings.jvm.jdk }
-            .distinctBy { provideJdkTaskName(it).id }
+            .distinctBy { ProvideJdkTask.Name(it).id }
             .forEach { tasks.registerTask(ProvideJdkTask(jdkSettings = it, jdkProvider = context.jdkProvider)) }
     }
 
@@ -127,14 +112,14 @@ class ProjectTasksBuilder(
                 // some tasks may be unused if there is no matching fragment for this version.
                 tasks.registerTask(
                     ProvideKotlinNativeCompilerTask(kotlinVersion, context.userCacheRoot),
-                    dependsOn = ProvideKotlinCompilerRuntimeTask.TASK_NAME,
+                    dependsOn = ProvideKotlinCompilerRuntimeTask.Name,
                 )
                 tasks.registerTask(
                     ProvideKotlinToolchainsTask(kotlinVersion, context.userCacheRoot, context.incrementalCache)
                 )
                 tasks.registerTask(
                     ProvideEmbeddableKotlinCompilerTask(kotlinVersion, context.userCacheRoot, context.incrementalCache),
-                    dependsOn = ProvideKotlinCompilerRuntimeTask.TASK_NAME,
+                    dependsOn = ProvideKotlinCompilerRuntimeTask.Name,
                 )
             }
     }
@@ -176,25 +161,6 @@ class ProjectTasksBuilder(
 
     inline fun <T> Sequence<T>.withEach(block: T.() -> Unit) = forEach(block)
 
-    fun Sequence<ModuleSequenceCtx>.selectModuleDependencies(
-        dependencyReason: ResolutionScope,
-    ): Sequence<ModuleDependencySequenceCtx> = flatMap { ctx ->
-        ctx.moduleDependencies.getModuleDependencies(
-            ctx.isTest,
-            ctx.platform,
-            dependencyReason,
-        ).map {
-            ModuleDependencySequenceCtx(
-                module = ctx.module,
-                dependencyReason = dependencyReason,
-                dependsOn = it,
-                platform = ctx.platform,
-                isTest = ctx.isTest,
-                buildType = ctx.buildType,
-            )
-        }
-    }
-
     companion object {
 
         internal val Boolean.testSuffix: String
@@ -205,7 +171,7 @@ class ProjectTasksBuilder(
          * All interaction between tasks should be around passing typed value in TaskResult inheritor,
          * task properties, or module properties
          */
-        fun ProjectCliContext.getTaskOutputPath(taskName: TaskName): TaskOutputRoot =
+        fun ProjectCliContext.getTaskOutputPath(taskName: TaskName<TaskResult>): TaskOutputRoot =
             TaskOutputRoot(path = projectContext.getTaskOutputRoot(taskName.id))
     }
 }

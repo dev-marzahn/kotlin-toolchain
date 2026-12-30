@@ -6,10 +6,10 @@ import org.jetbrains.amper.android.packaging.ShrinkRequest
 import org.jetbrains.amper.android.packaging.ShrunkApp
 import org.jetbrains.amper.android.packaging.dexDesugaredLibrary
 import org.jetbrains.amper.android.packaging.shrink
+import org.jetbrains.amper.engine.Compilation
 import org.jetbrains.amper.engine.ExecutionPool
 import org.jetbrains.amper.engine.Task
 import org.jetbrains.amper.engine.TaskGraphExecutionContext
-import org.jetbrains.amper.engine.TaskName
 import org.jetbrains.amper.engine.requireSingleDependency
 import org.jetbrains.amper.incrementalcache.IncrementalCache
 import org.jetbrains.amper.tasks.TaskOutputRoot
@@ -21,11 +21,11 @@ import kotlin.io.path.div
 import kotlin.io.path.exists
 
 internal class AndroidShrinkTask(
-    override val taskName: TaskName,
+    override val taskName: Name,
     private val app: AndroidApp,
     private val incrementalCache: IncrementalCache,
     private val taskOutputRoot: TaskOutputRoot,
-) : Task {
+) : Task<AndroidShrinkTask.Result> {
     override val executionPool: ExecutionPool
         get() = ExecutionPool.CpuIntensive
 
@@ -91,4 +91,6 @@ internal class AndroidShrinkTask(
         val protoResources: Path,
         val mapping: Path,
     ) : AndroidAppCodeProvider
+
+    class Name(compilation: Compilation) : AndroidAppCodeTaskName<Result>(compilation)
 }

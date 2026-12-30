@@ -8,10 +8,11 @@ import org.jetbrains.amper.android.packaging.AppBundleRequest
 import org.jetbrains.amper.android.packaging.AppContents
 import org.jetbrains.amper.android.packaging.packageBundle
 import org.jetbrains.amper.engine.BuildVariantAware
+import org.jetbrains.amper.engine.Compilation
+import org.jetbrains.amper.engine.CompilationTaskName
 import org.jetbrains.amper.engine.ExecutionPool
 import org.jetbrains.amper.engine.PackageTask
 import org.jetbrains.amper.engine.TaskGraphExecutionContext
-import org.jetbrains.amper.engine.TaskName
 import org.jetbrains.amper.engine.requireSingleDependency
 import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.frontend.Platform
@@ -24,11 +25,11 @@ import java.nio.file.Path
 import kotlin.io.path.div
 
 internal class AndroidAppBundleTask(
-    override val taskName: TaskName,
+    override val taskName: Name,
     private val app: AndroidApp,
     private val incrementalCache: IncrementalCache,
     private val taskOutputRoot: TaskOutputRoot,
-) : PackageTask, BuildVariantAware {
+) : PackageTask<AndroidAppBundleTask.Result>, BuildVariantAware {
     override val module: AmperModule
         get() = app.module
     override val variant: BuildVariant
@@ -72,4 +73,10 @@ internal class AndroidAppBundleTask(
     )
 
     class Result(override val packagePaths: List<Path>) : PackageTaskResult
+
+    class Name(compilation: Compilation) : CompilationTaskName<Result>(
+        compilation = compilation,
+        internalName = "bundle",
+        operationMoniker = "bundling Android app",
+    )
 }
