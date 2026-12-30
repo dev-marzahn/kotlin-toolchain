@@ -49,6 +49,10 @@ GRAALVM_HOME=/path/to/graalvm ./kotlin do buildNativeDistribution
 The result is in `build/tasks/_amper-cli_buildNative@amper-distribution/dist`. To check it too, use the command under
 [Checking the native executables](#checking-the-native-executables) instead.
 
+To keep cores free for other work, set `BUILD_SLOT_CPUS` to the number of threads that each run of `native-image` may
+use. It limits neither the memory nor the rest of the build, such as compiling Kotlin. Without it, `native-image` chooses
+the number itself and can use every core.
+
 The `native-image` folder of `amper-cli`, `amper-native-compiler` and `amper-konan-compiler` holds the reachability
 metadata of each executable. If that folder contains a `profile.iprof.gz`, it is used for profile-guided optimization,
 which only Oracle GraalVM supports. When you update the bundled Kotlin version, record the metadata and the profile again.
@@ -88,17 +92,40 @@ A change to Markdown files alone builds and tests nothing.
 
 The check leaves out:
 
-- the integration tests in `sources/test-integration` and every test tagged `slow`;
+- the [integration tests](#integration-tests) and every test tagged `slow`;
 - the tests of modules that only depend on a changed one;
 - the native executables, which have [their own command](#checking-the-native-executables);
-- the comparison and the benchmark below.
+- [the comparison and the benchmark](#comparing-and-measuring-builds).
 
-Run what your change needs of these yourself: `./kotlin test -m <module> --include-classes <class>` runs one test class,
-named with its package. The tests of `amper-cli-test`, `amper-wrapper-test` and `amper-mobile-test` first build the
-distribution with the native executables, so they need what that build needs.
+Run what your change needs of these yourself, a module's tests with
+`./kotlin test -m <module> --include-classes <class>`, where `<class>` includes the package.
 
-GitHub runs the same command on every pull request to `no-gradle`, which can't be merged until it passes. A second
-required check limits the number of changed lines; the `oversize` label lifts that limit.
+### What GitHub runs
+
+On every pull request to `no-gradle`, GitHub runs `bun fork/check.ts` and a check that limits the number of changed
+lines; the `oversize` label lifts that limit. A pull request can't be merged until both pass. It doesn't build the native
+executables or run an integration test.
+
+The workflow "Nightly" does both, every night on `no-gradle`. Its jobs run on Linux x64:
+
+| Job | What it runs |
+| --- | --- |
+| `Check of every module` | `bun fork/check.ts`, as if every file had changed |
+| `Native executables` | [the build and every check of the native executables](#checking-the-native-executables) |
+| `Integration tests` | the tests of `amper-cli-test` and `amper-wrapper-test` that can run on Linux |
+
+The nightly skips a commit that already passed one. You can also start it by hand, for example to test your branch before
+you merge it. A run started by hand never skips the commit:
+
+```bash
+gh workflow run nightly.yml --repo dev-marzahn/kotlin-toolchain --ref <branch>
+```
+
+Without `--ref` it tests `no-gradle`. Only one nightly runs at a time, whatever its branch, and only one more can wait:
+starting another cancels the waiting one, which can be the scheduled run.
+
+The run's summary names the failed and skipped Kotlin tests of the first and the last job. Failures of the scripts' tests
+are only in the first job's log, and the results of `Native executables` only in that job's.
 
 ### Checking the native executables
 
@@ -126,16 +153,26 @@ for Kotlin/JS, Kotlin/Wasm and Kotlin metadata, and KSP, run on the JVM without 
 `glibc` and `incremental` also fails if a process is left running.
 
 A failed check doesn't stop the others, but if the build fails, none runs. The command ends with one line per step and
-exits with 1 if any failed. To run only some checks, name them. To check a distribution that is already built, pass its
-launcher:
+exits with 1 if any failed or was not run. To run only some checks, name them. To check a distribution that is already
+built, pass its launcher:
 
 ```bash
 bun fork/native/build-and-check.ts --launcher build/tasks/_amper-cli_buildNative@amper-distribution/dist/bin/launcher.sh apps kotlin-native
 ```
 
-GitHub runs the whole command on Linux x64, on every push to `no-gradle` and on each pull request to it that changes
-the sources of the executables, their build or the scripts of the command. You can also start the workflow "Native
-executables on Linux" by hand. It isn't a required check: a pull request can be merged while it runs or after it failed.
+### Integration tests
+
+The integration tests are in the modules in `sources/test-integration`. This runs one test class, named with its package:
+
+```bash
+GRAALVM_HOME=/path/to/graalvm ./kotlin test -m amper-cli-test --include-classes org.jetbrains.amper.cli.test.core.TypoTest
+```
+
+The tests of `amper-cli-test`, `amper-wrapper-test` and `amper-mobile-test` first build the distribution with the native
+executables, so they need what [that build](#with-the-native-executables) needs. Those of `amper-backend-test` don't.
+
+A pull request runs none of them, and [the nightly](#what-github-runs) only some. Run the others yourself: those of
+`amper-backend-test`, and on a Mac those that need macOS, which include all of `amper-mobile-test`.
 
 ## Comparing and measuring builds
 
