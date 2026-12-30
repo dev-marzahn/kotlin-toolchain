@@ -1,6 +1,7 @@
 package org.jetbrains.amper.compilation.compiler
 
 import org.jetbrains.amper.cli.lazyload.distributionRoot
+import org.jetbrains.amper.cli.runtime.fallBackToJvmCompiler
 import org.jetbrains.amper.frontend.schema.KotlinVersion
 import org.jetbrains.amper.jdk.provisioning.Jdk
 import org.jetbrains.amper.jdk.provisioning.majorVersion
@@ -31,8 +32,13 @@ internal class BundledCompiler private constructor(private val executable: Path)
     }
 
     fun javacCommand(jdk: Jdk, options: List<String>): List<String>? {
-        val loadsClasses = options.any { option -> prefixesOfJavacOptionsLoadingClasses.any(option::startsWith) }
-        if (loadsClasses || jdk.majorVersion != bundledJavaVersion) return null
+        val unsupportedOption = options.find { option -> prefixesOfJavacOptionsLoadingClasses.any(option::startsWith) }
+        if (unsupportedOption != null) {
+            return fallBackToJvmCompiler("the bundled Java compiler doesn't support the option $unsupportedOption")
+        }
+        if (jdk.majorVersion != bundledJavaVersion) {
+            return fallBackToJvmCompiler("the bundled Java compiler has version $bundledJavaVersion, not ${jdk.majorVersion}")
+        }
         return [executable.pathString, "-Djava.home=${jdk.homeDir.pathString}", "javac"]
     }
 

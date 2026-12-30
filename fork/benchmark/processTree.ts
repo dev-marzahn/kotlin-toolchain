@@ -46,6 +46,10 @@ export class ProcessTree {
   }
 }
 
+export function commandLineOf(pid: number): string {
+  return Bun.spawnSync(["ps", "-ww", "-o", "args=", "-p", String(pid)]).stdout.toString().trim();
+}
+
 function listLiveProcesses(): Process[] {
   const { stdout } = Bun.spawnSync(["ps", "-axo", "stat=,pid=,ppid=,pgid=,rss=,time="]);
   return stdout

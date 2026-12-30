@@ -17,6 +17,15 @@ KOTLIN_CLI_JRE_DOWNLOAD_ROOT="${KOTLIN_CLI_JRE_DOWNLOAD_ROOT:-https:/}"
 
 {{include:common.template.sh}}
 
+if [ "${KOTLIN_CLI_RUNTIME:-}" = "native" ]; then
+  if [ -x "$native_cli" ]; then
+    jvm_reason="KOTLIN_CLI_JAVA_OPTIONS is set"
+  else
+    jvm_reason="the distribution contains no kotlin-cli"
+  fi
+  die "KOTLIN_CLI_RUNTIME=native forbids the JVM, which is needed: $jvm_reason"
+fi
+
 # ********** System detection **********
 
 kernelName=$(uname -s)

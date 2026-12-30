@@ -22,9 +22,19 @@ test("each number of copies gets a line", async () => {
   expect(run.stdout).toMatch(/^2 at once: .* 0 failed, 0 left running/m);
 });
 
-test("a process that outlives its build is counted", async () => {
-  const run = await measure(fakeToolchains.leavesAProcess, "clean");
+test("a process that outlives its build is counted and named, and fails the benchmark after its last line", async () => {
+  const run = await measure(fakeToolchains.leavesAProcess, "clean", "--copies", "1,2");
+  expect(run.exitCode).toBe(1);
   expect(run.stdout).toMatch(/^1 at once: .* 1 left running/m);
+  expect(run.stdout).toMatch(/^2 at once: .* 2 left running/m);
+  expect(run.stderr).toMatch(/^Left running: \d+ sleep 60$/m);
+});
+
+test("a process that outlives the build before the measured one fails the benchmark", async () => {
+  const run = await measure(fakeToolchains.leavesAProcessInItsFirstBuild, "clean");
+  expect(run.exitCode).toBe(1);
+  expect(run.stdout).toMatch(/^1 at once: .* 0 left running/m);
+  expect(run.stderr).toMatch(/^Left running: \d+ sleep 60$/m);
 });
 
 test("failed builds are counted and shown", async () => {
