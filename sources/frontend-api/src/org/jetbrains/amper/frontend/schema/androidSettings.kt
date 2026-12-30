@@ -119,6 +119,9 @@ class AndroidSettings : SchemaNode() {
             "For libraries, enabling it declares the desugaring requirement for the applications that consume them.")
     val desugaring: DesugaringSettings by nested()
 
+    @SchemaDoc("Configure how [Android Lint](https://developer.android.com/studio/write/lint) checks the module")
+    val lint: AndroidLintSettings by nested()
+
     // The default should be at least as high as the minimal version supported by the AGP we use:
     // https://developer.android.com/build/releases/gradle-plugin (see SDK Build Tools Minimum version field)
     @SchemaDoc("Version of [SDK Build Tools](https://developer.android.com/tools/releases/build-tools) to use.")

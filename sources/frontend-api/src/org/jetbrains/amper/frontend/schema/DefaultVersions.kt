@@ -14,7 +14,6 @@ annotation class DiscouragedDirectDefaultVersionAccess
 
 /**
  * Default versions used in settings. These values are automatically updated via `do syncVersions`.
- * The /*managed_default*/ markers are used to find the version.
  *
  * **IMPORTANT** If you add a new version here, also add configure the `syncVersions` command in `project-commands`
  * accordingly.
@@ -25,6 +24,7 @@ object DefaultVersions {
     /*managed_default*/ val androidCompileApiLevelMajor = 37
     /*managed_default*/ val androidCompileApiLevelMinor = 2
     /*managed_default*/ val androidDesugarJdkLibs = "2.1.5"
+    val androidLint = "32.5.3"
     /*managed_default*/ val androidMinApiLevel = 24
     /*managed_default*/ val compose = "1.13.0"
     /*managed_default*/ val composeHotReload = "1.3.0"

@@ -17,6 +17,7 @@ enum class FrontendDiagnosticId : DiagnosticId {
     AliasUsesNonLeafPlatform,
     AliasUsesUndeclaredPlatform,
     AndroidApplicationIdMissing,
+    AndroidLintConfigMissing,
     AndroidSettingCannotBeNull,
     AndroidVariantBaseLoop,
     AndroidVariantBaseMissing,

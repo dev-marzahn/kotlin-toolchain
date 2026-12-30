@@ -14,6 +14,7 @@ val AomModelDiagnosticFactories: List<AomModelDiagnosticFactory> = listOf(
 
 val AomSingleModuleDiagnosticFactories: List<AomSingleModuleDiagnosticFactory> = listOf(
     AndroidApplicationIdMissingFactory,
+    AndroidLintConfigMissingFactory,
     AndroidSettingsCannotBeNullFactory,
     AndroidVariantBaseFactory,
     AndroidVariantNameFactory,
