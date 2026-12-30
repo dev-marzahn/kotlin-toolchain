@@ -26,7 +26,7 @@ jobs:
         [
           {
             "name": "Check of every module",
-            "run": "empty_tree=$(git hash-object -t tree /dev/null)\nBASE_SHA=$empty_tree bun fork/check.ts",
+            "run": "bun fork/check.ts --every-test",
             "junit": ["build/reports/*/*/TEST-*.xml"]
           },
           {

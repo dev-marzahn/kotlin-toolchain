@@ -1,7 +1,7 @@
 import { rmSync } from "node:fs";
 import { loadavg } from "node:os";
 import { join } from "node:path";
-import { exitWith, findLauncher, parseCommandLine, positiveNumber } from "./commandLine";
+import { exitWith, findLauncher, parseCommandLine, positiveNumber } from "../commandLine";
 import { replaceIn } from "./edits";
 import { freeMemoryPercentage } from "./freeMemory";
 import { peakGigabytes } from "./peakMemory";

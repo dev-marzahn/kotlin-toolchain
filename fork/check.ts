@@ -1,21 +1,42 @@
 import { $ } from "bun";
 import { join } from "node:path";
 import { modules } from "../project.yaml";
-import { planCheck } from "./check-plan";
+import { planCheck, planEveryTest } from "./check-plan";
+import { parseCommandLine } from "./commandLine";
+import { slowTestClasses } from "./slow-tests";
+
+const usage = `Usage: bun fork/check.ts [--every-test]
+
+  --every-test  Check every module, with the slow test classes that a check of a change leaves out`;
 
 const repositoryRoot = join(import.meta.dir, "..");
+const matchNoWholeClassAndSkipTestsMissingInAModule = "--include-classes=?";
 $.cwd(repositoryRoot);
 
-const { testsScripts, testedModules } = planCheck(await filesChangedSince(await baseCommit()), modules);
+const { values: options } = parseCommandLine(usage, { options: { "every-test": { type: "boolean" } } });
+const { scriptTests, testedModules, leftOutClasses, keptTests } = options["every-test"]
+  ? planEveryTest(modules)
+  : planCheck(await filesChangedSince(await baseCommit()), modules, slowTestClasses);
 
-if (testsScripts) await run("The tests of the scripts", ["bun", "test", "./fork"]);
+for (const name of leftOutClasses) console.log(`Left out: ${name}`);
+if (scriptTests.length > 0) await run("The tests of the scripts", ["bun", "test", ...scriptTests]);
 if (testedModules.length > 0) {
   await run("The build", ["./kotlin", "build"]);
   await run("The fast tests", [
     "./kotlin",
     "test",
     "--exclude-tag=slow",
+    ...leftOutClasses.map((name) => `--exclude-classes=${name}`),
     ...testedModules.map((module) => `--include-module=${module}`),
+  ]);
+}
+if (keptTests.tests.length > 0) {
+  await run("The kept tests of the left out classes", [
+    "./kotlin",
+    "test",
+    matchNoWholeClassAndSkipTestsMissingInAModule,
+    ...keptTests.modules.map((module) => `--include-module=${module}`),
+    ...keptTests.tests.map((test) => `--include-test=${test}`),
   ]);
 }
 console.log("Check passed");
