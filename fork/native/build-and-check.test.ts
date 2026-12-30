@@ -1,7 +1,8 @@
 import { expect, test } from "bun:test";
-import { chmodSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { chmodSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
 import { fakeToolchains, Sandbox } from "../benchmark/fakeKotlin";
+import { executablesOf } from "./distribution";
 
 const greets = `[ "$1" = run ] && echo "Hello from Kotlin/Native on a machine"`;
 const refusesTheJvmForTheApps = `
@@ -16,9 +17,9 @@ exit 0
 `;
 const failsTheTests = `[ "$1" = test ] && echo "A test failed" && exit 1\nexit 0`;
 
-function addExecutablesBeside(launcher: string): void {
-  for (const name of ["kotlin-cli", "kotlin-compiler", "konan-compiler"]) {
-    const executable = join(dirname(launcher), name);
+function addExecutables(launcher: string): void {
+  for (const executable of executablesOf(launcher)) {
+    mkdirSync(dirname(executable), { recursive: true });
     writeFileSync(executable, "");
     chmodSync(executable, 0o755);
   }
@@ -27,7 +28,7 @@ function addExecutablesBeside(launcher: string): void {
 async function runChecks(toolchain: string, ...checks: string[]) {
   using sandbox = new Sandbox();
   const launcher = sandbox.install(toolchain);
-  addExecutablesBeside(launcher);
+  addExecutables(launcher);
   const run = await sandbox.startScript("../native/build-and-check.ts", "--launcher", launcher, ...checks).finished;
   return { ...run, jobSummary: readFileSync(sandbox.jobSummary, "utf8") };
 }

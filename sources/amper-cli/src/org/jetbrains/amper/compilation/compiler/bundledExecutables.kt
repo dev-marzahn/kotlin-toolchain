@@ -11,4 +11,4 @@ import java.nio.file.Path
 internal val bundledKotlinVersion = KotlinVersion(DefaultVersions.kotlin)
 
 internal fun findBundledExecutable(name: String): Path? =
-    findDistributionFile(if (OsFamily.current.isWindows) "bin/$name.exe" else "bin/$name")
+    findDistributionFile("compilers/$name/" + if (OsFamily.current.isWindows) "$name.exe" else name)

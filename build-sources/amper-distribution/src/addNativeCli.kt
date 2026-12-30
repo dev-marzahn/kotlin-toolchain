@@ -4,6 +4,7 @@ import org.jetbrains.amper.plugins.TaskAction
 import org.jetbrains.amper.stdlib.io.path.clean
 import java.nio.file.Path
 import kotlin.io.path.copyToRecursively
+import kotlin.io.path.createParentDirectories
 import kotlin.io.path.div
 import kotlin.io.path.extension
 import kotlin.io.path.listDirectoryEntries
@@ -18,8 +19,8 @@ fun addNativeCli(
 ) {
     outputDir.clean()
     jvmDistributionDir.copyToRecursively(target = outputDir, followLinks = false, overwrite = false)
-    nativeCompilerDir.copyToRecursively(target = outputDir / "bin", followLinks = false, overwrite = false)
-    konanCompilerDir.copyToRecursively(target = outputDir / "bin", followLinks = false, overwrite = false)
+    addCompiler(kotlinCompilerName, nativeCompilerDir, outputDir)
+    addCompiler(konanCompilerName, konanCompilerDir, outputDir)
 
     NativeImage(
         mainClass = "org.jetbrains.amper.cli.MainKt",
@@ -46,4 +47,10 @@ fun addNativeCli(
         classesInitializedAtBuildTime =
             listOf("com.google.common", "org.xml.sax", "sun.misc.Unsafe\$MemoryAccessOption"),
     ).build(outputDir / "bin" / "kotlin-cli")
+}
+
+internal fun addCompiler(name: String, compilerDir: Path, distributionDir: Path) {
+    val folderOfItsOwn = distributionDir / "compilers" / name
+    folderOfItsOwn.createParentDirectories()
+    compilerDir.copyToRecursively(target = folderOfItsOwn, followLinks = false, overwrite = false)
 }

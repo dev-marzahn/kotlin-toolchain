@@ -1,7 +1,7 @@
 import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 type ScriptRun = { exitCode: number; stdout: string; stderr: string };
 type RunningScript = { interrupt: () => void; finished: Promise<ScriptRun> };
@@ -76,7 +76,8 @@ export class Sandbox implements Disposable {
   }
 
   install(toolchain: string): string {
-    const kotlin = join(this.directory, "kotlin");
+    const kotlin = join(this.directory, "bin/kotlin");
+    mkdirSync(dirname(kotlin), { recursive: true });
     writeFileSync(kotlin, `#!/bin/sh\n${toolchain}\n`);
     chmodSync(kotlin, 0o755);
     return kotlin;

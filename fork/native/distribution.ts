@@ -11,12 +11,18 @@ export const builtLauncher = join(
   "build/tasks/_amper-cli_buildNative@amper-distribution/dist/bin/launcher.sh",
 );
 
-export function executablesBeside(launcher: string): string[] {
-  return ["kotlin-cli", "kotlin-compiler", "konan-compiler"].map((name) => join(dirname(launcher), name));
+export function executablesOf(launcher: string): string[] {
+  const bin = dirname(launcher);
+  const compilers = join(bin, "../compilers");
+  return [
+    join(bin, "kotlin-cli"),
+    join(compilers, "kotlin-compiler/kotlin-compiler"),
+    join(compilers, "konan-compiler/konan-compiler"),
+  ];
 }
 
 export function missingExecutables(launcher: string): string[] {
-  return executablesBeside(launcher).filter((executable) => !Bun.which(executable));
+  return executablesOf(launcher).filter((executable) => !Bun.which(executable));
 }
 
 export async function buildDistribution(report: Report): Promise<void> {

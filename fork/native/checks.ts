@@ -3,7 +3,7 @@ import { platform } from "node:os";
 import { join } from "node:path";
 import { atExit } from "../benchmark/atExit";
 import { type KotlinRun, Workspace } from "../benchmark/workspace";
-import { executablesBeside } from "./distribution";
+import { executablesOf } from "./distribution";
 import { newestGlibcNeededBy } from "./glibc";
 import type { Report } from "./report";
 
@@ -25,7 +25,7 @@ export const checks = new Map<string, Check>([
 ]);
 
 async function reportNeededGlibc(launcher: string, report: Report): Promise<void> {
-  report(`the executables need glibc ${newestGlibcNeededBy(executablesBeside(launcher))}`);
+  report(`the executables need glibc ${newestGlibcNeededBy(executablesOf(launcher))}`);
 }
 
 async function buildAndTestApps(launcher: string, report: Report): Promise<void> {
