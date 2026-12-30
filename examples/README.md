@@ -4,20 +4,23 @@ We have prepared a number of example projects to help you explore the Kotlin Too
 
 You can check them out right here on GitHub, or download a zipped version to open in your IDE.
 
+On macOS and Linux, run `chmod +x kotlin` in the unzipped folder before you use `./kotlin`: the ZIP doesn't keep the
+script executable.
+
 > [!TIP]
 > The Kotlin Toolchain is designed with the tooling in mind, and a big part of the UX comes from the IDE support.
 > To make the most out of the Kotlin Toolchain, we recommend using the latest version of
 > [IntelliJ IDEA EAP](https://www.jetbrains.com/idea/nextversion/) with the
-> [Kotlin Toolchain plugin](https://plugins.jetbrains.com/plugin/31850-kotlin-toolchain/edit).
+> [Kotlin Toolchain plugin](https://plugins.jetbrains.com/plugin/31850-kotlin-toolchain).
 >
 > If you don't use IntelliJ IDEA, explore the CLI commands you can run using `./kotlin -h` or `./kotlin <command> -h`.
 
 | Example               | Download                                                                                                                                   |
 |-----------------------|--------------------------------------------------------------------------------------------------------------------------------------------|
-| Compose Multiplatform | [ZIP](https://hoover.fly.dev/download-zip/repo?user=JetBrains&name=kotlin-toolchain&branch=HEAD&path=/examples/compose-multiplatform)      |
-| Compose Android       | [ZIP](https://hoover.fly.dev/download-zip/repo?user=JetBrains&name=kotlin-toolchain&branch=HEAD&path=/examples/compose-android)            |
-| Compose Desktop       | [ZIP](https://hoover.fly.dev/download-zip/repo?user=JetBrains&name=kotlin-toolchain&branch=HEAD&path=/examples/compose-desktop)            |
-| JVM "Hello, World"    | [ZIP](https://hoover.fly.dev/download-zip/repo?user=JetBrains&name=kotlin-toolchain&branch=HEAD&path=/examples/jvm)                        |
-| Ktor Simplest Sample  | [ZIP](https://hoover.fly.dev/download-zip/repo?user=JetBrains&name=kotlin-toolchain&branch=HEAD&path=/examples/ktor-simplest-sample)       |
-| Spring PetClinic      | [ZIP](https://hoover.fly.dev/download-zip/repo?user=JetBrains&name=kotlin-toolchain&branch=HEAD&path=/examples/spring-petclinic)           |
-| Room with KMP       | [ZIP](https://hoover.fly.dev/download-zip/repo?user=JetBrains&name=kotlin-toolchain&branch=HEAD&path=/examples/compose-multiplatform-room) |
+| Compose Multiplatform | [ZIP](https://download-directory.github.io/?url=https://github.com/dev-marzahn/kotlin-toolchain/tree/no-gradle/examples/compose-multiplatform) |
+| Compose Android       | [ZIP](https://download-directory.github.io/?url=https://github.com/dev-marzahn/kotlin-toolchain/tree/no-gradle/examples/compose-android)      |
+| Compose Desktop       | [ZIP](https://download-directory.github.io/?url=https://github.com/dev-marzahn/kotlin-toolchain/tree/no-gradle/examples/compose-desktop)      |
+| JVM "Hello, World"    | [ZIP](https://download-directory.github.io/?url=https://github.com/dev-marzahn/kotlin-toolchain/tree/no-gradle/examples/jvm)                  |
+| Ktor Simplest Sample  | [ZIP](https://download-directory.github.io/?url=https://github.com/dev-marzahn/kotlin-toolchain/tree/no-gradle/examples/ktor-simplest-sample) |
+| Spring PetClinic      | [ZIP](https://download-directory.github.io/?url=https://github.com/dev-marzahn/kotlin-toolchain/tree/no-gradle/examples/spring-petclinic)     |
+| Room with KMP       | [ZIP](https://download-directory.github.io/?url=https://github.com/dev-marzahn/kotlin-toolchain/tree/no-gradle/examples/room-multiplatform)   |
