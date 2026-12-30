@@ -23,6 +23,7 @@ import org.jetbrains.amper.frontend.tree.PathNode
 import org.jetbrains.amper.frontend.tree.ScalarNode
 import org.jetbrains.amper.frontend.tree.StringNode
 import org.jetbrains.amper.frontend.tree.schemaValue
+import kotlin.io.path.invariantSeparatorsPathString
 import kotlin.io.path.name
 
 internal fun interface SchemaValueFilter {
@@ -68,7 +69,7 @@ internal class YamlSerializer(
         is BooleanNode -> serializeScalar(text = value.value.toString(), value.trace)
         is EnumNode -> serializeScalar(text = value.schemaValue, value.trace)
         is IntNode -> serializeScalar(text = value.value.toString(), value.trace)
-        is PathNode -> serializeScalar(text = value.value.joinToString("/"), value.trace) // OS-agnostic
+        is PathNode -> serializeScalar(text = value.value.invariantSeparatorsPathString, value.trace)
         is StringNode -> serializeScalar(text = value.value, value.trace)
     }
 

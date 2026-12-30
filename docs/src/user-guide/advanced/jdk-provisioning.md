@@ -11,7 +11,6 @@ The Kotlin Toolchain needs a JDK (Java Development Kit) for various things in yo
 * compile Kotlin and Java sources
 * run tests
 * run JVM apps
-* run a delegated Gradle build for Android bytecode processing
 * ...and more
 
 Our philosophy is that you should be able to run your project without manually installing anything on your machine, 
@@ -29,13 +28,17 @@ Since the default [selectionMode](#jdk-selection-mode) is `auto`, the Kotlin Too
 
 ## JDK requirements
 
-The Kotlin Toolchain will always use a JDK that matches the requirements you configure in your module file, if it can't, the build 
-will fail.
-Even if nothing is explicitly configured, the Kotlin Toolchain will provision a JDK that matches the default requirements, or fail.
+To compile, test, and run the JVM code of a module, the Kotlin Toolchain uses a JDK that matches the requirements you
+configure in the module file. If it can't, the build fails.
+If nothing is explicitly configured, the default requirements apply.
+
+The exception is [Compose Hot Reload](../builtin-tech/compose-multiplatform.md#compose-hot-reload), which runs your app on
+the JetBrains Runtime of the configured major version, whatever the `distributions` are.
+The [selection mode](#jdk-selection-mode) applies to it too: with `javaHome`, `JAVA_HOME` must be a JetBrains Runtime.
 
 You can currently customize 2 criteria:
 
-* the **major version** (e.g., 11, 21, 25)
+* the **major version**, at least 17 (e.g., 17, 21, 25)
 * the acceptable **distributions** (e.g., Temurin, Zulu)
 
 Here is how it looks:
@@ -93,6 +96,9 @@ When the Kotlin Toolchain is configured to attempt using `JAVA_HOME`, it reads t
 contains the JDK version and vendor. From that file, the Kotlin Toolchain checks that the major version matches the requested one, and
 that the vendor is in the allowed `distributions`.
 
+GraalVM Community Edition and Oracle GraalVM are not recognized from their `release` file. A GraalVM in `JAVA_HOME`
+doesn't satisfy the requirements when `distributions` is `[graalVM]` or `[oracleGraalVM]`.
+
 If the `release` file is not present (for instance, in an old JDK), the requirements are considered unsatisfied, and 
 the consequence depends on the selection mode (in `auto` mode, the Kotlin Toolchain will provision a JDK; in `javaHome` mode, the 
 build will fail).
@@ -121,7 +127,8 @@ the default list. The default list is ordered this way:
 ## Licensing
 
 Some JDK vendors require a commercial license for using some of their distributions in production.
-The Kotlin Toolchain will let you know if you're trying to use such a distribution, and won't let you do it by accident.
+If you list such a distribution in `settings.jvm.jdk.distributions`, the build fails until you acknowledge its license.
+If you don't set `distributions`, a JDK of the right version in `JAVA_HOME` is used without a license check.
 
 If you want to use the Kotlin Toolchain with such a distribution, you must make sure you understand the terms of the license, and have
 the appropriate contracts or agreements with the vendor.
@@ -134,15 +141,14 @@ examples below).
 ### Specific major version
 
 With the following configuration, the Kotlin Toolchain will use the `JAVA_HOME` JDK if it's any JDK 17.
-If not, it will find the latest patch of JDK 17 in the first distribution of the default list, which means it will find
-Temurin 17 (at least at the time of writing, when Temurin 17 is still available).
+If not, it will provision the latest patch of JDK 17 from the first distribution of the default list that has one for
+your platform. On most platforms, this is Temurin 17.
 
 ```yaml title="module.yaml"
 settings:
   jvm:
     jdk:
       version: 17
-      distributions: [temurin, zulu]
 ```
 
 ### Limited distributions
@@ -161,8 +167,8 @@ settings:
 
 ### One specific commercial distribution
 
-Require Oracle GraalVM 21 and acknowledge its license. Find it in `JAVA_HOME` or provision it if `JAVA_HOME` is not 
-suitable.
+Require Oracle GraalVM 21 and acknowledge its license. The Kotlin Toolchain provisions it, whatever `JAVA_HOME` contains
+(see [How requirements are checked](#how-requirements-are-checked)).
 
 ```yaml title="module.yaml"
 settings:
@@ -175,20 +181,18 @@ settings:
 
 ### One specific full JDK version
 
-Manually place a specific build of Oracle GraalVM for JDK 21 in `JAVA_HOME`, and ensure the Kotlin Toolchain uses it:
+Set `JAVA_HOME` to a specific build of Amazon Corretto 21, and ensure the Kotlin Toolchain uses it:
 
 ```yaml title="module.yaml"
 settings:
   jvm:
     jdk:
       version: 21
-      distributions: [oracleGraalVM]
+      distributions: [corretto]
       selectionMode: javaHome # (1)!
-      acknowledgedLicenses: [oracleGraalVM] # (2)!
 ```
 
 1.   Ensures the Kotlin Toolchain never provisions another JDK, just fail if the machine is misconfigured
-2.   Tell the Kotlin Toolchain that we know about Oracle GraalVM's commercial license and accept it
 
 ### Ignoring `JAVA_HOME`
 
