@@ -41,6 +41,7 @@ Here are the most commonly used commands:
 - `kotlin build` to compile and link all code in the project
 - `kotlin run` to run your application
 - `kotlin test` to run tests in the project
+- `kotlin check` to run the tests and all other [checks](../user-guide/plugins/topics/checks.md)
 - `kotlin show (modules|settings|dependencies|checks|commands)` to introspect the project's configuration
 - `kotlin clean` to remove the project's build output and caches
 - `kotlin publish` to publish modules to a repository
@@ -53,7 +54,7 @@ Here are the most commonly used commands:
 
 ## Choosing a variant
 
-The `build`, `run`, `test` and `package` commands take the name of a variant with `-v` (or `--variant`): `debug`,
+The `build`, `run`, `test`, `check` and `package` commands take a variant's name with `-v` (or `--variant`): `debug`,
 `release`, or one that you [added to an Android application](../user-guide/product-types/android-app.md#variants).
 Without `-v`, `package` uses `release` and the others use `debug`. For `build` and `package`, you can repeat the option:
 

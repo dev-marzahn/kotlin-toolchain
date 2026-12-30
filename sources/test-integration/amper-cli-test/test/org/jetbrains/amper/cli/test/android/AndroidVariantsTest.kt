@@ -1,11 +1,10 @@
 package org.jetbrains.amper.cli.test.android
 
 import org.jetbrains.amper.cli.test.CliTestBase
+import org.jetbrains.amper.cli.test.utils.noJvmToFallBackTo
 import org.jetbrains.amper.cli.test.utils.runSlowTest
 import org.jetbrains.amper.processes.output.ProcessOutputMode
 import org.jetbrains.amper.processes.runProcess
-import org.jetbrains.amper.test.AmperCliResult
-import org.jetbrains.amper.test.JavaHomeMode
 import org.jetbrains.amper.test.processes.checkExitCodeIsZero
 import org.junit.jupiter.api.Tag
 import java.nio.file.Path
@@ -25,9 +24,11 @@ class AndroidVariantsTest : CliTestBase() {
         val projectDir = testProject("android/variants")
         createReleaseKey(projectDir / "app")
 
-        val result = runCliWithoutJvm(
+        val result = runCli(
             projectDir,
             "build", "--variant=debug", "--variant=release", "--variant=smoke",
+            amperJavaHomeMode = noJvmToFallBackTo,
+            configureAndroidHome = true,
         )
 
         assertEquals(
@@ -87,13 +88,6 @@ class AndroidVariantsTest : CliTestBase() {
             hasDemoData = ZipFile(apk.toFile()).use { it.getEntry("demo-data.txt") != null },
         )
     }
-
-    private suspend fun runCliWithoutJvm(projectDir: Path, vararg args: String): AmperCliResult = runCli(
-        projectDir,
-        *args,
-        amperJavaHomeMode = JavaHomeMode.Custom(tempRoot / "no-jvm"),
-        configureAndroidHome = true,
-    )
 
     private suspend fun createReleaseKey(projectDir: Path) {
         val password = "password"

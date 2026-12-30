@@ -14,13 +14,18 @@ import org.jetbrains.amper.test.processes.checkExitCodeIsZero
 import org.jetbrains.amper.test.runTestWithMdc
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
+import kotlin.io.path.deleteExisting
+import kotlin.io.path.deleteRecursively
 import kotlin.io.path.div
+import kotlin.io.path.getLastModifiedTime
 import kotlin.io.path.pathString
+import kotlin.io.path.readLines
 import kotlin.io.path.readText
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.time.Duration.Companion.minutes
 
 private const val LAUNCHER_FILTER = """
@@ -78,6 +83,63 @@ class AndroidPrepareTaskTest {
             assertContains(after, """<package android:name="com.example.renamed" />""")
             assertContains(after, """android:targetPackage="com.example.walk"""")
         }
+
+    @Test
+    fun `Lint gets the Google services resources only of an app that has them, also from the cache`() =
+        runTestWithMdc(timeout = 10.minutes) {
+            writeProject()
+
+            assertEquals([], googleServicesStringsForLint(prepareSmoke()))
+            assertEquals([], googleServicesStringsForLint(prepareSmokeFromCache()))
+
+            writeGoogleServices(appId = "1:23:android:45")
+            val strings = [
+                """<string name="google_app_id" translatable="false">1:23:android:45</string>""",
+                """<string name="gcm_defaultSenderId" translatable="false">23</string>""",
+            ]
+            assertEquals(strings, googleServicesStringsForLint(prepareSmoke()))
+            val cached = prepareSmokeFromCache()
+            assertEquals(strings, googleServicesStringsForLint(cached))
+
+            assertNotNull(cached.googleServicesResources).deleteRecursively()
+            assertEquals(strings, googleServicesStringsForLint(prepareSmoke()))
+
+            (tempDir / "app/google-services.json").deleteExisting()
+            assertEquals([], googleServicesStringsForLint(prepareSmoke()))
+        }
+
+    private suspend fun prepareSmokeFromCache(): AndroidPrepareTask.Result {
+        val manifestWrittenAt = prepareSmoke().mergedManifest.getLastModifiedTime()
+        val prepared = prepareSmoke()
+        assertEquals(manifestWrittenAt, prepared.mergedManifest.getLastModifiedTime())
+        return prepared
+    }
+
+    private suspend fun googleServicesStringsForLint(prepared: AndroidPrepareTask.Result): List<String> {
+        val module = AndroidTestProject(tempDir).modules().single()
+        val app = AndroidApp(module, module.androidVariants.single { it.name == "smoke" })
+        return LintedAndroidApp(app).generate([prepared], directory = tempDir / "lint").resources
+            .flatMap { (it / "values/values.xml").readLines() }
+            .map { it.trim() }
+            .filter { it.startsWith("<string ") }
+    }
+
+    private fun writeGoogleServices(appId: String) = AndroidTestProject(tempDir).write(
+        "app/google-services.json",
+        """
+        {
+          "project_info": { "project_number": "23" },
+          "client": [
+            {
+              "client_info": {
+                "mobilesdk_app_id": "$appId",
+                "android_client_info": { "package_name": "com.example.smoke" }
+              }
+            }
+          ]
+        }
+        """,
+    )
 
     private suspend fun prepareSmoke(): AndroidPrepareTask.Result = prepare(":app:prepareAndroidSmoke")
 

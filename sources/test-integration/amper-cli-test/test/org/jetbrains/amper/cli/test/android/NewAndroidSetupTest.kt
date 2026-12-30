@@ -1,8 +1,8 @@
 package org.jetbrains.amper.cli.test.android
 
 import org.jetbrains.amper.cli.test.CliTestBase
+import org.jetbrains.amper.cli.test.utils.noJvmToFallBackTo
 import org.jetbrains.amper.cli.test.utils.runSlowTest
-import org.jetbrains.amper.test.JavaHomeMode
 import org.jetbrains.amper.test.android.AndroidTools
 import org.junit.jupiter.api.Tag
 import kotlin.io.path.copyToRecursively
@@ -27,7 +27,7 @@ class NewAndroidSetupTest : CliTestBase() {
         runCli(
             projectDir = testProject("android/simple"),
             "task", ":simple:buildAndroidDebug",
-            amperJavaHomeMode = JavaHomeMode.Custom(tempRoot / "no-jvm"),
+            amperJavaHomeMode = noJvmToFallBackTo,
             configureAndroidHome = true,
             configureEnvironment = {
                 put("ANDROID_HOME", sdkWithOnlyLicenses.pathString)
