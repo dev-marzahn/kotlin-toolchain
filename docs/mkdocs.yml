@@ -1,10 +1,10 @@
 site_name: Kotlin Toolchain
 site_description: "A unified entry point into Kotlin, with a focus on UX and tooling."
 site_url: https://kotlin-toolchain.org
-site_author: JetBrains Kotlin Toolchain team
+site_author: dev-marzahn
 
-repo_name: JetBrains/kotlin-toolchain
-repo_url: https://github.com/JetBrains/kotlin-toolchain
+repo_name: dev-marzahn/kotlin-toolchain
+repo_url: https://github.com/dev-marzahn/kotlin-toolchain
 edit_uri: !ENV [MKDOCS_GIT_EDIT_URL, "edit/HEAD/docs/src/"]
 
 copyright: Copyright &copy; 2000-2026 JetBrains s.r.o. and contributors
@@ -185,8 +185,7 @@ extra_css:
 extra:
   # The git_branch variable is used to generate the repo_filetree_url variable to link to repo files from the docs.
   # The MKDOCS_GIT_BRANCH variable is provided by the CI when building the docs.
-  # The "main" fallback is to avoid breaking links locally.
-  git_branch: !ENV [MKDOCS_GIT_BRANCH, "main"]
+  git_branch: !ENV [MKDOCS_GIT_BRANCH, "no-gradle"]
   # The ID of the version of the docs being built, as passed to `mike deploy`: either "dev" or major.minor ("0.10").
   # The MKDOCS_VERSION_ID variable is provided by the CI when building the docs.
   # It is used in overrides/main.html to pick the right "outdated version" warning banner.
