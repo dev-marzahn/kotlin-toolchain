@@ -1,0 +1,19 @@
+product: jvm/app
+
+dependencies:
+  - ../database
+  - $compose.desktop.currentOs
+  - $compose.foundation
+
+settings:
+  compose: enabled
+  jvm:
+    desktopApp:
+      name: Example App
+      version: 1.2.0
+      jvmArgs: [ -Xmx256m, "-Dexample.channel=early access" ]
+      jdkModules: [ java.instrument, java.sql ]
+      appResources: packaging/resources
+      macos:
+        bundleId: com.example.app
+        icon: packaging/icon.icns
