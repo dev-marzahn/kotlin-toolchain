@@ -97,9 +97,11 @@ dependencies:
   - //sources/libraries/android-emulator-manager
 
 test-dependencies:
+  - //sources/amper-junit-listeners
   - //sources/test-base
   - $libs.junit.jupiter.params
   - $libs.ktor.client.mock
+  - junit:junit:4.13.2: compile-only
 
 plugins:
   amper-distribution:

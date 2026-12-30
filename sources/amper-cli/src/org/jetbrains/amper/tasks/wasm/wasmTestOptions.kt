@@ -7,6 +7,8 @@ package org.jetbrains.amper.tasks.wasm
 import org.jetbrains.amper.cli.userReadableError
 import org.jetbrains.amper.test.FilterMode
 import org.jetbrains.amper.test.TestFilter
+import org.jetbrains.amper.test.classFqn
+import org.jetbrains.amper.test.slashToDot
 
 internal fun List<TestFilter>.toTestFilterArgs(): List<String> {
     if (isEmpty()) {
@@ -33,15 +35,15 @@ private data class WebBasedTestFilter(val pattern: String, val mode: FilterMode)
 // See: https://github.com/JetBrains/kotlin/blob/3149a575b8af05df6a47e7d5abf1e6689b258d06/libraries/kotlin.test/wasm/src/main/kotlin/kotlin/test/FrameworkTestArguments.kt
 private fun TestFilter.toKotlinWasmJsTestFilter(): WebBasedTestFilter? = when (this) {
     is TestFilter.SpecificTestInclude -> WebBasedTestFilter(
-        pattern = toKotlinWasmJsFormat(),
+        pattern = "${classFqn.slashToDot()}.$testName",
         mode = FilterMode.Include,
     )
     is TestFilter.SpecificSuiteInclude -> WebBasedTestFilter(
-        pattern = fullyQualifiedName.replace('/', '.'),
+        pattern = fullyQualifiedName.slashToDot(),
         mode = FilterMode.Include,
     )
     is TestFilter.SuitePattern -> WebBasedTestFilter(
-        pattern = pattern.replace('/', '.').also {
+        pattern = pattern.slashToDot().also {
             if ("?" in it) {
                 userReadableError("Kotlin/Wasm tests don't support '?' in test filters, use '*' instead")
             }
@@ -56,9 +58,4 @@ private fun TestFilter.toKotlinWasmJsTestFilter(): WebBasedTestFilter? = when (t
     // They are instead taken into account as a whole to decide whether to run the test executable at all,
     // see tagFiltersWouldMatchUntaggedTests().
     is TestFilter.TagExpression -> null
-}
-
-private fun TestFilter.SpecificTestInclude.toKotlinWasmJsFormat(): String {
-    val nestedClassSuffix = if (nestedClassName != null) ".$nestedClassName" else ""
-    return "$suiteFqn$nestedClassSuffix.$testName"
 }

@@ -8,6 +8,8 @@ import org.jetbrains.amper.tasks.AllRunSettings
 import org.jetbrains.amper.tasks.NativeTestRunSettings
 import org.jetbrains.amper.test.FilterMode
 import org.jetbrains.amper.test.TestFilter
+import org.jetbrains.amper.test.classFqn
+import org.jetbrains.amper.test.slashToDot
 
 /**
  * Converts these [AllRunSettings] to a list of arguments that will be passed to the Kotlin Native test executable.
@@ -47,24 +49,19 @@ private data class KNativeTestFilter(val pattern: String, val mode: FilterMode)
  */
 private fun TestFilter.toKNativeTestFilter(): KNativeTestFilter? = when (this) {
     is TestFilter.SpecificTestInclude -> KNativeTestFilter(
-        pattern = toKotlinNativeFormat(),
+        pattern = "${classFqn.slashToDot()}.$testName",
         mode = FilterMode.Include,
     )
     is TestFilter.SpecificSuiteInclude -> KNativeTestFilter(
-        pattern = "${fullyQualifiedName.replace('/', '.')}.*",
+        pattern = "${fullyQualifiedName.slashToDot()}.*",
         mode = FilterMode.Include,
     )
     is TestFilter.SuitePattern -> KNativeTestFilter(
-        pattern = "${pattern.replace('/', '.')}.*",
+        pattern = "${pattern.slashToDot()}.*",
         mode = mode,
     )
     // Kotlin/Native tests have no notion of tags, so tag filters cannot be expressed as native test filters.
     // They are instead taken into account as a whole to decide whether to run the test executable at all,
     // see shouldRunNativeTests().
     is TestFilter.TagExpression -> null
-}
-
-private fun TestFilter.SpecificTestInclude.toKotlinNativeFormat(): String {
-    val nestedClassSuffix = if (nestedClassName != null) ".$nestedClassName" else ""
-    return "$suiteFqn$nestedClassSuffix.$testName"
 }
