@@ -7,10 +7,12 @@ What was changed:
 - It builds Android apps without Gradle, also in variants of the app's own.
 - It packages desktop apps as a DMG for macOS.
 - It can ship the CLI and the Kotlin, Java and Kotlin/Native compilers as
-  native executables.
+  native executables. The CLI hands over to the JVM for the work that needs one.
 - Its native compiler recompiles only the Kotlin files that a change affects.
 - It leaves no process running after a build.
-- It sends no usage statistics.
+- Its update command looks for versions among the fork's releases, not those of
+  JetBrains.
+- It sends no usage statistics and doesn't ask about them.
 
 The source code and the date of each change:
     https://github.com/dev-marzahn/kotlin-toolchain
