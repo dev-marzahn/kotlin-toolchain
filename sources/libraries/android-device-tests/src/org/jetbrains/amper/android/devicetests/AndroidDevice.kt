@@ -64,7 +64,7 @@ class AndroidDevice internal constructor(val serialNumber: String, private val a
         try {
             val _ = adb.run(onDevice("shell", command), ProcessOutputMode.listen(output))
         } finally {
-            adb.cleanUp(onDevice("shell", "am force-stop ${testApp.applicationId}"))
+            adb.completeEvenIfCancelled(onDevice("shell", "am force-stop ${testApp.applicationId}"))
         }
         if (!output.hasEnded) {
             requireAnswer()

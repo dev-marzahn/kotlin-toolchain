@@ -6,11 +6,9 @@ import kotlin.io.path.createFile
 import kotlin.io.path.deleteIfExists
 import kotlin.io.path.div
 import kotlin.io.path.exists
-import kotlin.io.path.pathString
 import kotlin.io.path.readLines
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
-import kotlin.test.assertEquals
 
 const val SERIAL = "emulator-5554"
 
@@ -44,29 +42,16 @@ class FakeAdb(private val directory: Path) {
     private val server = directory / "server-is-running"
     private val instrumentArguments = directory / "instrument-arguments"
     private val stoppedApps = directory / "stopped-apps"
-    private val stoppingBegins = directory / "stopping-begins"
-    private val stoppingIsAllowed = directory / "stopping-is-allowed"
 
     val serverIsRunning: Boolean get() = server.exists()
 
     fun stoppedApps(): List<String> = if (stoppedApps.exists()) stoppedApps.readLines() else []
 
-    fun stoppingOnceAllowed(): String {
-        createPipes(stoppingBegins, stoppingIsAllowed)
-        return "echo > '$stoppingBegins'; read -r _ < '$stoppingIsAllowed'"
-    }
-
-    fun awaitStopping() {
-        val _ = stoppingBegins.readText()
-    }
-
-    fun allowStopping() {
-        stoppingIsAllowed.writeText("\n")
-    }
-
     fun install(
         serverIsRunning: Boolean = true,
+        startingServer: String = "true",
         devices: String = "$SERIAL\tdevice",
+        devicesAtFirst: String = devices,
         installation: String = "echo Success",
         clearing: String = "echo Success",
         instrumentation: String = ONE_PASSING_TEST,
@@ -78,7 +63,8 @@ class FakeAdb(private val directory: Path) {
             val _ = server.createFile()
         }
         calls.writeText("")
-        (directory / "devices").writeText("List of devices attached\n$devices\n\n")
+        (directory / "devices").writeText("List of devices attached\n$devicesAtFirst\n\n")
+        (directory / "devices-later").writeText("List of devices attached\n$devices\n\n")
         executable.writeText(
             """
             |#!/bin/sh
@@ -93,15 +79,19 @@ class FakeAdb(private val directory: Path) {
             |}
             |pm() { $clearing
             |}
+            |if [ ! -e '$server' ]; then
+            |  echo '* daemon not running; starting now at tcp:5037' >&2
+            |  $startingServer
+            |  touch '$server'
+            |  echo '* daemon started successfully' >&2
+            |fi
             |case $1 in
-            |  start-server)
-            |    [ -e '$server' ] && exit
-            |    echo '* daemon not running; starting now at tcp:5037' >&2
-            |    touch '$server'
-            |    echo '* daemon started successfully' >&2
-            |    exit ;;
+            |  start-server) exit ;;
             |  kill-server) rm '$server'; exit ;;
-            |  devices) cat '${directory / "devices"}'; exit ;;
+            |  devices)
+            |    cat '${directory / "devices"}'
+            |    cp '${directory / "devices-later"}' '${directory / "devices"}'
+            |    exit ;;
             |esac
             |shift 2
             |case $1 in
@@ -125,8 +115,4 @@ class FakeAdb(private val directory: Path) {
         val index = arguments.indexOf(name)
         return if (index == -1) null else arguments[index + 1]
     }
-}
-
-private fun createPipes(vararg pipes: Path) {
-    assertEquals(0, ProcessBuilder(["mkfifo"] + pipes.map { it.pathString }).start().waitFor())
 }

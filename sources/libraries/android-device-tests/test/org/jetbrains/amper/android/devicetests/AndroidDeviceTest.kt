@@ -150,15 +150,13 @@ class AndroidDeviceTest {
         val testStarted = CompletableDeferred<Unit>()
 
         val run = runBlocking {
-            withAdb(adb.executable) {
-                val device = it.chooseDevice()
-                val run = async(UnconfinedTestDispatcher(clock)) {
-                    device.runTests(testApp) { testStarted.complete(Unit) }
-                }
-                withTimeout(30.seconds) { testStarted.await() }
-                clock.advanceTimeBy(DeviceCheckInterval + MaxTimeToAnswer + 1.seconds)
-                withTimeout(30.seconds) { run.await() }
+            val device = Adb(adb.executable).chooseDevice()
+            val run = async(UnconfinedTestDispatcher(clock)) {
+                device.runTests(testApp) { testStarted.complete(Unit) }
             }
+            withTimeout(30.seconds) { testStarted.await() }
+            clock.advanceTimeBy(DeviceCheckInterval + MaxTimeToAnswer + 1.seconds)
+            withTimeout(30.seconds) { run.await() }
         }
 
         assertEquals(Reason.DeviceLost, run.failure?.reason)
@@ -176,27 +174,26 @@ class AndroidDeviceTest {
     }
 
     @Test
-    fun `cancelling a run stops the tests on the device and the adb server it started`() = runBlocking {
+    fun `cancelling a run stops the tests on the device, but not the adb server it started`() = runBlocking {
         val adb = FakeAdb(directory).install(serverIsRunning = false, instrumentation = A_TEST_THAT_NEVER_ENDS)
         val testStarted = CompletableDeferred<Unit>()
 
         val run = launch {
-            withAdb(adb.executable) { it.chooseDevice().runTests(testApp) { testStarted.complete(Unit) } }
+            val _ = Adb(adb.executable).chooseDevice().runTests(testApp) { testStarted.complete(Unit) }
         }
         withTimeout(30.seconds) { testStarted.await() }
         withTimeout(30.seconds) { run.cancelAndJoin() }
 
         assertEquals(["com.example.walk"], adb.stoppedApps())
-        assertFalse(adb.serverIsRunning)
+        assertTrue(adb.serverIsRunning)
     }
 
     @Test
-    fun `a program that is told to exit still stops the tests on the device and the adb server it started`() {
-        val adb = FakeAdb(directory)
-        val _ = adb.install(
+    fun `a program that is told to exit still stops the tests on the device, but not the adb server it started`() {
+        val adb = FakeAdb(directory).install(
             serverIsRunning = false,
             instrumentation = A_TEST_THAT_NEVER_ENDS,
-            stopping = adb.stoppingOnceAllowed(),
+            stopping = Gate(directory).waitInScript(),
         )
 
         val program = InterruptibleRun.start(directory)
@@ -209,7 +206,7 @@ class AndroidDeviceTest {
         }
 
         assertEquals(["com.example.walk"], adb.stoppedApps())
-        assertFalse(adb.serverIsRunning)
+        assertTrue(adb.serverIsRunning)
     }
 
     private fun Process.destroyWithDescendants() {
@@ -224,7 +221,7 @@ class AndroidDeviceTest {
         selection: TestSelection = TestSelection(),
     ): TestRun = runBlocking {
         withTimeout(30.seconds) {
-            withAdb(adb.executable) { it.chooseDevice().runTests(testApp, testedApp, selection) }
+            Adb(adb.executable).chooseDevice().runTests(testApp, testedApp, selection)
         }
     }
 

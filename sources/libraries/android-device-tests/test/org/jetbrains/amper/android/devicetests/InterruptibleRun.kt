@@ -25,21 +25,20 @@ object InterruptibleRun {
 
     @JvmStatic
     fun main(arguments: Array<String>) = runBlocking {
-        val adb = FakeAdb(Path(arguments.single()))
+        val directory = Path(arguments.single())
+        val adb = FakeAdb(directory)
         val run = launch(Dispatchers.Default) {
-            withAdb(adb.executable) {
-                val _ = it.chooseDevice().runTests(testApp) { println("A test started") }
-            }
+            val _ = Adb(adb.executable).chooseDevice().runTests(testApp) { println("A test started") }
         }
-        Runtime.getRuntime().addShutdownHook(thread(start = false) { cancelDuringShutdown(run, adb) })
+        Runtime.getRuntime().addShutdownHook(thread(start = false) { cancelDuringShutdown(run, Gate(directory)) })
         run.join()
     }
 
-    private fun cancelDuringShutdown(run: Job, adb: FakeAdb) = runBlocking {
+    private fun cancelDuringShutdown(run: Job, stopping: Gate) = runBlocking {
         val _ = launch(Dispatchers.IO) {
-            adb.awaitStopping()
+            stopping.awaitScript()
             seeAProcessKilledByTheShutdown()
-            adb.allowStopping()
+            stopping.open()
         }
         run.cancelAndJoin()
     }

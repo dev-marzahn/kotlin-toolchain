@@ -2,10 +2,10 @@ package org.jetbrains.amper.tasks.android
 
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import org.jetbrains.amper.android.devicetests.Adb
 import org.jetbrains.amper.android.devicetests.AndroidDeviceTestsException
 import org.jetbrains.amper.android.devicetests.InstallableApp
 import org.jetbrains.amper.android.devicetests.TestRun
-import org.jetbrains.amper.android.devicetests.withAdb
 import org.jetbrains.amper.android.devicetests.writeJUnitReport
 import org.jetbrains.amper.cli.context.AmperBuildOutputRoot
 import org.jetbrains.amper.cli.logging.infoNoConsole
@@ -73,14 +73,12 @@ internal class AndroidDeviceTestTask(
         val reporter = DeviceTestReporter(executionContext.eventSink)
         val apks = dependenciesResult.filterIsInstance<AndroidBuildTask.Result>()
         return oneRunAtATime.withLock {
-            withAdb(dependenciesResult.adbExecutable()) { adb ->
-                adb.chooseDevice(runSettings.deviceId).runTests(
-                    testApp = testApp.installableFrom(apks),
-                    testedApp = testedApp?.installableFrom(apks),
-                    selection = runSettings.testFilters.toDeviceTestSelection(),
-                    onEvent = reporter::report,
-                )
-            }
+            Adb(dependenciesResult.adbExecutable()).chooseDevice(runSettings.deviceId).runTests(
+                testApp = testApp.installableFrom(apks),
+                testedApp = testedApp?.installableFrom(apks),
+                selection = runSettings.testFilters.toDeviceTestSelection(),
+                onEvent = reporter::report,
+            )
         }
     }
 

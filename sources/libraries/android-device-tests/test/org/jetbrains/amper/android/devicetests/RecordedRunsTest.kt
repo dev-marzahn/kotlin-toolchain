@@ -148,6 +148,6 @@ class RecordedRunsTest {
             file.outputStream().use { val _ = input.copyTo(it) }
         }
         val adb = FakeAdb(directory).install(instrumentation = "cat '$file'", check = check)
-        return runBlocking { withAdb(adb.executable) { it.chooseDevice().runTests(testApp, onEvent = events::add) } }
+        return runBlocking { Adb(adb.executable).chooseDevice().runTests(testApp, onEvent = events::add) }
     }
 }
