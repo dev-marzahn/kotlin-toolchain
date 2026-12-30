@@ -43,7 +43,9 @@ class AndroidLint(
         val model = workDirectory / "model"
         val partialResults = workDirectory / "partial-results"
         [model, partialResults].forEach { it.deleteRecursively() }
-        LintModel(module, settings, androidGradlePluginVersion(), androidJar, partialResults).writeTo(model)
+        val baseline = settings.baseline?.let { baselineForFoldersOfToolchain(it, module, workDirectory) }
+        LintModel(module, settings.copy(baseline = baseline), androidGradlePluginVersion(), androidJar, partialResults)
+            .writeTo(model)
 
         val sharedArguments = ["--override-config", writeOverridingConfig(workDirectory).pathString] +
                 sharedArguments(model, cache = workDirectory / "cache-$version")

@@ -51,7 +51,7 @@ sealed interface LintLibrary {
     ) : LintLibrary
 }
 
-class LintSettings(
+data class LintSettings(
     val config: Path? = null,
     val baseline: Path? = null,
     val warningsAsErrors: Boolean = false,

@@ -86,23 +86,26 @@ internal class SampleApp(private val project: Path) {
 
     fun lintModule(
         libraries: List<LintLibrary> = [],
+        type: LintModuleType = LintModuleType.Application,
+        variant: String = "debug",
         classes: List<Path> = [this.classes],
         mergedManifest: Path = manifest,
-    ) = LintModule(
-        name = "app",
-        type = LintModuleType.Application,
-        directory = directory,
-        buildDirectory = project / "build",
-        variant = "debug",
-        namespace = "com.example.app",
-        applicationId = "com.example.app",
-        sdkLevels = LintSdkLevels(min = 24, target = COMPILE_SDK, compilePlatform = "android-$COMPILE_SDK"),
-        javaVersion = 17,
-        sources = LintSources(
+        sources: LintSources = LintSources(
             manifests = [manifest],
             code = [directory / "src"],
             resources = [directory / "res"],
         ),
+    ) = LintModule(
+        name = "app",
+        type = type,
+        directory = directory,
+        buildDirectory = project / "build",
+        variant = variant,
+        namespace = "com.example.app",
+        applicationId = "com.example.app",
+        sdkLevels = LintSdkLevels(min = 24, target = COMPILE_SDK, compilePlatform = "android-$COMPILE_SDK"),
+        javaVersion = 17,
+        sources = sources,
         mergedManifest = mergedManifest,
         classes = classes,
         compileClasspath = libraries,

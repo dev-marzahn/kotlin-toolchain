@@ -3,8 +3,11 @@ package org.jetbrains.amper.android.lint
 import org.jetbrains.amper.test.runTestWithMdc
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
+import kotlin.io.path.copyTo
+import kotlin.io.path.createParentDirectories
 import kotlin.io.path.div
 import kotlin.io.path.exists
+import kotlin.io.path.moveTo
 import kotlin.io.path.pathString
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
@@ -63,7 +66,54 @@ class AndroidLintTest {
         assertEquals(settings.baseline, first.createdBaseline)
         assertContains(first.findings.map { it.file }, app.kotlinFile)
         assertNull(second.createdBaseline)
-        assertEquals([newFile], second.findings.filter { it.severity != LintSeverity.Hint }.map { it.file })
+        assertEquals([newFile], second.withoutHints().map { it.file })
+    }
+
+    @Test
+    fun `a baseline recorded in Gradle's folders hides the same findings in the toolchain's folders, and no others`() = lintTest {
+        val recorded = recordBaselineInFoldersOfGradle(filesOfAndroidApp)
+        assertContains(recorded.readText(), "id=\"IconXmlAndPng\"")
+        assertContains(recorded.readText(), "Missing density variation folders in `src/smoke/res`")
+
+        val movedApp = SampleApp(tempDir / "R&D")
+        val module = movedApp.writeInFoldersOfToolchain(filesOfAndroidApp)
+        val baseline = recorded.copyTo(movedApp.directory / "lint-baseline.xml")
+
+        assertEquals([], completedCheck(module, LintSettings(baseline = baseline)).withoutHints())
+
+        val sameNameInOtherSourceSet = movedApp.directory / "src@smoke/com/example/Main.kt"
+        sameNameInOtherSourceSet.createParentDirectories()
+        (movedApp.directory / "src/com/example/Main.kt").moveTo(sameNameInOtherSourceSet)
+        val sameNameInOtherFolder = movedApp.directory / "generated/res/layout/main.xml"
+        sameNameInOtherFolder.createParentDirectories()
+        (movedApp.directory / "res/layout/main.xml").moveTo(sameNameInOtherFolder)
+        val otherFindings = movedApp.directory / "res@smoke/layout/smoke.xml"
+        otherFindings.write(layoutWithFindings("Bye", textSize = "8sp"))
+
+        assertEquals(
+            setOf(
+                "SdCardPath" to sameNameInOtherSourceSet,
+                "HardcodedText" to sameNameInOtherFolder,
+                "SpUsage" to sameNameInOtherFolder,
+                "UnusedResources" to sameNameInOtherFolder,
+                "HardcodedText" to otherFindings,
+                "SmallSp" to otherFindings,
+            ),
+            completedCheck(module, LintSettings(baseline = baseline)).withoutHints().map { it.id to it.file }.toSet(),
+        )
+        assertEquals(recorded.readText(), baseline.readText())
+    }
+
+    @Test
+    fun `a baseline of a multiplatform module in Gradle's folders hides the same findings in an app and in a library`() = lintTest {
+        val settings = LintSettings(baseline = recordBaselineInFoldersOfGradle(filesOfMultiplatformApp))
+
+        val movedToApp = SampleApp(tempDir / "moved-app").writeInFoldersOfToolchain(filesOfMultiplatformApp)
+        val movedToLibrary =
+            SampleApp(tempDir / "moved-library").writeLibraryInFoldersOfToolchain(filesOfMultiplatformLibrary)
+
+        assertEquals([], completedCheck(movedToApp, settings).withoutHints())
+        assertEquals([], completedCheck(movedToLibrary, settings).withoutHints())
     }
 
     @Test
@@ -163,6 +213,15 @@ class AndroidLintTest {
 
     private fun lintTest(body: suspend () -> Unit) = runTestWithMdc(timeout = 10.minutes) { body() }
 
+    private suspend fun recordBaselineInFoldersOfGradle(files: List<MovedFile>): Path {
+        val gradleApp = SampleApp(tempDir / "gradle")
+        val baseline = gradleApp.directory / "lint-baseline.xml"
+        val recording = completedCheck(gradleApp.writeInFoldersOfGradle(files), LintSettings(baseline = baseline))
+        val filesWithFindings = recording.findings.map { it.file }.toSet()
+        assertEquals([], files.map { gradleApp.directory / it.inGradle } - filesWithFindings)
+        return baseline
+    }
+
     private suspend fun completedCheck(
         module: LintModule,
         settings: LintSettings = LintSettings(),
@@ -178,5 +237,7 @@ class AndroidLintTest {
 private val checksForNewerVersions = ["GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion"]
 
 private fun LintResult.Completed.severities(): Map<String, LintSeverity> = findings.associate { it.id to it.severity }
+
+private fun LintResult.Completed.withoutHints(): List<LintFinding> = findings.filter { it.severity != LintSeverity.Hint }
 
 private data class Place(val id: String, val severity: LintSeverity, val file: Path, val line: Int?)

@@ -11,6 +11,9 @@ description: |
   `<ignore>` with a `path` or `regexp` in a `lint.xml`, also under the id `all`, hides a `LintError` whose file or message
   it matches. The check then completes without saying that checks are missing.
 
+  A baseline recorded with Gradle names files in Gradle's folders. Lint then gets a copy of it that names the Kotlin
+  Toolchain's folders, so Lint's own hints about the baseline name that copy in the work directory.
+
 apply:
   - //sources/common.module-template.yaml
 

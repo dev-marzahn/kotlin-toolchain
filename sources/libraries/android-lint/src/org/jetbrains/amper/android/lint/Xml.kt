@@ -30,7 +30,7 @@ internal class XmlElement(
     }
 }
 
-private fun String.escapeXml(): String =
+internal fun String.escapeXml(): String =
     replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
 
 internal class UnreadableXmlException(file: Path, cause: Exception) :
