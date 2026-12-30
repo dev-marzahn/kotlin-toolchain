@@ -68,6 +68,7 @@ internal class LintModel(
             "debuggable" to "${module.debuggable}",
             "shrinking" to "${module.shrunk}",
             "mergedManifest" to module.mergedManifest.absolutePathString(),
+            "manifestMergeReport" to module.manifestOrigins?.absolutePathString(),
             "proguardFiles" to module.sources.shrinkerRules.toPathList(),
             "partialResultsDir" to partialResults.absolutePathString(),
         ),

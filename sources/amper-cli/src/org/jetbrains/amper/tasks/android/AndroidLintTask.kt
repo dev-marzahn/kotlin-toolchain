@@ -97,6 +97,7 @@ internal class AndroidLintTask(
             javaVersion = fragment.settings.jvm.release ?: fragment.settings.jvm.jdk.version,
             sources = sources(generated),
             mergedManifest = generated.mergedManifest,
+            manifestOrigins = generated.manifestOrigins,
             classes = dependenciesResult.compiledModules().flatMap { it.classesOutputRoots } + generated.classes,
             compileClasspath = classpath.compile,
             runtimeClasspath = classpath.runtime,

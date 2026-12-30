@@ -1,5 +1,7 @@
 package org.jetbrains.amper.android.lint
 
+import org.jetbrains.amper.android.packaging.AndroidAppIdentity
+import org.jetbrains.amper.android.packaging.mergeManifests
 import java.net.URI
 import java.nio.file.FileSystems
 import java.nio.file.Path
@@ -90,6 +92,7 @@ internal class SampleApp(private val project: Path) {
         variant: String = "debug",
         classes: List<Path> = [this.classes],
         mergedManifest: Path = manifest,
+        manifestOrigins: Path? = null,
         sources: LintSources = LintSources(
             manifests = [manifest],
             code = [directory / "src"],
@@ -111,7 +114,30 @@ internal class SampleApp(private val project: Path) {
         compileClasspath = libraries,
         runtimeClasspath = libraries,
         debuggable = true,
+        manifestOrigins = manifestOrigins,
     )
+
+    fun lintModuleWithMergedManifest(): LintModule {
+        val mergedManifest = project / "build/AndroidManifest.xml"
+        val manifestOrigins = project / "build/manifest-origins.txt"
+        mergeManifests(
+            app = AndroidAppIdentity(
+                namespace = "com.example.app",
+                applicationId = "com.example.app",
+                versionCode = 1,
+                versionName = "1.0",
+                minSdk = 24,
+                targetSdk = COMPILE_SDK,
+                debuggable = true,
+            ),
+            appManifest = manifest,
+            variantManifest = null,
+            libraryManifests = [],
+            output = mergedManifest,
+            originsOfOutput = manifestOrigins,
+        )
+        return lintModule(mergedManifest = mergedManifest, manifestOrigins = manifestOrigins)
+    }
 
     fun experimentalAnnotations(aar: Path): LintLibrary.ExtractedAar {
         val extracted = project / "build/aars/annotation-experimental"

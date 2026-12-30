@@ -158,6 +158,7 @@ class AndroidLintFailureTest {
         javaVersion = 17,
         sources = LintSources(manifests = [manifest], code = [sources], resources = [project / "shared/res"]),
         mergedManifest = manifest,
+        manifestOrigins = null,
         classes = [],
         compileClasspath = [],
         runtimeClasspath = [],

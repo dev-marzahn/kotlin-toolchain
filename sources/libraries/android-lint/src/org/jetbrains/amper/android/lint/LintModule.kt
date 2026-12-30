@@ -16,6 +16,7 @@ class LintModule(
     val javaVersion: Int,
     val sources: LintSources,
     val mergedManifest: Path,
+    val manifestOrigins: Path?,
     val classes: List<Path>,
     val compileClasspath: List<LintLibrary>,
     val runtimeClasspath: List<LintLibrary>,

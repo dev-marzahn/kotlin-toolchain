@@ -64,6 +64,23 @@ class AndroidLintTest {
     }
 
     @Test
+    fun `a problem in the merged manifest is found on the line of its attribute in the source`() = lintTest {
+        app.manifest.write(
+            """
+            <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+                <application
+                    android:label="App"
+                    android:allowBackup="false" />
+            </manifest>
+            """,
+        )
+
+        val finding = completedCheck(app.lintModuleWithMergedManifest()).findings.single { it.id == "DataExtractionRules" }
+
+        assertEquals(app.manifest to 4, finding.file to finding.line)
+    }
+
+    @Test
     fun `writes a missing baseline, then returns only what is not in it`() = lintTest {
         val settings = LintSettings(baseline = app.directory / "lint-baseline.xml")
 

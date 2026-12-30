@@ -11,5 +11,6 @@ test-dependencies:
   - //sources/core
   - //sources/frontend/dr
   - //sources/libraries/android-lint
+  - //sources/libraries/android-packaging
   - //sources/libraries/incremental-cache
   - //sources/test-base

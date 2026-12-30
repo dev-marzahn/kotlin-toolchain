@@ -31,11 +31,14 @@ fun mergeManifests(
     variantManifest: Path?,
     libraryManifests: List<LibraryManifest>,
     output: Path,
+    originsOfOutput: Path,
 ) {
+    originsOfOutput.createParentDirectories()
     val merger = ManifestMerger2
         .newMerger(appManifest.toFile(), StdLogger(StdLogger.Level.ERROR), ManifestMerger2.MergeType.APPLICATION)
         .setNamespace(app.namespace)
         .withFeatures(*manifestFeatures(app))
+        .setMergeReportFile(originsOfOutput.toFile())
     app.manifestOverrides().forEach { [property, value] -> merger.setOverride(property, value) }
     variantManifest?.let { merger.addFlavorAndBuildTypeManifest(it.toFile()) }
     libraryManifests.forEach { merger.addLibraryManifest(it.libraryName, it.file.toFile()) }

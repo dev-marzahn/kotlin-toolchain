@@ -54,6 +54,7 @@ internal class AndroidPrepareTask(
         val linkedResources = LinkedResources(taskOutputRoot.path)
         val rClasses = taskOutputRoot.path / "R.jar"
         val mergedManifest = taskOutputRoot.path / "AndroidManifest.xml"
+        val manifestOrigins = taskOutputRoot.path / "manifest-origins.txt"
 
         incrementalCache.execute(
             key = taskName.id.value,
@@ -70,16 +71,23 @@ internal class AndroidPrepareTask(
             val aars = dependenciesResult.externalAndroidLibraries().aars
             reportingPackagingErrors {
                 checkRequirements(aars)
-                mergeManifests(aars, mergedManifest)
+                mergeManifests(aars, mergedManifest, manifestOrigins)
                 val appResources = appResourceDirectories()
                 linkResources(Aapt2(buildTools), androidJar, buildTools, mergedManifest, aars, appResources, linkedResources)
                 writeRClasses(app.identity.namespace, appResources, linkedResources.symbols, aars, rClasses)
             }
             IncrementalCache.ExecutionResult(
-                [linkedResources.archive, linkedResources.symbols, linkedResources.keepRules, rClasses, mergedManifest],
+                [
+                    linkedResources.archive,
+                    linkedResources.symbols,
+                    linkedResources.keepRules,
+                    rClasses,
+                    mergedManifest,
+                    manifestOrigins,
+                ],
             )
         }
-        return Result(linkedResources, rClasses, mergedManifest)
+        return Result(linkedResources, rClasses, mergedManifest, manifestOrigins)
     }
 
     private fun checkRequirements(aars: List<ExtractedAar>) = checkAarMetadata(
@@ -89,12 +97,13 @@ internal class AndroidPrepareTask(
         desugaringEnabled = app.settings.desugaring.enabled,
     )
 
-    private fun mergeManifests(aars: List<ExtractedAar>, output: Path) = mergeManifests(
+    private fun mergeManifests(aars: List<ExtractedAar>, output: Path, originsOfOutput: Path) = mergeManifests(
         app = app.identity,
         appManifest = app.folders.manifest,
         variantManifest = app.variantFolders.manifest.takeIf { it.exists() },
         libraryManifests = moduleManifests() + aars.map { LibraryManifest(it.name, it.manifest) },
         output = output,
+        originsOfOutput = originsOfOutput,
     )
 
     private fun moduleManifests(): List<LibraryManifest> = androidModuleDependencies.map { module ->
@@ -152,6 +161,7 @@ internal class AndroidPrepareTask(
         val linkedResources: LinkedResources,
         val rClasses: Path,
         val mergedManifest: Path,
+        val manifestOrigins: Path,
     ) : TaskResult, ClasspathProvider {
         override val compileClasspath: List<Path>
             get() = [rClasses]

@@ -22,7 +22,12 @@ internal sealed interface AndroidLintTarget {
 
     fun generate(dependenciesResult: List<TaskResult>, directory: Path): Generated
 
-    class Generated(val mergedManifest: Path, val classes: List<Path> = [], val resources: List<Path> = [])
+    class Generated(
+        val mergedManifest: Path,
+        val manifestOrigins: Path?,
+        val classes: List<Path> = [],
+        val resources: List<Path> = [],
+    )
 }
 
 internal class LintedAndroidApp(private val app: AndroidApp) : AndroidLintTarget {
@@ -37,6 +42,7 @@ internal class LintedAndroidApp(private val app: AndroidApp) : AndroidLintTarget
         val prepared = dependenciesResult.requireSingleDependency<AndroidPrepareTask.Result>()
         return AndroidLintTarget.Generated(
             mergedManifest = prepared.mergedManifest,
+            manifestOrigins = prepared.manifestOrigins,
             classes = listOf(prepared.rClasses),
             resources = generateGoogleServicesResources(directory / "google-services-res"),
         )
@@ -61,6 +67,6 @@ internal class LintedAndroidLibrary(override val module: AmperModule) : AndroidL
     override fun generate(dependenciesResult: List<TaskResult>, directory: Path): AndroidLintTarget.Generated {
         val manifest = directory / "AndroidManifest.xml"
         writeLibraryManifest(settings.effectiveNamespace(module), settings.minSdk.versionNumber, manifest)
-        return AndroidLintTarget.Generated(mergedManifest = manifest)
+        return AndroidLintTarget.Generated(mergedManifest = manifest, manifestOrigins = null)
     }
 }
