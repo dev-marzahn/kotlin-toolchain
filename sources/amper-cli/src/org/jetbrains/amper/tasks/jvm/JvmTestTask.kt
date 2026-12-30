@@ -35,11 +35,6 @@ import org.jetbrains.amper.tasks.maven.MavenPhaseResult
 import org.jetbrains.amper.telemetry.setListAttribute
 import org.jetbrains.amper.telemetry.spanBuilder
 import org.jetbrains.amper.telemetry.use
-import org.jetbrains.amper.test.FilterMode
-import org.jetbrains.amper.test.TestFilter
-import org.jetbrains.amper.test.binaryClassName
-import org.jetbrains.amper.test.slashToDollar
-import org.jetbrains.amper.test.wildcardsToRegex
 import org.jetbrains.amper.util.BuildVariant
 import org.slf4j.LoggerFactory
 import java.nio.file.Path
@@ -120,11 +115,13 @@ class JvmTestTask(
         val reportsDir = buildOutputRoot.path / "reports" / module.userReadableName / platform.schemaValue
         reportsDir.clean()
 
+        val discovery = runSettings.testFilters.toJUnitDiscovery(compileTask.classesOutputRoots)
+
         val junitArgs = buildList {
             add("--disable-banner")
             add("--reports-dir=${reportsDir}")
 
-            addAll(runSettings.testFilters.toJUnitSelectorAndFilterArgs(compileTask.classesOutputRoots))
+            addAll(discovery.options)
 
             when (runSettings.testResultsFormat) {
                 TestResultsFormat.Pretty -> add("--details=summary") // disable default console tree output, just print the summary
@@ -147,6 +144,8 @@ class JvmTestTask(
             add("-Dfile.encoding=UTF-8")
             add("-Dstdout.encoding=UTF-8")
             add("-Dstderr.encoding=UTF-8")
+
+            addAll(discovery.systemProperties.map { [name, value] -> "-D$name=$value" })
 
             addAll(jvmTestSettings.systemProperties.map { [k, v] -> "-D${k.value}=${v.value}" })
             addAll(jvmTestSettings.freeJvmArgs)
@@ -239,84 +238,5 @@ class JvmTestTask(
             IncrementalCache.ExecutionResult(outputFiles = jarNames.map { listenersDir.resolve(it) })
         }
         return result.outputFiles
-    }
-
-    private fun List<TestFilter>.toJUnitSelectorAndFilterArgs(classpathRoots: List<Path>): List<String> {
-        val hasExactSelectors = any { it is TestFilter.SpecificTestInclude || it is TestFilter.SpecificSuiteInclude }
-        val hasMethodSelectors = any { it is TestFilter.SpecificTestInclude }
-        val hasIncludePatterns = any { it is TestFilter.SuitePattern && it.mode == FilterMode.Include }
-        val filterArguments = this@toJUnitSelectorAndFilterArgs.map {
-            it.toJUnitArgument(
-                // If there are explicit selectors, the class inclusion patterns would only filter stuff out of these
-                // selectors, but that's not the semantics of our command. We want explicit selectors and class pattern
-                // inclusions to be additive. Therefore, when there are both, we turn the selectors into filters, and
-                // then select the whole classpath with --scan-class-path (see below).
-                forceSelectorAsFilter = hasExactSelectors && hasIncludePatterns,
-                // If there are method selectors and class patterns filters, we will turn the method selectors into
-                // method name filters. Using both method filters and class filters will act as an AND, which means we
-                // will get the intersection instead of the union of the tests and classes (which is our command's
-                // semantics). To mitigate this, we turn the class filter into method filters (with * for the method
-                // name). Within one type of filter, the expressions are combined as OR, and we're fine.
-                forceMethodFilters = hasMethodSelectors && hasIncludePatterns,
-            )
-        }
-        return buildList {
-            addAll(filterArguments)
-            // The --include-*/--exclude-* arguments only narrow down the tests that were discovered, so we need to
-            // give JUnit something to discover in the first place. The --select-* arguments provide this selection,
-            // but if there are none, we need to scan the entire classpath for discovery.
-            if (filterArguments.none { it.startsWith("--select") }) {
-                for (classesOutputRoot in classpathRoots) {
-                    add("--scan-class-path=${classesOutputRoot}")
-                }
-            }
-        }
-    }
-
-    private fun TestFilter.toJUnitArgument(
-        forceSelectorAsFilter: Boolean,
-        forceMethodFilters: Boolean,
-    ): String =
-        when (this) {
-            is TestFilter.SpecificTestInclude -> toJUnitSelectArgument(forceSelectorAsFilter)
-            is TestFilter.SpecificSuiteInclude -> if (forceSelectorAsFilter) {
-                if (forceMethodFilters) {
-                    "--include-methodname=${fullyQualifiedName.slashToDollar()}#.*"
-                } else {
-                    "--include-classname=${fullyQualifiedName.slashToDollar()}"
-                }
-            } else {
-                // Note: using --select=nested-class:com.example.Enclosing/Nested as specified in the docs doesn't
-                // work, but using the plain --select-class with a $ sign works fine...
-                "--select-class=${fullyQualifiedName.slashToDollar()}"
-            }
-            is TestFilter.SuitePattern -> when (mode) {
-                FilterMode.Include -> if (forceMethodFilters) {
-                    "--include-methodname=${pattern.slashToDollar().wildcardsToRegex()}#.*"
-                } else {
-                    "--include-classname=${pattern.slashToDollar().wildcardsToRegex()}"
-                }
-                FilterMode.Exclude -> "--exclude-classname=${pattern.slashToDollar().wildcardsToRegex()}"
-            }
-            is TestFilter.TagExpression -> when (mode) {
-                FilterMode.Include -> "--include-tag=$expression"
-                FilterMode.Exclude -> "--exclude-tag=$expression"
-            }
-        }
-
-    private fun TestFilter.SpecificTestInclude.toJUnitSelectArgument(forceSelectorAsFilter: Boolean): String {
-        // Note: using --select=nested-method:com.example.Enclosing/Nested.myTest as specified in the docs doesn't
-        // work, but using the plain --select-method with a $ sign to separate the nested class works fine...
-        val fqn = "$binaryClassName#$testName"
-        val paramsList = if (paramTypes != null) "(${paramTypes.joinToString(",") { it.slashToDollar() }})" else ""
-        return if (forceSelectorAsFilter) {
-            // the include filter doesn't support parameters
-            if (paramsList.isNotEmpty()) {
-                logger.warn("Parameter list is ignored when mixing an exact test filter with a class pattern: $fqn")
-            }
-            "--include-methodname=$fqn"
-        } else {
-            "--select-method=$fqn$paramsList"
-        }
     }
 }
