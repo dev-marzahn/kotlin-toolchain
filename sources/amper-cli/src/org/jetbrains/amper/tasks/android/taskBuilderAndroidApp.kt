@@ -21,6 +21,10 @@ import org.jetbrains.amper.util.apkVariants
 
 internal fun ProjectTasksBuilder.setupAndroidAppTasks() {
     allModules().alsoPlatforms(Platform.ANDROID)
+        .filterModuleType { it.isLibrary() }
+        .withEach { tasks.registerTask(AndroidLibraryContentCheckTask(checkLibraryContentTask(module), module)) }
+
+    allModules().alsoPlatforms(Platform.ANDROID)
         .filterModuleType { it != ProductType.KMP_LIB }
         .withEach {
             if (module.androidMainFragment().settings.android.desugaring.enabled) registerDesugaredLibraryTask(module)
@@ -78,11 +82,12 @@ private fun ProjectTasksBuilder.registerAndroidAppTasks(app: AndroidApp, depende
 
 private fun ProjectTasksBuilder.registerPrepareTask(app: AndroidApp, dependencies: RuntimeDependencies) {
     val taskName = app.taskName(AndroidModuleTaskType.Prepare)
+    val androidModules = dependencies.modules.filter { Platform.ANDROID in it.leafPlatforms }
     tasks.registerTask(
         task = AndroidPrepareTask(
             taskName = taskName,
             app = app,
-            androidModuleDependencies = dependencies.modules.filter { Platform.ANDROID in it.leafPlatforms },
+            androidModuleDependencies = androidModules,
             incrementalCache = context.incrementalCache,
             userCacheRoot = context.userCacheRoot,
             taskOutputRoot = context.getTaskOutputPath(taskName),
@@ -92,9 +97,12 @@ private fun ProjectTasksBuilder.registerPrepareTask(app: AndroidApp, dependencie
             app.platformTask(),
             dependencies.externalDependenciesTask,
             checkVariantsTask(app.module),
-        ],
+        ] + androidModules.filter { it.type.isLibrary() }.map(::checkLibraryContentTask),
     )
 }
+
+private fun checkLibraryContentTask(library: AmperModule): TaskName =
+    AndroidModuleTaskType.CheckLibraryContent.getTaskName(library, Platform.ANDROID, isTest = false)
 
 private fun checkVariantsTask(module: AmperModule): TaskName =
     AndroidModuleTaskType.CheckVariants.getTaskName(module, Platform.ANDROID, isTest = false)

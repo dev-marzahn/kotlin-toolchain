@@ -5,7 +5,7 @@ import org.jetbrains.amper.util.BuildVariant
 import java.nio.file.Path
 import kotlin.io.path.div
 
-internal class AndroidAppFolders(moduleDir: Path, qualifier: String = "") {
+internal class AndroidModuleFolders(moduleDir: Path, qualifier: String = "") {
     val sources: Path = moduleDir / "src$qualifier"
     val manifest: Path = sources / "AndroidManifest.xml"
     val javaResources: Path = moduleDir / "resources$qualifier"
@@ -14,13 +14,13 @@ internal class AndroidAppFolders(moduleDir: Path, qualifier: String = "") {
     val nativeLibraries: Path = moduleDir / "jniLibs$qualifier"
 
     companion object {
-        fun ofVariant(moduleDir: Path, variantName: String) = AndroidAppFolders(moduleDir, "@$variantName")
+        fun ofVariant(moduleDir: Path, variantName: String) = AndroidModuleFolders(moduleDir, "@$variantName")
     }
 }
 
-internal fun AmperModule.foldersOfVariant(variant: BuildVariant?, isTest: Boolean): AndroidAppFolders? {
+internal fun AmperModule.foldersOfVariant(variant: BuildVariant?, isTest: Boolean): AndroidModuleFolders? {
     if (isTest) return null
     return androidVariants
         .find { it.name == variant?.name }
-        ?.let { AndroidAppFolders.ofVariant(source.moduleDir, it.name) }
+        ?.let { AndroidModuleFolders.ofVariant(source.moduleDir, it.name) }
 }

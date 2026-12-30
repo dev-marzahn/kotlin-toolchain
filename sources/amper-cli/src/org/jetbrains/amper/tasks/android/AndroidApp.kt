@@ -28,9 +28,9 @@ internal class AndroidApp(val module: AmperModule, androidVariant: AndroidVarian
     val signing: AndroidAppSigning = AndroidAppSigning(androidVariant.signing, moduleDir)
     val settings: AndroidSettings = fragment.settings.android
 
-    val folders: AndroidAppFolders = AndroidAppFolders(moduleDir)
-    val variantFolders: AndroidAppFolders? = module.foldersOfVariant(variant, isTest = false)
-    val foldersByDecreasingPriority: List<AndroidAppFolders> = listOfNotNull(variantFolders, folders)
+    val folders: AndroidModuleFolders = AndroidModuleFolders(moduleDir)
+    val variantFolders: AndroidModuleFolders? = module.foldersOfVariant(variant, isTest = false)
+    val foldersByDecreasingPriority: List<AndroidModuleFolders> = listOfNotNull(variantFolders, folders)
     val keepRules: Path = moduleDir / "proguard-rules.pro"
     val googleServicesConfiguration: Path = moduleDir / "google-services.json"
 
