@@ -2,6 +2,9 @@ This software includes code from the Kotlin Toolchain
 Copyright (C) JetBrains s.r.o.
 https://www.jetbrains.com
 
+This is a changed version of the Kotlin Toolchain. It is not made or endorsed
+by JetBrains or the Kotlin Foundation. CHANGES.txt says what was changed.
+
 Release artifacts of this product may additionally bundle
 third-party software under separate licenses. See NOTICE.txt
 in the release artifact for details.
