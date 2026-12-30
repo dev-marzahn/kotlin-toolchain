@@ -240,6 +240,12 @@ dependencies:
 (For the sake of brevity, we are not going to list the code written with `kotlin‑poet` APIs here,
 as the exact code is largely irrelevant in our example.)
 
+The plugin API, such as `@TaskAction`, needs no entry in `dependencies`: it comes with the Kotlin Toolchain.
+Libraries are looked up in the same [default repositories](../dependencies.md#default-repositories) as those of any other
+module.
+If your plugin needs a library from elsewhere, including Maven local, name that repository in the
+[`repositories` section](../dependencies.md#managing-maven-repositories) of the plugin's `module.yaml`.
+
 ??? info "Info: no meta‑build in the Kotlin Toolchain — plugins can depend on regular modules"
     The Kotlin Toolchain doesn't have a notion of a _meta‑build_ (e.g., "included builds"/`buildSrc`, etc.). 
     Plugin modules are built inside the same build as the other "production" modules.

@@ -39,6 +39,7 @@ internal fun findDistributionFile(relativePath: String): Path? =
 internal enum class ExtraClasspath(private val classpathName: String) {
     PLUGINS_PROCESSOR(classpathName = "plugins-processor"),
     EXTENSIBILITY_API(classpathName = "extensibility-api"),
+    EXTENSIBILITY_SDK_STUB(classpathName = "extensibility-sdk-stub"),
     AMPER_JIC_RUNNER(classpathName = "amper-jic-runner"),
     KOTLIN_BUILD_TOOLS_COMPAT(classpathName = "kotlin-build-tools-compat"),
     KOTLIN_ABI_PLUGIN(classpathName = "kotlin-abi-plugin");

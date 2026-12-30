@@ -7,6 +7,7 @@
 set -e -u
 
 script_path=$(realpath "$0")
+export KOTLIN_CLI_WRAPPER_PATH="${KOTLIN_CLI_WRAPPER_PATH:-$script_path}"
 kotlin_cli_dist_dir=${script_path%/bin/*}
 native_cli="$kotlin_cli_dist_dir/bin/kotlin-cli"
 if [ -x "$native_cli" ] && [ "${KOTLIN_CLI_RUNTIME:-native}" != "jvm" ] && [ -z "${KOTLIN_CLI_JAVA_OPTIONS:-}" ]; then

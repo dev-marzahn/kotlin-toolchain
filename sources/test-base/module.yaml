@@ -27,6 +27,7 @@ dependencies:
   - //sources/amper-build-info
   - //sources/amper-jdk-provisioning
   - //sources/amper-problem-reporting
+  - //sources/amper-wrapper
   - //sources/core
   - //sources/dependency-resolution
   - //sources/libraries/async-processes: exported # for ProcessResult in the API

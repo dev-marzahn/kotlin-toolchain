@@ -314,9 +314,20 @@ class ResolveExternalDependenciesTask(
 
                     // todo (AB) : output should contain placeholder for every module (in a correct place in the list!!!
                     // todo (AB) : It might be replaced with the path to compiled module later in order to form complete correctly ordered classpath)
-                    result.outputValue
+                    result.outputValue.withPluginApi(moduleDependencies, resolutionPlatform.toPlatform(), isTest)
                 }
         }
+
+        private fun Result.withPluginApi(
+            moduleDependencies: ModuleDependencies,
+            platform: Platform,
+            isTest: Boolean,
+        ): Result = Result(
+            compileClasspath = sequenceOf(moduleDependencies.module).pluginApiFromDistribution() + compileClasspath,
+            runtimeClasspath = moduleDependencies.runtimePluginApiFromDistribution(isTest, platform) + runtimeClasspath,
+            coordinateOverridesForPublishing = coordinateOverridesForPublishing,
+            kmpResourcesArchives = kmpResourcesArchives,
+        )
 
         private fun getPublicationCoordinatesOverrides(
             platform: Platform,

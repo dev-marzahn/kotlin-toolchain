@@ -47,6 +47,8 @@ import org.jetbrains.amper.incrementalcache.IncrementalCache
 import org.jetbrains.amper.problems.reporting.ProblemReporter
 import org.jetbrains.amper.tasks.ResolveExternalDependenciesTask
 import org.jetbrains.amper.tasks.TaskResult
+import org.jetbrains.amper.tasks.getModuleDependencies
+import org.jetbrains.amper.tasks.pluginApiFromDistribution
 import org.jetbrains.amper.tasks.toIncrementalCacheResult
 import org.jetbrains.amper.telemetry.setListAttribute
 import org.jetbrains.amper.telemetry.spanBuilder
@@ -218,7 +220,8 @@ internal class ResolveCustomExternalDependenciesTask(
                 }
         }.outputFiles
 
-        return dependencyPaths
+        val requestedModules = moduleDependencies.getModuleDependencies(isTest, Platform.JVM, resolutionScope)
+        return requestedModules.pluginApiFromDistribution() + dependencyPaths
     }
 
     /**

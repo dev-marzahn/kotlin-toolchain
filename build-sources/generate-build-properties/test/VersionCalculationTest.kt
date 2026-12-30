@@ -4,6 +4,8 @@
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
 
 class VersionCalculationTest {
     @Test
@@ -27,17 +29,26 @@ class VersionCalculationTest {
     }
 
     @Test
-    fun `documentationUrl for release`() {
-        assertEquals("https://kotlin-toolchain.org/0.9", documentationUrl("0.9.1"))
+    fun `a canary's version keeps its build number out of the user agent`() {
+        assertEquals("100.0.0", extractVersionForUserAgent("100.0.0+5.abc1234"))
     }
 
     @Test
-    fun `documentationUrl for dev version`() {
-        assertEquals("https://kotlin-toolchain.org/dev", documentationUrl("0.9.1-dev-123"))
+    fun `a version that would break download addresses is refused`() {
+        listOf("100.0", "v100.0.0", "100.0.0-dev-5", "100.0.0+5", "100.0.0 ").forEach { version ->
+            assertFailsWith<IllegalArgumentException>(version) { versionGivenFromOutside(version) }
+        }
     }
 
     @Test
-    fun `documentationUrl for snapshot`() {
-        assertEquals("https://kotlin-toolchain.org/dev", documentationUrl("1.0-SNAPSHOT"))
+    fun `a release's and a canary's version are taken as given`() {
+        listOf("100.0.0", "100.0.0+5.abc1234").forEach { version ->
+            assertEquals(version, versionGivenFromOutside(version))
+        }
+    }
+
+    @Test
+    fun `a build given no version keeps its own`() {
+        assertNull(versionGivenFromOutside(null))
     }
 }

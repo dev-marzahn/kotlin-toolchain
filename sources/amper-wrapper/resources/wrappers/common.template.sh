@@ -1,6 +1,17 @@
 {{include:die.template.sh}}
 {{include:check_sha.template.sh}}
 
+http_status_seen_by_wget() {
+  wget --spider --tries=1 --timeout=30 "$1" 2>&1 | sed -n 's/.* \(404\).*/\1/p' | head -n 1
+}
+
+die_download_failed() {
+  if [ "$http_status" = "404" ]; then
+    die "ERROR: $moniker is not available: $file_url does not exist. $advice_if_missing"
+  fi
+  die "ERROR: Could not download $moniker from $file_url"
+}
+
 download_and_extract() {
   moniker="$1"
   file_url="$2"
@@ -12,6 +23,7 @@ download_and_extract() {
   # Optional name of a function to run on the extracted files before the extraction dir is marked as complete.
   # It is called with the extraction directory as single argument.
   post_process="${8:-}"
+  advice_if_missing="${9:-}"
 
   if [ -e "$extract_dir/.flag" ] && [ "$(cat "$extract_dir/.flag")" = "${file_sha}" ]; then
     # Everything is up-to-date in $extract_dir, do nothing
@@ -93,13 +105,15 @@ EOF
   if command -v curl >/dev/null 2>&1; then
     if [ -t 1 ]; then CURL_PROGRESS="--progress-bar"; else CURL_PROGRESS="--silent --show-error"; fi
     # shellcheck disable=SC2086
-    curl $CURL_PROGRESS -L --fail --retry 5 --connect-timeout 30 --output "${temp_file}" "$file_url"
+    http_status=$(curl $CURL_PROGRESS -L --fail --retry 5 --connect-timeout 30 --write-out '%{http_code}' --output "${temp_file}" "$file_url") || rm -f "$temp_file"
   elif command -v wget >/dev/null 2>&1; then
     if [ -t 1 ]; then WGET_PROGRESS=""; else WGET_PROGRESS="-nv"; fi
-    wget $WGET_PROGRESS --tries=5 --connect-timeout=30 --read-timeout=120 -O "${temp_file}" "$file_url"
+    wget $WGET_PROGRESS --tries=5 --connect-timeout=30 --read-timeout=120 -O "${temp_file}" "$file_url" || rm -f "$temp_file"
+    [ -s "$temp_file" ] || http_status=$(http_status_seen_by_wget "$file_url")
   else
     die "ERROR: Please install 'wget' or 'curl', as one of them is required to download $moniker"
   fi
+  [ -s "$temp_file" ] || die_download_failed
 
   check_sha "$file_url" "$temp_file" "$file_sha" "$sha_size"
 

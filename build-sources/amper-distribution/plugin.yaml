@@ -44,6 +44,20 @@ tasks:
       extraFilteredClasspaths: ${pluginSettings.extraFilteredClasspaths}
       thirdPartyStagingDir: ${provisionThirdPartyComponents.action.stagingDir}
 
+  packNativeArchive:
+    action: !packNativeArchive
+      distributionDir: ${tasks.buildNative.action.outputDir}
+      archiveDir: ${taskOutputDir}
+
+  packJvmArchive:
+    action: !packJvmArchive
+      distributionDir: ${tasks.buildUnpacked.action.outputDir}
+      archiveDir: ${taskOutputDir}
+
+  generateReleaseScripts:
+    action: !generateReleaseScripts
+      scriptsDir: ${taskOutputDir}
+
   buildSdkmanArchive:
     action: !buildSdkmanArchive
       archive: ${taskOutputDir}/kotlin-cli-sdkman.zip
@@ -94,6 +108,12 @@ commands:
 
   - name: buildNativeDistribution
     performedBy: buildNative
+
+  - packNativeArchive
+
+  - packJvmArchive
+
+  - generateReleaseScripts
 
   - buildSdkmanArchive
 

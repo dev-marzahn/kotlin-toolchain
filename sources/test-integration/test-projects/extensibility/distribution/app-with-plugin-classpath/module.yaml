@@ -1,0 +1,10 @@
+product: jvm/app
+
+plugins:
+  distribution-plugin:
+    enabled: true
+    someInt: 42
+    extraNamedClasspaths:
+      "plugin-and-library":
+        - //distribution-plugin
+        - "com.squareup:kotlinpoet:2.2.0"

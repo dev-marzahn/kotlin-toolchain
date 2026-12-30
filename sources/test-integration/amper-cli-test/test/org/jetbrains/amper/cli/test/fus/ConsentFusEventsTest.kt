@@ -8,6 +8,7 @@ import com.jetbrains.fus.reporting.model.lion4.LogEvent
 import org.jetbrains.amper.cli.test.utils.runSlowTest
 import org.jetbrains.amper.system.info.OsFamily
 import org.jetbrains.amper.system.info.SystemInfo
+import org.junit.jupiter.api.Disabled
 import org.junit.jupiter.api.Tag
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -19,6 +20,7 @@ import kotlin.test.assertNull
  * These tests need their own shared cache dir, because the consent state is reported at most once per day, and
  * that is tracked in <sharedCacheDir>/fus. They use a cheap command to avoid the cost of a cold cache.
  */
+@Disabled("The fork sends no usage statistics")
 @Tag("cli-test-group-fus")
 class ConsentFusEventsTest : AbstractFusEventsTest() {
 

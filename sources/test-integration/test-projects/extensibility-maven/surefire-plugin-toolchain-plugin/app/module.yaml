@@ -1,0 +1,7 @@
+product: jvm/app
+
+dependencies:
+  - ../plugin
+
+mavenPlugins:
+  maven-surefire-plugin.test: enabled
