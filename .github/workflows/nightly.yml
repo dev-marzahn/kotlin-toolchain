@@ -1,0 +1,45 @@
+name: Nightly
+run-name: Nightly of ${{ github.sha }}
+
+on:
+  schedule:
+    - cron: '15 2 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  tests:
+    permissions:
+      actions: read
+      contents: read
+    uses: dev-marzahn/conventions/.github/workflows/command-nightly.yml@109.0.0
+    with:
+      bun-version: '1.5.0'
+      node-version: '26.15.1'
+      install: ''
+      jobs: |
+        [
+          {
+            "name": "Check of every module",
+            "run": "empty_tree=$(git hash-object -t tree /dev/null)\nBASE_SHA=$empty_tree bun fork/check.ts",
+            "junit": ["build/reports/*/*/TEST-*.xml"]
+          },
+          {
+            "name": "Native executables",
+            "run": "bash fork/native/on-github-runner.sh bun fork/native/build-and-check.ts",
+            "system-packages": ["build-essential", "zlib1g-dev"],
+            "timeout-minutes": 90
+          },
+          {
+            "name": "Integration tests",
+            "run": "bash fork/native/on-github-runner.sh ./kotlin test --include-module=amper-cli-test --include-module=amper-wrapper-test",
+            "system-packages": ["build-essential", "zlib1g-dev"],
+            "timeout-minutes": 300,
+            "junit": ["build/reports/*/*/TEST-*.xml"]
+          }
+        ]
