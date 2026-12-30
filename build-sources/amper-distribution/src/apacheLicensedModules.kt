@@ -51,12 +51,11 @@ internal val apacheLicensedModules: List<String> = mapOf(
     "io.github.pdvrieze.xmlutil" to ["core-jvm", "serialization-jvm"],
     "io.insert-koin" to ["koin-compiler-plugin"],
     "io.ktor" to [
-        "ktor-client-auth-jvm", "ktor-client-content-negotiation-jvm", "ktor-client-core-jvm",
-        "ktor-client-encoding-jvm", "ktor-client-okhttp-jvm", "ktor-events-jvm", "ktor-http-cio-jvm", "ktor-http-jvm",
-        "ktor-io-jvm", "ktor-network-jvm", "ktor-serialization-jvm", "ktor-serialization-kotlinx-json-jvm",
-        "ktor-serialization-kotlinx-jvm", "ktor-server-cio-jvm", "ktor-server-content-negotiation-jvm",
-        "ktor-server-core-jvm", "ktor-server-sse-jvm", "ktor-sse-jvm", "ktor-utils-jvm",
-        "ktor-websocket-serialization-jvm", "ktor-websockets-jvm",
+        "ktor-client-content-negotiation-jvm", "ktor-client-core-jvm", "ktor-client-encoding-jvm",
+        "ktor-client-okhttp-jvm", "ktor-events-jvm", "ktor-http-cio-jvm", "ktor-http-jvm", "ktor-io-jvm",
+        "ktor-network-jvm", "ktor-serialization-jvm", "ktor-serialization-kotlinx-json-jvm",
+        "ktor-serialization-kotlinx-jvm", "ktor-server-cio-jvm", "ktor-server-core-jvm", "ktor-sse-jvm",
+        "ktor-utils-jvm", "ktor-websocket-serialization-jvm", "ktor-websockets-jvm",
     ],
     "io.netty" to [
         "netty-buffer", "netty-codec-base", "netty-codec-compression", "netty-codec-http", "netty-codec-http2",
@@ -80,7 +79,6 @@ internal val apacheLicensedModules: List<String> = mapOf(
         "doxia-core", "doxia-integration-tools", "doxia-module-apt", "doxia-module-fml", "doxia-module-markdown",
         "doxia-module-xdoc", "doxia-module-xhtml5", "doxia-sink-api", "doxia-site-model", "doxia-skin-model",
     ],
-    "org.apache.maven.plugin-tools" to ["maven-plugin-annotations"],
     "org.apache.maven.plugins" to ["maven-site-plugin"],
     "org.apache.maven.reporting" to ["maven-reporting-api", "maven-reporting-exec", "maven-reporting-impl"],
     "org.apache.maven.resolver" to [
@@ -123,8 +121,7 @@ internal val apacheLicensedModules: List<String> = mapOf(
     "org.jetbrains.kotlinx" to [
         "kotlinx-collections-immutable-jvm", "kotlinx-coroutines-core-jvm", "kotlinx-coroutines-debug",
         "kotlinx-coroutines-slf4j", "kotlinx-datetime-jvm", "kotlinx-io-bytestring-jvm", "kotlinx-io-core-jvm",
-        "kotlinx-serialization-cbor-jvm", "kotlinx-serialization-core-jvm", "kotlinx-serialization-json-io-jvm",
-        "kotlinx-serialization-json-jvm",
+        "kotlinx-serialization-core-jvm", "kotlinx-serialization-json-io-jvm", "kotlinx-serialization-json-jvm",
     ],
     "org.jetbrains.runtime" to ["jbr-api"],
     "org.jetbrains.teamcity" to ["serviceMessages"],
@@ -132,6 +129,6 @@ internal val apacheLicensedModules: List<String> = mapOf(
     "org.jspecify" to ["jspecify"],
     "org.opentest4j" to ["opentest4j"],
     "org.slf4j" to ["jcl-over-slf4j", "log4j-over-slf4j"],
-    "org.tinylog" to ["jul-tinylog", "slf4j-tinylog", "tinylog-api", "tinylog-api-kotlin", "tinylog-impl"],
+    "org.tinylog" to ["slf4j-tinylog", "tinylog-api", "tinylog-impl"],
     "tools.profiler" to ["async-profiler"],
 ).flatMap { [group, artifacts] -> artifacts.map { "$group:$it" } }
