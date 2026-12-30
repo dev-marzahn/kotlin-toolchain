@@ -38,8 +38,6 @@ internal val standalonePluginIds: Set<String> = [
     "org.jetbrains.kotlinx.serialization",
 ]
 
-private val optionsNamingPlugins: Set<String> = ["-Xplugin", "-Xcompiler-plugin"]
-
 internal class KotlinIncrementalState(val cacheDirectory: Path, val classpathSnapshotsDirectory: Path)
 
 internal class StandaloneKotlinCompiler(
@@ -140,9 +138,6 @@ internal class StandaloneKotlinCompiler(
 
 private fun SupportedCompilerPlugins.containsAllOf(settings: KotlinUserSettings): Boolean =
     settings.freeCompilerArgs.none(::namesPlugin) && containsAll(settings.compilerPlugins)
-
-private fun namesPlugin(compilerArgument: String): Boolean =
-    compilerArgument.substringBefore('=') in optionsNamingPlugins
 
 private fun undoDecapitalization(message: String): String = message.replaceFirstChar { it.uppercaseChar() }
 

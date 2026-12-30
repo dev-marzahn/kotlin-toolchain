@@ -37,6 +37,7 @@ import org.jetbrains.amper.compilation.compiler.BundledCompiler
 import org.jetbrains.amper.compilation.compiler.KotlinAbiOutput
 import org.jetbrains.amper.compilation.compiler.KotlinIncrementalState
 import org.jetbrains.amper.compilation.compiler.StandaloneKotlinCompiler
+import org.jetbrains.amper.compilation.compiler.pluginClasspathNamedIn
 import org.jetbrains.amper.compilation.jvmModuleName
 import org.jetbrains.amper.compilation.kotlinJvmCompilerArgs
 import org.jetbrains.amper.compilation.serializableCompilationSettings
@@ -57,6 +58,7 @@ import org.jetbrains.amper.incrementalcache.CacheHit
 import org.jetbrains.amper.incrementalcache.CacheMiss
 import org.jetbrains.amper.incrementalcache.IncrementalCache
 import org.jetbrains.amper.incrementalcache.TrackedElementType
+import org.jetbrains.amper.incrementalcache.executeForFiles
 import org.jetbrains.amper.jdk.provisioning.Jdk
 import org.jetbrains.amper.problems.reporting.CollectingProblemReporter
 import org.jetbrains.amper.problems.reporting.ProblemReporter
@@ -105,6 +107,8 @@ import org.jetbrains.kotlin.buildtools.api.jvm.operations.snapshotBasedIcConfigu
 import org.slf4j.LoggerFactory
 import java.io.File
 import java.nio.file.Path
+import kotlin.io.path.Path
+import kotlin.io.path.absolute
 import kotlin.io.path.createDirectories
 import kotlin.io.path.deleteRecursively
 import kotlin.io.path.div
@@ -242,6 +246,8 @@ internal class JvmCompileTask(
         val kotlinToolchainsResult = dependenciesResult.requireSingleDependency<ProvideKotlinToolchainsTask.Result>()
         val compilerPlugins =
             dependenciesResult.requireSingleDependency<DownloadCompilerPluginsTask.Result>().plugins
+        val pluginClasspath = compilerPlugins.flatMap { it.classpath } +
+                pluginClasspathNamedIn(userSettings.kotlin.freeCompilerArgs, compilerDirectory = Path("").absolute())
 
         val inputValues = mapOf(
             "jdk.version" to jdk.version,
@@ -262,7 +268,7 @@ internal class JvmCompileTask(
             addAll(resources)
             addAll(classpath)
             addAll(javaAnnotationProcessorClasspath)
-            for ((classpath) in compilerPlugins) addAll(classpath)
+            addAll(pluginClasspath)
         }
 
         val result = incrementalCache.execute(taskName.id.value, inputValues, inputFiles) {
@@ -294,9 +300,9 @@ internal class JvmCompileTask(
                 compiledJvmArtifact.jicDataDir.deleteRecursively()
             }
             if (shouldWipeICCache || !userSettings.kotlin.compileIncrementally || sourceFiles.kotlin.isEmpty()) {
-                compiledJvmArtifact.kotlinCompilerOutputRoot.deleteRecursively()
-                compiledJvmArtifact.kotlinIcDataDir.deleteRecursively()
+                discardKotlinOutput()
             }
+            discardKotlinOutputIfPluginsChanged(pluginClasspath)
             if (sourceFiles.kotlin.isEmpty()) compiledJvmArtifact.kotlinAbiRoot.deleteRecursively()
 
             val outputPaths = mutableListOf<Path>()
@@ -374,6 +380,22 @@ internal class JvmCompileTask(
             isTest = isTest,
             changes = result.changes,
         )
+    }
+
+    private suspend fun discardKotlinOutputIfPluginsChanged(pluginClasspath: List<Path>) {
+        incrementalCache.executeForFiles(
+            key = "${taskName.id.value}-kotlin-plugins",
+            inputValues = emptyMap(),
+            inputFiles = pluginClasspath,
+        ) {
+            discardKotlinOutput()
+            []
+        }
+    }
+
+    private fun discardKotlinOutput() {
+        compiledJvmArtifact.kotlinCompilerOutputRoot.deleteRecursively()
+        compiledJvmArtifact.kotlinIcDataDir.deleteRecursively()
     }
 
     context(_: ProblemReporter)
