@@ -17,6 +17,7 @@ import org.jetbrains.amper.tasks.getTaskName
 import org.jetbrains.amper.tasks.modulesInScope
 import org.jetbrains.amper.util.BuildType
 import org.jetbrains.amper.util.BuildVariant
+import org.jetbrains.amper.util.apkVariants
 
 internal fun ProjectTasksBuilder.setupAndroidAppTasks() {
     allModules().alsoPlatforms(Platform.ANDROID)
@@ -24,7 +25,7 @@ internal fun ProjectTasksBuilder.setupAndroidAppTasks() {
         .withEach {
             if (module.androidMainFragment().settings.android.desugaring.enabled) registerDesugaredLibraryTask(module)
             tasks.registerTask(AndroidVariantCheckTask(checkVariantsTask(module), module))
-            module.androidVariants.forEach { androidVariant ->
+            module.apkVariants.forEach { androidVariant ->
                 val app = AndroidApp(module, androidVariant)
                 val inVariant = inAndroidVariant(app.variant)
                 val dependencies = inVariant.runtimeDependencies()
@@ -72,7 +73,7 @@ private fun ProjectTasksBuilder.registerAndroidAppTasks(app: AndroidApp, depende
         }
     }
     registerBuildTask(app)
-    registerRunTask(app)
+    if (app.module.type.isApplication()) registerRunTask(app)
 }
 
 private fun ProjectTasksBuilder.registerPrepareTask(app: AndroidApp, dependencies: RuntimeDependencies) {
@@ -187,7 +188,7 @@ private fun AndroidApp.codeDependencies(dependencies: RuntimeDependencies): List
     }
 }
 
-private fun AndroidApp.taskName(type: TaskNameFactory.LeafPlatform): TaskName =
+internal fun AndroidApp.taskName(type: TaskNameFactory.LeafPlatform): TaskName =
     type.getTaskName(module, Platform.ANDROID, isTest = false, variant)
 
 private fun AndroidApp.bundleTaskName(): TaskName =

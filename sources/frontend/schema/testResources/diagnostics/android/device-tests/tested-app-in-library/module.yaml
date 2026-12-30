@@ -1,0 +1,5 @@
+product:
+  type: kmp/lib
+  platforms: [ android ]
+
+<![Error] Setting `testedApp` cannot be applied to product type `kmp/lib`. Supported product types are: `android/test`!>testedApp<!>: ../app

@@ -1,0 +1,10 @@
+product: android/test
+testedApp: ../app
+
+dependencies:
+  - androidx.test:runner:1.7.0
+  - androidx.test.uiautomator:uiautomator:2.3.0
+
+settings:
+  android:
+    namespace: com.example.walk

@@ -80,6 +80,7 @@ fun ProjectTasksBuilder.setupAndroidTasks() {
         }
 
     setupAndroidAppTasks()
+    setupAndroidDeviceTestTasks()
 
     allModules().alsoPlatforms(Platform.ANDROID)
         .alsoTests()
@@ -251,6 +252,7 @@ fun ProjectTasksBuilder.setupAndroidTasks() {
 
     allModules()
         .alsoPlatforms(Platform.ANDROID)
+        .filterModuleType { it != ProductType.ANDROID_TEST }
         .alsoAndroidVariants()
         .withEach {
             // test

@@ -97,7 +97,7 @@
         {
             "id": "ktc.command",
             "type": "counter",
-            "version": 12,
+            "version": 13,
             "description": "Command execution events",
             "recorder": "KTC",
             "schema": [
@@ -336,7 +336,7 @@
                             "dataType": "PRIMITIVE",
                             "shouldBeAnonymized": false,
                             "value": [
-                                "{enum:android/app|ios/app|js/app|jvm/amper-plugin|jvm/app|jvm/lib|kmp/lib|linux/app|macos/app|wasm-js/app|wasm-wasi/app|windows/app}"
+                                "{enum:android/app|android/test|ios/app|js/app|jvm/amper-plugin|jvm/app|jvm/lib|kmp/lib|linux/app|macos/app|wasm-js/app|wasm-wasi/app|windows/app}"
                             ]
                         }
                     ]

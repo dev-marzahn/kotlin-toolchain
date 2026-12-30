@@ -1,16 +1,11 @@
 package org.jetbrains.amper.frontend.schema
 
-import kotlinx.coroutines.runBlocking
 import org.jetbrains.amper.frontend.AmperModule
-import org.jetbrains.amper.frontend.Model
-import org.jetbrains.amper.frontend.aomBuilder.doReadProjectModel
 import org.jetbrains.amper.frontend.helpers.FrontendTestCaseBase
-import org.jetbrains.amper.frontend.helpers.readProjectContextWithTestFrontendResolver
+import org.jetbrains.amper.frontend.helpers.readTestProjectModel
 import org.jetbrains.amper.frontend.messages.renderMessage
 import org.jetbrains.amper.problems.reporting.CollectingProblemReporter
-import org.jetbrains.amper.problems.reporting.ProblemReporter
 import org.jetbrains.amper.test.MacOrLinuxOnly
-import java.nio.file.Path
 import kotlin.io.path.Path
 import kotlin.io.path.absolute
 import kotlin.io.path.copyTo
@@ -60,7 +55,7 @@ class DesktopAppSettingsTest : FrontendTestCaseBase(Path("testResources") / "des
         (testProjectDir / "project.yaml").writeText("modules:\n  - \"f:g\"\n")
 
         val problemReporter = CollectingProblemReporter()
-        context(problemReporter) { readModel(testProjectDir) }
+        context(problemReporter) { readTestProjectModel(testProjectDir) }
 
         val message = "The name `f:g` cannot be a file name. " +
                 "Use a name without `/`, `:` and control characters that is not `.` or `..`."
@@ -69,15 +64,9 @@ class DesktopAppSettingsTest : FrontendTestCaseBase(Path("testResources") / "des
 
     private fun readModule(name: String): AmperModule {
         val problemReporter = CollectingProblemReporter()
-        val model = context(problemReporter) { readModel(base) }
+        val model = context(problemReporter) { readTestProjectModel(base) }
         assertEquals([], problemReporter.problems.map { it.message })
         return assertNotNull(model.getModuleByNameOrNull(name))
-    }
-
-    context(_: ProblemReporter)
-    private fun readModel(projectDir: Path): Model {
-        val projectContext = readProjectContextWithTestFrontendResolver(projectDir)
-        return runBlocking { projectContext.doReadProjectModel(pluginData = [], mavenPluginXmls = []) }
     }
 
     private fun AmperModule.desktopApp(): DesktopAppSettings =

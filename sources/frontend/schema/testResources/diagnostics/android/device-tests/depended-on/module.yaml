@@ -1,0 +1,16 @@
+product: android/app
+
+dependencies:
+  - <![Error] No module can depend on `walk`, because it is an `android/test` module. Remove this dependency, and move the code that both need to a library.!>../walk<!>
+
+test-dependencies:
+  - <![Error] No module can depend on `walk`, because it is an `android/test` module. Remove this dependency, and move the code that both need to a library.!>../walk: compile-only<!>
+
+settings:
+  android:
+    applicationId: com.example.app
+
+variants:
+  debug:
+    dependencies:
+      - <![Error] No module can depend on `walk`, because it is an `android/test` module. Remove this dependency, and move the code that both need to a library.!>../walk: runtime-only<!>

@@ -8,6 +8,7 @@ import org.jetbrains.amper.engine.DefaultTaskGraphExecutionUtils
 import org.jetbrains.amper.engine.TaskGraph
 import org.jetbrains.amper.engine.TaskGraphExecutionContext
 import org.jetbrains.amper.events.sink.NoopEventSink
+import org.jetbrains.amper.events.sink.OperationEventSink
 import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.frontend.Model
 import org.jetbrains.amper.frontend.TaskId
@@ -62,8 +63,8 @@ internal class AndroidTestProject(private val rootDir: Path) {
     }
 }
 
-internal fun testExecutionContext() =
-    TaskGraphExecutionContext(NoopProblemReporter, NoopEventSink, DefaultTaskGraphExecutionUtils())
+internal fun testExecutionContext(eventSink: OperationEventSink = NoopEventSink) =
+    TaskGraphExecutionContext(NoopProblemReporter, eventSink, DefaultTaskGraphExecutionUtils())
 
 internal fun TaskGraph.withDependencies(root: TaskId): Set<TaskId> {
     val found = linkedSetOf(root)

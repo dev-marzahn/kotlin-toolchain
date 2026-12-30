@@ -28,22 +28,21 @@ internal class AndroidStaticContentTask(
             .filterIsInstance<AdditionalAndroidAssetsProvider>()
             .flatMap { it.assetsRoots }
             .map { it.path }
-        val foldersByDecreasingPriority = [app.variantFolders, app.folders]
 
         incrementalCache.execute(
             key = taskName.id.value,
             inputValues = app.cacheValues,
             inputFiles = dependenciesResult.externalLibraryArchives() + generatedAssets +
-                    foldersByDecreasingPriority.flatMap { [it.assets, it.nativeLibraries] },
+                    app.foldersByDecreasingPriority.flatMap { [it.assets, it.nativeLibraries] },
         ) {
             val libraries = dependenciesResult.externalAndroidLibraries()
             reportingPackagingErrors {
                 packageStaticContent(
                     StaticContentRequest(
-                        assetDirectoriesByDecreasingPriority = foldersByDecreasingPriority.map { it.assets } +
+                        assetDirectoriesByDecreasingPriority = app.foldersByDecreasingPriority.map { it.assets } +
                                 generatedAssets + libraries.aars.mapNotNull { it.assets },
                         appNativeLibraryDirectoriesByDecreasingPriority =
-                            foldersByDecreasingPriority.map { it.nativeLibraries },
+                            app.foldersByDecreasingPriority.map { it.nativeLibraries },
                         dependencyNativeLibraryDirectories = libraries.aars.mapNotNull { it.nativeLibraries },
                         jars = libraries.jars,
                         abiFilters = app.settings.abiFilters.map { it.value }.toSet(),

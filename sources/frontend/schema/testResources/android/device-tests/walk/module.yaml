@@ -1,0 +1,10 @@
+product: android/test
+testedApp: ../app
+
+dependencies:
+  - ../android-library
+  - ../multiplatform-library
+
+settings:
+  android:
+    namespace: com.example.walk

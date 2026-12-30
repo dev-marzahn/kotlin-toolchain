@@ -1,0 +1,16 @@
+product: jvm/lib
+
+description: |
+  Installs a test APK on an Android device, runs its tests there and reports what happened to each.
+
+  This library calls adb of the Android SDK and reads what `am instrument` prints on the device.
+
+apply:
+  - //sources/common.module-template.yaml
+
+dependencies:
+  - //sources/libraries/async-processes
+  - $libs.kotlinx.coroutines.core
+
+test-dependencies:
+  - $libs.kotlinx.coroutines.test

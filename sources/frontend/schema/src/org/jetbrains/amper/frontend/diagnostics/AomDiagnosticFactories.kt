@@ -15,6 +15,9 @@ val AomModelDiagnosticFactories: List<AomModelDiagnosticFactory> = listOf(
 val AomSingleModuleDiagnosticFactories: List<AomSingleModuleDiagnosticFactory> = listOf(
     AndroidApplicationIdMissingFactory,
     AndroidSettingsCannotBeNullFactory,
+    AndroidTestApplicationIdFactory,
+    AndroidTestSourcesInTestFolderFactory,
+    AndroidTestedAppInDependenciesFactory,
     AndroidVariantBaseFactory,
     AndroidVariantNameFactory,
     AndroidVariantSigningFactory,
@@ -22,6 +25,7 @@ val AomSingleModuleDiagnosticFactories: List<AomSingleModuleDiagnosticFactory> =
     AndroidVersionShouldBeAtLeastMinSdkFactory,
     ApplePlatformsKotlinSupportFactory,
     ComposeVersionWithDisabledCompose,
+    DependencyOnAndroidTestFactory,
     DesktopAppSettingsFactory,
     JavaIncrementalCompilationRequiresJava21Factory,
     JdkDistributionRequiresLicenseFactory,
