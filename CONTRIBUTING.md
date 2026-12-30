@@ -92,18 +92,40 @@ A change to Markdown files alone builds and tests nothing.
 
 The check leaves out:
 
-- the integration tests in `sources/test-integration` and every test tagged `slow`;
+- the [integration tests](#integration-tests) and every test tagged `slow`;
 - the tests of modules that only depend on a changed one;
 - the native executables, which have [their own command](#checking-the-native-executables);
-- the comparison and the benchmark below.
+- [the comparison and the benchmark](#comparing-and-measuring-builds).
 
-Run what your change needs of these yourself: `./kotlin test -m <module> --include-classes <class>` runs one test class,
-named with its package. The tests of `amper-cli-test`, `amper-wrapper-test` and `amper-mobile-test` first build the
-distribution with the native executables, so they need what that build needs. For the first two modules, GitHub runs the
-[test classes that a pull request changes](#integration-tests-with-the-native-executables).
+Run what your change needs of these yourself, a module's tests with
+`./kotlin test -m <module> --include-classes <class>`, where `<class>` includes the package.
 
-GitHub runs `bun fork/check.ts` on every pull request to `no-gradle`, which can't be merged until it passes. A second
-required check limits the number of changed lines; the `oversize` label lifts that limit.
+### What GitHub runs
+
+On every pull request to `no-gradle`, GitHub runs `bun fork/check.ts` and a check that limits the number of changed
+lines; the `oversize` label lifts that limit. A pull request can't be merged until both pass. It doesn't build the native
+executables or run an integration test.
+
+The workflow "Nightly" does both, every night on `no-gradle`. Its jobs run on Linux x64:
+
+| Job | What it runs |
+| --- | --- |
+| `Check of every module` | `bun fork/check.ts`, as if every file had changed |
+| `Native executables` | [the build and every check of the native executables](#checking-the-native-executables) |
+| `Integration tests` | the tests of `amper-cli-test` and `amper-wrapper-test` that can run on Linux |
+
+The nightly skips a commit that already passed one. You can also start it by hand, for example to test your branch before
+you merge it. A run started by hand never skips the commit:
+
+```bash
+gh workflow run nightly.yml --repo dev-marzahn/kotlin-toolchain --ref <branch>
+```
+
+Without `--ref` it tests `no-gradle`. Only one nightly runs at a time, whatever its branch, and only one more can wait:
+starting another cancels the waiting one, which can be the scheduled run.
+
+The run's summary names the failed and skipped Kotlin tests of the first and the last job. Failures of the scripts' tests
+are only in the first job's log, and the results of `Native executables` only in that job's.
 
 ### Checking the native executables
 
@@ -138,47 +160,19 @@ built, pass its launcher:
 bun fork/native/build-and-check.ts --launcher build/tasks/_amper-cli_buildNative@amper-distribution/dist/bin/launcher.sh apps kotlin-native
 ```
 
-GitHub runs the whole command on Linux x64, on every push to `no-gradle` and on each pull request to it that changes
-the sources of the executables, their build, the scripts of the command, or a `.kt` file in the `test` folder of
-`amper-cli-test` or `amper-wrapper-test`. You can also start the workflow "Native executables on Linux" by hand. It isn't
-a required check: a pull request can be merged while it runs or after it failed.
+### Integration tests
 
-### Integration tests with the native executables
-
-After its checks, `fork/native/build-and-check.ts` can run test classes of `amper-cli-test` and `amper-wrapper-test` with
-the distribution it built. It runs none unless you choose them, by name or by what changed since a commit:
+The integration tests are in the modules in `sources/test-integration`. This runs one test class, named with its package:
 
 ```bash
-GRAALVM_HOME=/path/to/graalvm bun fork/native/build-and-check.ts --test-classes "TypoTest AmperInstallerTest" kotlin-native
-GRAALVM_HOME=/path/to/graalvm bun fork/native/build-and-check.ts --tests-changed-since "$(git merge-base HEAD origin/no-gradle)"
+GRAALVM_HOME=/path/to/graalvm ./kotlin test -m amper-cli-test --include-classes org.jetbrains.amper.cli.test.core.TypoTest
 ```
 
-The first command names a check, `kotlin-native`, so that only this one runs before the tests. The second runs all checks,
-then the test classes in every changed file that Git tracks. Neither option can be combined with `--launcher`.
+The tests of `amper-cli-test`, `amper-wrapper-test` and `amper-mobile-test` first build the distribution with the native
+executables, so they need what [that build](#with-the-native-executables) needs. Those of `amper-backend-test` don't.
 
-On a pull request, GitHub runs the test classes in the `.kt` files that it adds or changes in the `test` folders of the
-two modules. A file that holds only a base class or helpers, a test resource or a test project selects no test class. If
-you change one of those, start the workflow on your branch and name the classes to run:
-
-```bash
-gh workflow run native-linux.yml --repo dev-marzahn/kotlin-toolchain --ref <branch> -f test-classes="TypoTest AmperInstallerTest"
-```
-
-Besides "passed" and "failed", a test class can have one of these results:
-
-- "skipped": the machine can run none of its tests, for example because they need macOS. This doesn't fail the run. If only
-  some of its tests are skipped, the class can still pass, and its line says how many were.
-- "not run": the build failed, or, with "no time left", the run reached its time limit before the class started. This
-  fails the run. If the build failed, fix it first: until then, no test class runs.
-
-A class that is running at the time limit is stopped and counts as failed. After a run that reached the limit, start the
-workflow again with the stopped class and those with "no time left".
-
-GitHub's workflow sets the time limit with `--end-after <minutes>`; without that option there is none.
-
-The workflow runs on Linux, so it can't run the tests that need macOS or Windows. Run those that need macOS on a Mac, with
-the same command. The command doesn't run the tests of `amper-mobile-test` and `amper-backend-test`: run them yourself
-with `./kotlin test`, as under [Checking a change](#checking-a-change). Those of `amper-mobile-test` need a Mac.
+A pull request runs none of them, and [the nightly](#what-github-runs) only some. Run the others yourself: those of
+`amper-backend-test`, and on a Mac those that need macOS, which include all of `amper-mobile-test`.
 
 ## Comparing and measuring builds
 
