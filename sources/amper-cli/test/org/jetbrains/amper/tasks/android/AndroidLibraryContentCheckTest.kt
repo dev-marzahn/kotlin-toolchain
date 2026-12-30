@@ -70,10 +70,7 @@ class AndroidLibraryContentCheckTest {
     @Test
     fun `each build warns about the folders of a library that are not packaged`() = runTestWithMdc {
         ["res", "assets", "jniLibs", "resources", "src"].forEach { (tempDir / "core" / it).createDirectories() }
-        val warnings = ["res", "assets", "jniLibs"].map {
-            "The folder '$it' of the library module 'core' is not packaged into the Android app. " +
-                    "Move its content to the folder '$it' of the app module (android/app or android/test)."
-        }
+        val warnings = ["res", "assets", "jniLibs"].map { folderWarning(it, folderOfApp = it) }
 
         project.backend().runTask(checkOfCore)
         assertEquals(warnings, loggedWarnings<AndroidLibraryContentCheckTask>())
@@ -101,12 +98,33 @@ class AndroidLibraryContentCheckTest {
 
         project.backend().runTask(checkOfCore)
 
+        assertEquals([manifestWarning("src/AndroidManifest.xml")], loggedWarnings<AndroidLibraryContentCheckTask>())
+    }
+
+    @Test
+    fun `each build warns about folders and manifests whose qualifier includes Android`() = runTestWithMdc {
+        project.write(
+            "core/module.yaml",
+            """
+            product: { type: kmp/lib, platforms: [ android, jvm, iosArm64 ] }
+            aliases:
+              - mobile: [ android, iosArm64 ]
+              - phone: [ android, iosArm64 ]
+              - other: [ jvm, iosArm64 ]
+            """,
+        )
+        ["", "@android", "@mobile", "@phone", "@ios", "@other"].forEach { qualifier ->
+            ["res", "assets", "jniLibs"].forEach { (tempDir / "core" / "$it$qualifier").createDirectories() }
+            project.write("core/src$qualifier/AndroidManifest.xml", "<manifest><application /></manifest>")
+        }
+
+        project.backend().runTask(checkOfCore)
+
         assertEquals(
-            [
-                "The file 'src/AndroidManifest.xml' of the library module 'core' is not merged into the manifest of the " +
-                        "Android app. Move its content to the file 'src/AndroidManifest.xml' of the app module " +
-                        "(android/app or android/test).",
-            ],
+            ["", "@android", "@mobile", "@phone"].flatMap { qualifier ->
+                ["res", "assets", "jniLibs"].map { folderWarning("$it$qualifier", folderOfApp = it) } +
+                        manifestWarning("src$qualifier/AndroidManifest.xml")
+            },
             loggedWarnings<AndroidLibraryContentCheckTask>(),
         )
     }
@@ -129,4 +147,12 @@ class AndroidLibraryContentCheckTest {
 
         assertEquals([], loggedWarnings<AndroidLibraryContentCheckTask>())
     }
+
+    private fun folderWarning(folder: String, folderOfApp: String) =
+        "The folder '$folder' of the library module 'core' is not packaged into the Android app. " +
+                "Move its content to the folder '$folderOfApp' of the app module (android/app or android/test)."
+
+    private fun manifestWarning(manifest: String) =
+        "The file '$manifest' of the library module 'core' is not merged into the manifest of the Android app. " +
+                "Move its content to the file 'src/AndroidManifest.xml' of the app module (android/app or android/test)."
 }

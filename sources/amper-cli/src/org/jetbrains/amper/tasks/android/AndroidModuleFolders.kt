@@ -1,6 +1,7 @@
 package org.jetbrains.amper.tasks.android
 
 import org.jetbrains.amper.frontend.AmperModule
+import org.jetbrains.amper.frontend.Platform
 import org.jetbrains.amper.util.BuildVariant
 import java.nio.file.Path
 import kotlin.io.path.div
@@ -16,6 +17,12 @@ internal class AndroidModuleFolders(moduleDir: Path, qualifier: String = "") {
     companion object {
         fun ofVariant(moduleDir: Path, variantName: String) = AndroidModuleFolders(moduleDir, "@$variantName")
     }
+}
+
+internal fun AmperModule.foldersOfAndroidPlatform(): List<AndroidModuleFolders> {
+    val aliasesWithAndroid = aliases.filterValues { Platform.ANDROID in it }.keys
+    val qualifiers = [""] + (setOf(Platform.ANDROID.schemaValue) + aliasesWithAndroid).map { "@$it" }
+    return qualifiers.map { AndroidModuleFolders(source.moduleDir, it) }
 }
 
 internal fun AmperModule.foldersOfVariant(variant: BuildVariant?, isTest: Boolean): AndroidModuleFolders? {

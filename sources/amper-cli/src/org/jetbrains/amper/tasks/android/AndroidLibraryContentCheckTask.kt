@@ -27,24 +27,28 @@ internal class AndroidLibraryContentCheckTask(
     override val executionPool: ExecutionPool
         get() = ExecutionPool.IoIntensive
 
-    private val folders = AndroidModuleFolders(library.source.moduleDir)
-
     context(executionContext: TaskGraphExecutionContext)
     override suspend fun run(dependenciesResult: List<TaskResult>): TaskResult {
+        library.foldersOfAndroidPlatform().forEach(::warnAboutLeftOutContent)
+        return EmptyTaskResult
+    }
+
+    private fun warnAboutLeftOutContent(folders: AndroidModuleFolders) {
         [folders.androidResources, folders.assets, folders.nativeLibraries]
             .filter { it.isDirectory() }
             .forEach { warnAboutFolder(it.name) }
-        if (folders.manifest.isRegularFile() && !folders.manifest.isManifestWithoutDeclarations()) warnAboutManifest()
-        return EmptyTaskResult
+        if (folders.manifest.isRegularFile() && !folders.manifest.isManifestWithoutDeclarations()) {
+            warnAboutManifest("${folders.sources.name}/${folders.manifest.name}")
+        }
     }
 
     private fun warnAboutFolder(folder: String) = logger.warn(
         "The folder '$folder' of the library module '${library.userReadableName}' is not packaged into the Android app. " +
-                "Move its content to the folder '$folder' of $APP_MODULE."
+                "Move its content to the folder '${folder.substringBefore('@')}' of $APP_MODULE."
     )
 
-    private fun warnAboutManifest() = logger.warn(
-        "The file 'src/AndroidManifest.xml' of the library module '${library.userReadableName}' is not merged into the " +
+    private fun warnAboutManifest(manifest: String) = logger.warn(
+        "The file '$manifest' of the library module '${library.userReadableName}' is not merged into the " +
                 "manifest of the Android app. Move its content to the file 'src/AndroidManifest.xml' of $APP_MODULE."
     )
 
