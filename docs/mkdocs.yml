@@ -134,6 +134,7 @@ nav:
       - 'Product types':
           - 'Overview': user-guide/product-types/overview.md
           - 'Android application': user-guide/product-types/android-app.md
+          - 'Android device tests': user-guide/product-types/android-test.md
           - 'iOS application': user-guide/product-types/ios-app.md
           - 'JVM application': user-guide/product-types/jvm-app.md
           - 'JVM library': user-guide/product-types/jvm-lib.md

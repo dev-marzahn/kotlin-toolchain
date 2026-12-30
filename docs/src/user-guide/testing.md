@@ -18,6 +18,9 @@ Resources that should only be available to test code go into the `testResources/
 In multiplatform modules, platform-specific test resources can be placed in `testResources@platform/` folders,
 just like `src@platform/` folders for sources.
 
+Tests that need an Android device or emulator go into a module of their own. See
+[Android device tests](product-types/android-test.md).
+
 By default, the [Kotlin test](https://kotlinlang.org/api/latest/kotlin.test/) framework is preconfigured for each
 platform.
 
