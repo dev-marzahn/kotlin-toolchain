@@ -2,16 +2,12 @@ package org.jetbrains.amper.tasks.android
 
 import org.jetbrains.amper.cli.UserReadableError
 import org.jetbrains.amper.frontend.TaskId
-import org.jetbrains.amper.test.logs.LogFileExtension
 import org.jetbrains.amper.test.runTestWithMdc
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
-import org.slf4j.MDC
 import java.nio.file.Path
-import kotlin.io.path.Path
 import kotlin.io.path.createDirectories
 import kotlin.io.path.div
-import kotlin.io.path.readLines
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
@@ -83,14 +79,9 @@ class AndroidVariantCheckTest {
                 "These folders of the module 'app' are ignored, because it has no Android variant, platform or alias " +
                         "of that name: res@smok, src@smok, test@staging. Its variants are: debug, release, smoke",
             ],
-            loggedWarnings(),
+            loggedWarnings<AndroidVariantCheckTask>(),
         )
     }
-
-    private fun loggedWarnings(): List<String> =
-        Path(MDC.get(LogFileExtension.MDC_TEST_LOG_FILE_KEY)).readLines()
-            .filter { " WARN " in it }
-            .map { it.substringAfter("AndroidVariantCheckTask").trim() }
 
     @Test
     fun `building, bundling and testing an app check its variants`() = runTestWithMdc {

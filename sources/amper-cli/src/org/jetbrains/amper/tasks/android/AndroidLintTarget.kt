@@ -13,7 +13,7 @@ internal sealed interface AndroidLintTarget {
     val module: AmperModule
     val type: LintModuleType
     val applicationId: String
-    val folders: List<AndroidAppFolders>
+    val folders: List<AndroidModuleFolders>
     val shrinkerRules: List<Path>
 
     fun generate(dependenciesResult: List<TaskResult>, directory: Path): Generated
@@ -30,7 +30,7 @@ internal class LintedAndroidApp(private val app: AndroidApp) : AndroidLintTarget
     override val module: AmperModule = app.module
     override val type = LintModuleType.Application
     override val applicationId: String get() = app.identity.applicationId
-    override val folders: List<AndroidAppFolders> = app.foldersByDecreasingPriority.asReversed()
+    override val folders: List<AndroidModuleFolders> = app.foldersByDecreasingPriority.asReversed()
     override val shrinkerRules: List<Path> = listOf(app.keepRules)
 
     override fun generate(dependenciesResult: List<TaskResult>, directory: Path): AndroidLintTarget.Generated {
@@ -49,7 +49,7 @@ internal class LintedAndroidLibrary(override val module: AmperModule) : AndroidL
 
     override val type = LintModuleType.Library
     override val applicationId: String get() = settings.effectiveNamespace(module)
-    override val folders: List<AndroidAppFolders> = []
+    override val folders: List<AndroidModuleFolders> = []
     override val shrinkerRules: List<Path> = []
 
     override fun generate(dependenciesResult: List<TaskResult>, directory: Path): AndroidLintTarget.Generated {
