@@ -5,7 +5,6 @@ import org.jetbrains.amper.cli.context.AmperProjectTempRoot
 import org.jetbrains.amper.cli.userReadableError
 import org.jetbrains.amper.compilation.KotlinUserSettings
 import org.jetbrains.amper.compilation.ProblemReportingCompilerOutputListener
-import org.jetbrains.amper.compilation.ResolvedCompilerPlugin
 import org.jetbrains.amper.compilation.withKotlinCompilerArgFile
 import org.jetbrains.amper.core.AmperUserCacheRoot
 import org.jetbrains.amper.core.downloader.Downloader
@@ -39,6 +38,8 @@ internal val standalonePluginIds: Set<String> = [
     "org.jetbrains.kotlinx.serialization",
 ]
 
+private val optionsNamingPlugins: Set<String> = ["-Xplugin", "-Xcompiler-plugin"]
+
 internal class KotlinIncrementalState(val cacheDirectory: Path, val classpathSnapshotsDirectory: Path)
 
 internal class StandaloneKotlinCompiler(
@@ -52,8 +53,8 @@ internal class StandaloneKotlinCompiler(
     val compilesIncrementally: Boolean
         get() = incrementalCommand != null
 
-    fun supports(sourceFiles: List<Path>, plugins: List<ResolvedCompilerPlugin>): Boolean =
-        sourceFiles.all { it.extension in sourceExtensions } && supportedPlugins.containsAll(plugins.map { it.config })
+    fun supports(sourceFiles: List<Path>, settings: KotlinUserSettings): Boolean =
+        sourceFiles.all { it.extension in sourceExtensions } && supportedPlugins.containsAllOf(settings)
 
     context(problemReporter: ProblemReporter)
     suspend fun compile(
@@ -98,11 +99,8 @@ internal class StandaloneKotlinCompiler(
     companion object {
         private val logger = LoggerFactory.getLogger(StandaloneKotlinCompiler::class.java)
 
-        fun isAvailableFor(settings: KotlinUserSettings): Boolean {
-            val loadsPluginsFromArguments = settings.freeCompilerArgs.any { it.startsWith("-Xplugin") }
-            return !loadsPluginsFromArguments &&
-                    supportedPlugins(settings.compilerVersion)?.containsAll(settings.compilerPlugins) == true
-        }
+        fun isAvailableFor(settings: KotlinUserSettings): Boolean =
+            supportedPlugins(settings.compilerVersion)?.containsAllOf(settings) == true
 
         private fun supportedPlugins(version: KotlinVersion): SupportedCompilerPlugins? {
             BundledCompiler.findInDistribution()?.kotlinCompiler(version)?.let { return it.supportedPlugins }
@@ -139,6 +137,12 @@ internal class StandaloneKotlinCompiler(
         }
     }
 }
+
+private fun SupportedCompilerPlugins.containsAllOf(settings: KotlinUserSettings): Boolean =
+    settings.freeCompilerArgs.none(::namesPlugin) && containsAll(settings.compilerPlugins)
+
+private fun namesPlugin(compilerArgument: String): Boolean =
+    compilerArgument.substringBefore('=') in optionsNamingPlugins
 
 private fun undoDecapitalization(message: String): String = message.replaceFirstChar { it.uppercaseChar() }
 

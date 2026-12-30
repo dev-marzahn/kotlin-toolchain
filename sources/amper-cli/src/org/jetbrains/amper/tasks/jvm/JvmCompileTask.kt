@@ -467,7 +467,7 @@ internal class JvmCompileTask(
         )
 
         val standaloneCompiler = kotlinToolchainsResult.standaloneCompiler
-            ?.takeIf { it.supports(sourceFiles, compilerPlugins) }
+            ?.takeIf { it.supports(sourceFiles, userSettings.kotlin) }
         if (standaloneCompiler != null) {
             return compileKotlinWithStandaloneCompiler(
                 compiler = standaloneCompiler,

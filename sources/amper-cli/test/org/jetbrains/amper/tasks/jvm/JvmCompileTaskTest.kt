@@ -8,10 +8,12 @@ import org.jetbrains.amper.test.runTestWithMdc
 import org.junit.jupiter.api.io.TempDir
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
+import org.junit.jupiter.params.provider.ValueSource
 import java.nio.file.Path
 import kotlin.io.path.deleteExisting
 import kotlin.io.path.div
 import kotlin.io.path.extension
+import kotlin.io.path.invariantSeparatorsPathString
 import kotlin.io.path.name
 import kotlin.io.path.readText
 import kotlin.io.path.walk
@@ -68,6 +70,50 @@ class JvmCompileTaskTest {
 
         assertEquals("smoke", compileWithoutAndroidSdk(project, "compileAndroidSmoke").resource("greeting.txt"))
         assertEquals("module", compileWithoutAndroidSdk(project, "compileAndroidRelease").resource("greeting.txt"))
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+        strings = [
+            "-Xplugin=<plugin>",
+            "-Xplugin <plugin>",
+            "-Xcompiler-plugin=<plugin>",
+            "-Xcompiler-plugin <plugin>",
+        ],
+    )
+    fun `a module naming a plugin no native compiler contains is compiled`(arguments: String) = runTestWithMdc {
+        val project = AndroidTestProject(tempDir)
+        project.write("project.yaml", "modules: [ app ]")
+        val plugin = downloadDataFramePlugin(project).invariantSeparatorsPathString
+        val quotedArguments = arguments.split(" ").map { "\"${it.replace("<plugin>", plugin)}\"" }
+        project.write(
+            "app/module.yaml",
+            """
+            product: jvm/lib
+            settings:
+              kotlin:
+                freeCompilerArgs: $quotedArguments
+            """,
+        )
+        project.write("app/src/Page.kt", "class Page")
+
+        assertEquals(setOf("Page.class"), compiledClasses(project))
+    }
+
+    private suspend fun downloadDataFramePlugin(project: AndroidTestProject): Path {
+        project.write(
+            "app/module.yaml",
+            """
+            product: jvm/lib
+            settings:
+              kotlin:
+                dataframe: enabled
+            """,
+        )
+        val backend = project.backend()
+        val downloadTask = backend.taskGraph.nameToTask.values.first { it is DownloadCompilerPluginsTask }
+        val result = backend.runTask(downloadTask.taskName.id) as DownloadCompilerPluginsTask.Result
+        return result.plugins.single().classpath.single { it.name.startsWith("kotlin-dataframe-compiler-plugin") }
     }
 
     private suspend fun compileWithoutAndroidSdk(project: AndroidTestProject, taskName: String): JvmCompileTask.Result {
