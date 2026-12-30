@@ -5,6 +5,7 @@ import io.ktor.http.appendPathSegments
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import org.jetbrains.amper.cli.userReadableError
 import org.jetbrains.amper.stdlib.url.CustomizableUrl
+import org.jetbrains.amper.wrapper.releaseTag
 
 internal const val RELEASES_PAGE = "https://github.com/dev-marzahn/kotlin-toolchain/releases"
 internal const val GITHUB_DOWNLOAD_ROOT = "$RELEASES_PAGE/download"
@@ -28,7 +29,7 @@ internal class DownloadRoot(url: String, val customizedBy: String?) {
         DesiredRelease.NewestStable -> "$url/latest"
         DesiredRelease.Nightly -> "$url/nightly"
         is DesiredRelease.Version ->
-            URLBuilder(url).appendPathSegments(["v${desired.version}"], encodeSlash = true).buildString()
+            URLBuilder(url).appendPathSegments([releaseTag(desired.version)], encodeSlash = true).buildString()
     }
 
     companion object {

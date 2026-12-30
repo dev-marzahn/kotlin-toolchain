@@ -8,11 +8,9 @@ import java.io.File
 import java.nio.file.Path
 import kotlin.io.path.Path
 import kotlin.io.path.createDirectory
-import kotlin.io.path.createParentDirectories
 import kotlin.io.path.div
 import kotlin.io.path.isExecutable
 import kotlin.io.path.pathString
-import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
@@ -32,7 +30,7 @@ class LauncherOnLinuxTest {
         AmperWrappers.generateLaunchers(binDir)
         writeScript(binDir / "kotlin-cli", "echo \"kotlin-cli $*\"")
         writeScript(javaHome / "bin" / "java", "echo \"java $*\"")
-        writeScript(linuxTools / "uname", "case \"$1\" in -m) echo x86_64 ;; *) echo Linux ;; esac")
+        writeUname(linuxTools, system = "Linux x86_64")
         writeScript(linuxTools / "linux64", "exec \"$@\"")
         listOf("echo", "head", "realpath", "sed", "sort", "tr", "xargs").forEach(::addToolOfThisMachine)
     }
@@ -102,15 +100,13 @@ class LauncherOnLinuxTest {
         )
     }
 
-    private class Launch(val exitCode: Int, val output: String)
-
-    private fun assertRanWithoutExecutables(launch: Launch) {
+    private fun assertRanWithoutExecutables(launch: ScriptRun) {
         assertEquals(0, launch.exitCode, launch.output)
         val javaCommand = launch.output.lines().last()
         assertContains(javaCommand, Regex("^java .*-Dorg\\.jetbrains\\.amper\\.withoutExecutables=true .*MainKt build$"))
     }
 
-    private fun launchWithGlibc(version: String, vararg environment: Pair<String, String>): Launch {
+    private fun launchWithGlibc(version: String, vararg environment: Pair<String, String>): ScriptRun {
         addGetconf(answerAboutGlibc = "echo \"glibc $version\"")
         return launch(*environment)
     }
@@ -127,7 +123,7 @@ class LauncherOnLinuxTest {
         writeScript(linuxTools / name, "exec '$tool' \"$@\"")
     }
 
-    private fun launch(vararg environment: Pair<String, String>): Launch {
+    private fun launch(vararg environment: Pair<String, String>): ScriptRun {
         val processBuilder = ProcessBuilder("/bin/sh", (binDir / "launcher.sh").pathString, "build")
             .redirectErrorStream(true)
         processBuilder.environment() -= setOf("KOTLIN_CLI_RUNTIME", "KOTLIN_CLI_JAVA_OPTIONS")
@@ -136,13 +132,6 @@ class LauncherOnLinuxTest {
             "PATH" to linuxTools.pathString,
             *environment,
         )
-        val process = processBuilder.start()
-        val output = process.inputStream.bufferedReader().readText().trim()
-        return Launch(process.waitFor(), output)
-    }
-
-    private fun writeScript(script: Path, commands: String) {
-        script.createParentDirectories().writeText("#!/bin/sh\n$commands\n")
-        script.toFile().setExecutable(true)
+        return processBuilder.start().await()
     }
 }

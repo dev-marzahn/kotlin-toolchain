@@ -6,6 +6,7 @@ import org.jetbrains.amper.stdlib.hashing.sha256String
 import org.jetbrains.amper.stdlib.io.path.clean
 import org.jetbrains.amper.wrapper.AmperWrappers
 import org.jetbrains.amper.wrapper.GitHubRelease
+import org.jetbrains.amper.wrapper.ReleaseArchive
 import java.nio.file.Path
 import kotlin.io.path.Path
 import kotlin.io.path.div

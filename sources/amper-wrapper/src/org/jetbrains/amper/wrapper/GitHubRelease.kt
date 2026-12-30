@@ -1,7 +1,5 @@
 package org.jetbrains.amper.wrapper
 
-const val releaseArchivePrefix = "kotlin-cli"
-
 internal const val pinWithoutExecutables = "none"
 
 private val tagReadableByBothScripts = Regex("[A-Za-z0-9._-]+")

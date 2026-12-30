@@ -9,6 +9,7 @@ import org.jetbrains.amper.plugins.TaskAction
 import org.jetbrains.amper.stdlib.hashing.hash
 import org.jetbrains.amper.stdlib.io.path.clean
 import org.jetbrains.amper.wrapper.AmperWrappers
+import org.jetbrains.amper.wrapper.executablesFolder
 import java.nio.file.Path
 import kotlin.io.path.copyToRecursively
 import kotlin.io.path.div
@@ -38,7 +39,7 @@ fun buildUnpackedDist(
         jarsDir = outputDir.resolve("extra/jars"), // in sync with org.jetbrains.amper.cli.lazyload.ExtraClasspath
     )
 
-    AmperWrappers.generateLaunchers(outputDir / "bin")
+    AmperWrappers.generateLaunchers(outputDir / executablesFolder)
 
     thirdPartyStagingDir.copyToRecursively(
         target = outputDir,

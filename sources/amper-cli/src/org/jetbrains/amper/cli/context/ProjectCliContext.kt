@@ -16,6 +16,7 @@ import org.jetbrains.amper.incrementalcache.IncrementalCache
 import org.jetbrains.amper.problems.reporting.ProblemReporter
 import org.jetbrains.amper.util.DateTimeFormatForFilenames
 import org.jetbrains.amper.util.nowInDefaultTimezone
+import org.jetbrains.amper.wrapper.wrapperPathVariable
 import java.nio.file.Path
 import kotlin.io.path.Path
 import kotlin.io.path.createDirectories
@@ -47,8 +48,8 @@ interface ProjectCliContext : CliContext, HotReloadProjectContext {
          * An absolute path to the wrapper script that the process currently runs under.
          */
         val wrapperScriptPath: Path by lazy {
-            System.getenv("KOTLIN_CLI_WRAPPER_PATH")?.takeIf { it.isNotBlank() }?.let(::Path)
-                ?: error("Missing `KOTLIN_CLI_WRAPPER_PATH` env var. Is your Kotlin Toolchain distribution intact?")
+            System.getenv(wrapperPathVariable)?.takeIf { it.isNotBlank() }?.let(::Path)
+                ?: error("Missing `$wrapperPathVariable` env var. Is your Kotlin Toolchain distribution intact?")
         }
     }
 }

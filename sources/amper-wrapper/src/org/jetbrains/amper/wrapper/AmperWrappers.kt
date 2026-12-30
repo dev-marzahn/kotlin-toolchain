@@ -85,7 +85,7 @@ object AmperWrappers {
 
         // Common launcher script that is called directly on Linux/macOS and via the busybox-w32 on Windows.
         AmperScript(
-            fileName = "launcher.sh",
+            fileName = launcherScript,
             templateName = "launcher.template.sh",
             executable = true,
         ).generate(targetDir, emptyMap())
