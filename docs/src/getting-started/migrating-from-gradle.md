@@ -63,7 +63,7 @@ Let's dive in!
 Like `gradlew`/`gradlew.bat`, the `kotlin`/`kotlin.bat` wrapper scripts are meant to be committed to your repository, 
 and they download everything they need on first use. See [Wrapper & provisioning](../cli/provisioning.md).
 
-On your machine, we recommend [installing the Kotlin CLI "globally"](../cli/index.md#installation) (outside your project) to make it easier to create or
+On your machine, we recommend [installing the Kotlin CLI "globally"](../cli/index.md#for-all-projects) (outside your project) to make it easier to create or
 migrate projects. You can then generate the wrappers using:
 
 ```shell

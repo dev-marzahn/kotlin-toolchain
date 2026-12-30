@@ -20,17 +20,17 @@ application[^1], and serves as an entry point for all Kotlin CLI commands.
 Of course, the Kotlin CLI application is only downloaded once (per release) and subsequent calls to the wrapper
 immediately delegate to it.
 
-[^1]: On macOS with Apple Silicon and on Linux x64, the Kotlin CLI is a native executable, which hands over to the JVM for
-      the work that needs one. On other systems it is a JVM application. The Java Runtime Environment (JRE) that runs it is
+[^1]: On [some Linux systems](index.md#systems), the Kotlin CLI is a native executable, which hands over to the JVM for the
+      work that needs one. On other systems it is a JVM application. The Java Runtime Environment (JRE) that runs it is
       downloaded when it is first needed. This is an implementation detail and may change in the future, so you should not
       rely on it.
 
 ## Project-local version detection
 
 The wrapper script is the source of truth for the version of the Kotlin Toolchain used in your project. 
-A globally installed Kotlin CLI (for instance, installed [via SDKMAN or the installer script](index.md#installation)) 
-doesn't blindly use its own version. When run, it searches the current directory and its ancestors for a project 
-(a directory with a `project.yaml` or `module.yaml` file) containing its own `kotlin` wrapper script.
+A Kotlin CLI that is [installed for all projects](index.md#for-all-projects) doesn't blindly use its own version.
+When run, it searches the current directory and its ancestors for a project (a directory with a `project.yaml` or
+`module.yaml` file) containing its own `kotlin` wrapper script.
 If it finds one, it reads the Kotlin Toolchain version, its release tag and the distribution checksums from that wrapper and
 uses them instead of its own, so the project is built with the version it declares.
 
@@ -170,8 +170,9 @@ $KOTLIN_CLI_DOWNLOAD_ROOT/${tag}/kotlin-cli-${version}-${system}.tgz
 - `$KOTLIN_CLI_DOWNLOAD_ROOT` is `https://github.com/dev-marzahn/kotlin-toolchain/releases/download` by default, GitHub's
   address for the files of this fork's releases. Set the variable to download from a server of your own.
 - `${tag}` and `${version}` are in the wrapper script. The tag of version `100.0.0` is `v100.0.0`, that of the nightly is
-  `nightly`.
-- `${system}` is `macos-aarch64` on macOS with Apple Silicon, `linux-x64` on Linux x64, and `jvm` everywhere else.
+  `nightly`, and that of the canary is `canary`.
+- `${system}` is `linux-x64` on Linux x64 and `jvm` everywhere else. On macOS with Apple Silicon it is `macos-aarch64` if
+  the script contains a checksum for that archive.
 
 Wherever the file comes from, the script runs it only if it has the checksum that the script contains.
 

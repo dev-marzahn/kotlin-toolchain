@@ -28,7 +28,8 @@ browser:
 Amper has an embedded profiling feature, so you can enable the 
 [async-profiler](https://github.com/async-profiler/async-profiler)
 right from the command line and collect a .jfr profiling snapshot in the current folder.
-It works only when the CLI runs on the JVM, so set the environment variable `KOTLIN_CLI_RUNTIME` to `jvm`:
+It doesn't work on Windows. It works only when the CLI runs on the JVM, so set the environment variable
+`KOTLIN_CLI_RUNTIME` to `jvm`:
 
 ```
 KOTLIN_CLI_RUNTIME=jvm ./kotlin --profile build

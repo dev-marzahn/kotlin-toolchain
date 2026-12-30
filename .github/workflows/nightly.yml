@@ -95,9 +95,32 @@ jobs:
           VERSION: ${{ needs.version.outputs.version }}
         run: bun fork/release/check-kotlin.ts "$RUNNER_TEMP/version" --tag nightly --version "$VERSION"
 
-  publish:
-    needs: [version, scripts, mac]
+  earlier-attempts:
+    name: Look for an earlier attempt that published
+    needs: [scripts, mac]
     if: ${{ !cancelled() && needs.scripts.result == 'success' && needs.mac.result != 'failure' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      published: ${{ steps.jobs.outputs.published }}
+    steps:
+      - name: Read the jobs of every attempt
+        id: jobs
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JOBS: repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/jobs?filter=all&per_page=100
+        run: |
+          published=$(gh api --paginate --slurp "$JOBS" | jq '
+            any(.[].jobs[]; .conclusion == "success" and .name == "publish / Publish the nightly prerelease")
+          ')
+          echo "published=$published" | tee -a "$GITHUB_OUTPUT"
+
+  publish:
+    needs: [version, earlier-attempts]
+    if: ${{ !cancelled() && needs.earlier-attempts.outputs.published == 'false' }}
     permissions:
       contents: write
     uses: dev-marzahn/conventions/.github/workflows/publish-prerelease.yml@109.0.0

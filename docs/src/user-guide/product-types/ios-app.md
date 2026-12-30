@@ -3,7 +3,8 @@ description: Learn how to use the `ios/app` product type in a module to build an
 ---
 # :simple-apple: iOS application
 
-Use the `ios/app` product type in a module to build an iOS application.
+Use the `ios/app` product type in a module to build an iOS application. The build downloads a library of JetBrains whose
+license [allows its use only in JetBrains products](../../cli/index.md#licenses).
 
 !!! tip "Using IntelliJ IDEA?"
 

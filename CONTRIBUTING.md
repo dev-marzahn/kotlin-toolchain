@@ -37,8 +37,7 @@ The result is in `build/tasks/_amper-cli_buildUnpacked@amper-distribution/dist` 
 
 The distribution contains three native executables: `kotlin-cli`, `kotlin-compiler` (Kotlin/JVM and Java) and
 `konan-compiler` (Kotlin/Native). They are built for macOS on Apple Silicon and for Linux x64, each on a machine of that
-kind. If the [fork's releases page](https://github.com/dev-marzahn/kotlin-toolchain/releases) has no archive with them for
-your system, build them yourself.
+kind. The [releases, nightlies and canaries](#releases) contain those for Linux. For the Mac, build them yourself.
 
 Building them needs:
 
@@ -77,7 +76,7 @@ that one. A project created with `init` or `new` through the launcher gets no `k
 ### The archives and scripts of a version
 
 A project's `kotlin` and `kotlin.bat` name one version of the toolchain. They download its archive for the machine they
-run on and check the archive's checksum. A version has three archives:
+run on and check the archive's checksum. The build can make three archives. GitHub's workflows make the last two:
 
 | Archive | For | Command |
 | --- | --- | --- |
@@ -94,9 +93,15 @@ export KOTLIN_TOOLCHAIN_VERSION=100.0.0
 GRAALVM_HOME=/path/to/graalvm ./kotlin do packNativeArchive
 ```
 
-Each command writes its archive to `build/tasks/_amper-cli_<command>@amper-distribution`. The scripts contain the
-checksums of all three archives, and `generateReleaseScripts` fails if one is missing. `packNativeArchive` makes only the
-archive of the system it runs on, so run it on both kinds of machine and copy the three archives to one folder.
+Each command writes its archive to `build/tasks/_amper-cli_<command>@amper-distribution`. `packNativeArchive` makes
+only the archive of the system it runs on. Copy the archives to one folder, from which `generateReleaseScripts` takes the
+checksums for the scripts. Which archives it needs there depends on `KOTLIN_TOOLCHAIN_WITHOUT_MACOS_EXECUTABLES`:
+
+- If it is `true`, as in the workflows, the folder must contain the archives for Linux x64 and the JVM, and must not
+  contain the one for macOS. A Mac then uses the archive for the JVM.
+- If it is `false` or not set, the folder must contain all three.
+
+Otherwise `generateReleaseScripts` fails.
 
 To try a version without the archive of the other system, put a copy of the JVM archive under the missing name. Then use
 the scripts only on systems whose archive is real.
@@ -123,6 +128,17 @@ Then copy both scripts into a project and run this from its folder:
 ```bash
 KOTLIN_CLI_DOWNLOAD_ROOT=http://127.0.0.1:8099 ./kotlin build
 ```
+
+Two scripts check the generated scripts before a version is published. Both need Bun, take the folder with the scripts and
+the archives, and serve the archives themselves:
+
+```bash
+bun fork/release/check-kotlin.ts <folder> --tag v100.0.0 --version 100.0.0
+bun fork/windows/check-kotlin-bat.ts <folder>
+```
+
+The first builds a project with `kotlin`, on a Mac on the JVM. With `--image almalinux:9` it builds in a container of that
+image instead, with the native executables for Linux x64. The second checks `kotlin.bat` and runs on Windows.
 
 ### The licenses of the parts
 
@@ -250,7 +266,8 @@ On every pull request to `no-gradle`, GitHub runs `bun fork/check.ts` and a chec
 lines; the `oversize` label lifts that limit. A pull request can't be merged until both pass. It doesn't build the native
 executables or run an integration test.
 
-The workflow "Nightly" does both, every night on `no-gradle`. Its jobs run on Linux x64:
+The workflow "Nightly" does both, every night on `no-gradle`. If all of these jobs pass, it [publishes a
+nightly](#releases). They run on Linux x64:
 
 | Job | What it runs |
 | --- | --- |
@@ -270,6 +287,34 @@ starting another cancels the waiting one, which can be the scheduled run.
 
 The run's summary names the failed and skipped Kotlin tests of the first and the last job. Failures of the scripts' tests
 are only in the first job's log, and the results of `Native executables` only in that job's.
+
+### Releases
+
+| Version | When it is published | Tag |
+| --- | --- | --- |
+| Canary | after every push to `no-gradle`, such as a merge | `canary` |
+| Nightly | when a nightly on `no-gradle` passes | `nightly` |
+| Release | when you promote a nightly | `v<version>` |
+
+The next canary or nightly replaces the previous one. All three get `kotlin`, `kotlin.bat`, `SHA256SUMS` and the archives
+for Linux x64 and the JVM. A canary and a nightly also get `based-on.md`, which names the JetBrains commit they are based
+on. Before publishing, the workflows run
+[both check scripts](#the-archives-and-scripts-of-a-version): `kotlin` in AlmaLinux 9 and in Ubuntu 22.04, 24.04 and 26.04,
+and `kotlin.bat` on Windows. The nightly also runs `kotlin` on a Mac.
+
+To make a release, promote a nightly with a version of the form `X.Y.Z`, `100.0.0` or higher:
+
+```bash
+gh workflow run promote.yml --repo dev-marzahn/kotlin-toolchain -f version=100.0.0 -f nightly=<commit>
+```
+
+Without `nightly`, it takes the current one. The workflow builds the archives of that commit again with the release's
+version and checks them. Then it waits for a review in the environment `release`, and publishes after the approval.
+
+A nightly can become a release only if its whole run passed. GitHub sometimes has no Mac for the nightly's check. The
+nightly is then published without it, but its run isn't green, so it can't be promoted. The workflow "Retry" starts the
+check again until GitHub has a Mac, for about 12 hours, and doesn't publish the nightly again. If the check passes, the
+nightly can be promoted. If it fails or never gets a Mac, promote a later nightly.
 
 ### Checking the native executables
 

@@ -95,8 +95,8 @@ settings:
     This limitation comes from the Kotlin compilation model and how KSP aligns with it. Please follow 
     [the relevant KSP issue](https://github.com/google/ksp/issues/567) for more information.
 
-    In the meantime, we'll search for the possible solution to remove this boilerplate. You can follow
-    [the releavent issue in our issue tracker](https://youtrack.jetbrains.com/issue/KTC-6081).
+    JetBrains tracks this boilerplate for their version in
+    [KTC-6081](https://youtrack.jetbrains.com/issue/KTC-6081).
 
 ## Additional resources
 

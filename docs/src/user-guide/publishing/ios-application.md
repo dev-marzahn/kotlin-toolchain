@@ -9,8 +9,8 @@ You need a Mac with Xcode and an [Apple Developer Program](https://developer.app
 
 !!! info "Preview"
 
-    `kotlin publish testflight` is in preview, and is likely to change. Don't hesitate to
-    [share your feedback](https://youtrack.jetbrains.com/newIssue?project=KTC)!
+    `kotlin publish testflight` is in preview, and is likely to change. For a problem, see
+    [If something breaks](../../cli/index.md#if-something-breaks).
 
 The special `testflight` repository ID publishes an `ios/app` module to App Store Connect and TestFlight. It is built
 into `kotlin publish` and does not need to be declared in the project's repositories. For example:

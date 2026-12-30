@@ -69,5 +69,4 @@ For more information on these features, see the KDocs on these built‑in config
 - Supporting conditionals/loops in the declarative configuration
 - Alternatives to YAML as the configuration language
 
-!!! question "Your requests and reports are welcome!"
-    File us a plugins-related issue [here](https://youtrack.jetbrains.com/newIssue?project=KTC&c=Type+Bug&c=tag+amper-plugins-report).
+If plugins break in this fork, see [If something breaks](../../cli/index.md#if-something-breaks).

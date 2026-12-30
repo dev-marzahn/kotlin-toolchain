@@ -18,6 +18,9 @@ description: This page describes how to set up your IDE to work with the Kotlin 
 
    ![](../images/ij-plugin.png)
 
+   The plugin is made by JetBrains for their version. If it adds the scripts `kotlin` and `kotlin.bat` to a project,
+   [replace them with the fork's](../cli/index.md#in-a-project-that-uses-jetbrains-version).
+
 3. [Optional] If you want to write code for :material-apple: Apple platforms or share code between several platforms, 
    install the [:jetbrains-kotlin-multiplatform: Kotlin Multiplatform plugin](https://plugins.jetbrains.com/plugin/14936-kotlin-multiplatform).
 
