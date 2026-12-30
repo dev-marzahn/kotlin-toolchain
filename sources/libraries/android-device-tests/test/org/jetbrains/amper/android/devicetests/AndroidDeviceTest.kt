@@ -113,6 +113,27 @@ class AndroidDeviceTest {
     }
 
     @Test
+    fun `an excluded class pattern leaves its classes out, also those selected by name`() {
+        val selected = selection(
+            TestSelector.ByClass("com.example.WalkTest"),
+            TestSelector.ByMethod("com.example.SlowTest", "opens"),
+            excluded = [TestSelector.ByClassPattern("*.Slow*"), TestSelector.ByClassPattern("*.Flaky?est")],
+        )
+
+        assertTrue(selected("com.example.WalkTest", "opens"))
+        assertFalse(selected("com.example.SlowTest", "opens"))
+        assertFalse(selected("com.example.ShopTest", "opens"))
+    }
+
+    @Test
+    fun `with only an excluded class pattern every other test runs`() {
+        val selected = selection(excluded = [TestSelector.ByClassPattern("com.example.Slow*")])
+
+        assertTrue(selected("com.example.WalkTest", "opens the shop.Slowly"))
+        assertFalse(selected("com.example.SlowTest", "opens"))
+    }
+
+    @Test
     fun `without a selection every test runs`() {
         val adb = FakeAdb(directory).install()
 
@@ -200,16 +221,19 @@ class AndroidDeviceTest {
     private fun runTests(
         adb: FakeAdb,
         testedApp: InstallableApp? = null,
-        selection: List<TestSelector> = [],
+        selection: TestSelection = TestSelection(),
     ): TestRun = runBlocking {
         withTimeout(30.seconds) {
             withAdb(adb.executable) { it.chooseDevice().runTests(testApp, testedApp, selection) }
         }
     }
 
-    private fun selection(vararg selectors: TestSelector): (String, String) -> Boolean {
+    private fun selection(
+        vararg included: TestSelector,
+        excluded: List<TestSelector.ByClassPattern> = [],
+    ): (String, String) -> Boolean {
         val adb = FakeAdb(directory).install()
-        val _ = runTests(adb, selection = selectors.toList())
+        val _ = runTests(adb, selection = TestSelection(included.toList(), excluded))
         val filter = Regex(adb.instrumentArgument("tests_regex")!!)
         return { className, methodName -> filter.containsMatchIn("$className#$methodName") }
     }

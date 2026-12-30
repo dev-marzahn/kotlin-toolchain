@@ -4,8 +4,10 @@ import org.jetbrains.amper.cli.UserReadableError
 import org.jetbrains.amper.engine.RunTask
 import org.jetbrains.amper.engine.TaskGraph
 import org.jetbrains.amper.engine.TestTask
+import org.jetbrains.amper.engine.id
 import org.jetbrains.amper.frontend.TaskId
 import org.jetbrains.amper.tasks.jvm.JvmCompileTask
+import org.jetbrains.amper.tasks.jvm.JvmTestTask
 import org.jetbrains.amper.test.runTestWithMdc
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
@@ -27,7 +29,7 @@ class AndroidDeviceTestTasksTest {
                 graph.apkTasksOf("walk"),
             )
             assertEquals(setOf(":library-tests:buildAndroidDebug"), graph.apkTasksOf("library-tests"))
-            assertEquals(setOf("app", "library"), graph.modulesWith<TestTask> { it.module.userReadableName })
+            assertEquals(setOf("app", "library"), graph.modulesWith<JvmTestTask> { it.module.userReadableName })
             assertEquals(setOf("app"), graph.modulesWith<RunTask> { it.module.userReadableName })
             assertEquals(setOf("app"), graph.modulesWith<AndroidBundleTask> { it.module.userReadableName })
         }
@@ -43,6 +45,28 @@ class AndroidDeviceTestTasksTest {
             )
             assertEquals([], graph.tasksFor(":walk:buildAndroidSmoke").filterIsInstance<AndroidShrinkTask>())
         }
+
+    @Test
+    fun `device tests run against the tested app of the same variant`() = runTestWithMdc {
+        val graph = taskGraph()
+
+        assertEquals(
+            setOf(TaskId(":app:buildAndroidSmoke"), TaskId(":walk:buildAndroidSmoke")),
+            graph.apksFor(":walk:testAndroidSmoke"),
+        )
+        assertEquals(setOf(TaskId(":library-tests:buildAndroidDebug")), graph.apksFor(":library-tests:testAndroidDebug"))
+    }
+
+    @Test
+    fun `device tests are left out unless their module is selected`() = runTestWithMdc {
+        val tests = taskGraph().tasks.filterIsInstance<TestTask>()
+
+        assertEquals(setOf("app", "library"), tests.withoutUnselectedDeviceTests(selectedModules = null).moduleNames())
+        assertEquals(
+            setOf("app", "library", "walk"),
+            tests.withoutUnselectedDeviceTests(selectedModules = setOf("app", "library", "walk")).moduleNames(),
+        )
+    }
 
     @Test
     fun `a module of device tests has the variants of the tested app`() = runTestWithMdc {
@@ -62,6 +86,8 @@ class AndroidDeviceTestTasksTest {
         return AndroidTestProject(tempDir).backend().taskGraph
     }
 
+    private fun List<TestTask>.moduleNames(): Set<String> = mapTo(mutableSetOf()) { it.module.userReadableName }
+
     private fun TaskGraph.apkTasksOf(module: String): Set<String> = tasks
         .filterIsInstance<AndroidBuildTask>()
         .filter { it.module.userReadableName == module }
@@ -71,6 +97,9 @@ class AndroidDeviceTestTasksTest {
         tasks.filterIsInstance<T>().mapTo(mutableSetOf(), moduleName)
 
     private fun TaskGraph.tasksFor(task: String) = withDependencies(TaskId(task)).map(nameToTask::getValue)
+
+    private fun TaskGraph.apksFor(task: String): Set<TaskId> =
+        tasksFor(task).filterIsInstance<AndroidBuildTask>().mapTo(mutableSetOf()) { it.id }
 
     private fun TaskGraph.compilationsFor(task: String): Set<String> = tasksFor(task)
         .filterIsInstance<JvmCompileTask>()

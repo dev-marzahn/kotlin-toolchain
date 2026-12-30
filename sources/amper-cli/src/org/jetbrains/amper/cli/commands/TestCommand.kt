@@ -101,8 +101,9 @@ internal class TestCommand : AmperModelAwareCommand(name = "test") {
             If the `--exclude-tag` option is also provided, tests are run if they match any of the include expressions
             AND don't match any of the exclude expressions.
 
-            Only JVM and Android tests can be tagged. Non-JVM tests are therefore all considered untagged: they are run
-            if untagged tests match the given expressions, and skipped otherwise.
+            Only JVM tests and Android tests on the host can be tagged. All other tests, also those on an Android
+            device, are considered untagged: they are run if untagged tests match the given expressions, and skipped
+            otherwise.
             
             To tag a JVM test, use the `org.junit.jupiter.api.Tag` annotation with one or more tag names.
         """.trimIndent(),
@@ -123,8 +124,9 @@ internal class TestCommand : AmperModelAwareCommand(name = "test") {
             If the `--include-tag` option is also provided, tests are run if they match any of the include expressions
             AND don't match any of the exclude expressions.
 
-            Only JVM and Android tests can be tagged. Non-JVM tests are therefore all considered untagged: they are
-            skipped if untagged tests match the given expressions, and run otherwise.
+            Only JVM tests and Android tests on the host can be tagged. All other tests, also those on an Android
+            device, are considered untagged: they are skipped if untagged tests match the given expressions, and run
+            otherwise.
             
             To tag a JVM test, use the `org.junit.jupiter.api.Tag` annotation with one or more tag names.
         """.trimIndent(),
@@ -135,7 +137,8 @@ internal class TestCommand : AmperModelAwareCommand(name = "test") {
     private val jvmArgs by userJvmArgsOption(
         help = """
             The JVM arguments to pass to the JVM running the tests, separated by spaces.
-            These arguments only affect JVM and Android tests; they don't affect non-JVM tests (such as iOS tests).
+            These arguments only affect JVM tests and Android tests on the host; they don't affect other tests (such as
+            iOS tests or tests on an Android device).
             
             If the `${UserJvmArgsOption}` option is repeated, the arguments contained in all occurrences are passed
             to the JVM in the order they were specified. The JVM decides how it handles duplicate arguments.
@@ -143,7 +146,11 @@ internal class TestCommand : AmperModelAwareCommand(name = "test") {
     )
 
     private val includeModules by moduleOption("-m", "--include-module",
-        help = "Only run tests from the given module. The option can be repeated to run tests from several modules."
+        help = """
+            Only run tests from the given module. The option can be repeated to run tests from several modules.
+
+            Tests of an `android/test` module need a device, so they only run if this option names their module.
+        """.trimIndent(),
     ).multiple()
 
     private val excludeModules by moduleOption(
@@ -170,6 +177,14 @@ internal class TestCommand : AmperModelAwareCommand(name = "test") {
         help = "Test the specified variant of the project. Debug variant is tested by default."
     )
 
+    private val deviceId by option(
+        "-d", "--device-id",
+        help = """
+            The serial number of the Android device or emulator to run the tests of `android/test` modules on.
+            Use the `adb devices` command to list them. Not needed if only one is connected.
+        """.trimIndent(),
+    )
+
     override fun help(context: Context): String = "Run tests in the project"
 
     override suspend fun run(cliContext: ProjectCliContext, model: Model) {
@@ -190,6 +205,7 @@ internal class TestCommand : AmperModelAwareCommand(name = "test") {
                 userJvmArgs = jvmArgs,
                 testFilters = allTestFilters,
                 testResultsFormat = format,
+                deviceId = deviceId,
             ),
         ) { backend ->
             if (allTestFilters.isNotEmpty() && includeModules.isEmpty() && excludeModules.isEmpty() && model.modules.size > 1) {

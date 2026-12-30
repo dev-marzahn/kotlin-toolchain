@@ -80,6 +80,7 @@ fun ProjectTasksBuilder.setupAndroidTasks() {
         }
 
     setupAndroidAppTasks()
+    setupAndroidDeviceTestTasks()
 
     allModules().alsoPlatforms(Platform.ANDROID)
         .alsoTests()

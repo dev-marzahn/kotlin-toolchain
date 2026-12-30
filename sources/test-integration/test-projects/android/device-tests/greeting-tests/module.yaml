@@ -1,0 +1,9 @@
+product: android/test
+
+dependencies:
+  - ../greeting
+  - androidx.test:runner:1.7.0
+
+settings:
+  android:
+    namespace: com.example.greeting.tests

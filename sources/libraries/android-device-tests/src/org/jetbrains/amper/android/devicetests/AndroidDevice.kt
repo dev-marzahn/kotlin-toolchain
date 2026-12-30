@@ -20,7 +20,7 @@ class AndroidDevice internal constructor(val serialNumber: String, private val a
     suspend fun runTests(
         testApp: InstallableApp,
         testedApp: InstallableApp? = null,
-        selection: List<TestSelector> = [],
+        selection: TestSelection = TestSelection(),
         onEvent: (TestEvent) -> Unit = {},
     ): TestRun {
         val apps = listOfNotNull(testedApp, testApp)
@@ -58,8 +58,8 @@ class AndroidDevice internal constructor(val serialNumber: String, private val a
         }
     }
 
-    private suspend fun instrument(testApp: InstallableApp, selection: List<TestSelector>, output: InstrumentationOutput) {
-        val filter = if (selection.isEmpty()) "" else "-e tests_regex ${selection.toRegex().quotedForShell()} "
+    private suspend fun instrument(testApp: InstallableApp, selection: TestSelection, output: InstrumentationOutput) {
+        val filter = selection.toRegex()?.let { "-e tests_regex ${it.quotedForShell()} " }.orEmpty()
         val command = "am instrument -w -r $filter${testApp.applicationId}/$TEST_RUNNER"
         try {
             val _ = adb.run(onDevice("shell", command), ProcessOutputMode.listen(output))

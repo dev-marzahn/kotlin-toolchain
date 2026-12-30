@@ -188,7 +188,7 @@ private fun AndroidApp.codeDependencies(dependencies: RuntimeDependencies): List
     }
 }
 
-private fun AndroidApp.taskName(type: TaskNameFactory.LeafPlatform): TaskName =
+internal fun AndroidApp.taskName(type: TaskNameFactory.LeafPlatform): TaskName =
     type.getTaskName(module, Platform.ANDROID, isTest = false, variant)
 
 private fun AndroidApp.bundleTaskName(): TaskName =
