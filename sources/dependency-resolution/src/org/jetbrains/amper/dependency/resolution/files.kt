@@ -171,7 +171,7 @@ class GradleLocalRepository(internal val filesPath: Path) : LocalRepository {
         val location = getLocation(dependency)
 
         val fileFromVariant = fileFromVariant(dependency, name)
-        val sha1FromVariant = fileFromVariant?.sha1?.takeIfSpecified()
+        val sha1FromVariant = fileFromVariant?.sha1
 
         if (sha1FromVariant != null) {
             return location.resolve("$sha1FromVariant/${fileFromVariant.name}").normalize()
@@ -942,7 +942,7 @@ open class DependencyFileImpl internal constructor(
 
         try {
             downloadHashTask.await()
-        } catch (e: CancellationException) {
+        } catch (_: CancellationException) {
             // Only the cancellation of the checksum download means that the artifact is missing,
             // the cancellation of the caller should be propagated.
             ensureActive()
@@ -1129,10 +1129,7 @@ open class DependencyFileImpl internal constructor(
                     false
                 }
 
-                else -> throw IOException(
-                    "Unexpected response code for $url. " +
-                            "Expected: 200, actual: $status"
-                )
+                else -> throw UnexpectedHttpResponseCodeException(status, url)
             }
         }
     } ?: false
@@ -1201,6 +1198,7 @@ open class DependencyFileImpl internal constructor(
                 retryCount = attempts,
                 retryOnException = { e ->
                     e is IOException
+                            || e is UnexpectedHttpResponseCodeException && e.code != 429
                 }
             ) { attempt ->
                 spanBuilderSource("${action}Attempt")
@@ -1229,10 +1227,17 @@ open class DependencyFileImpl internal constructor(
             throw e
         } catch (e: Exception) {
             logger.debug("{}: Failed to {} {}", repository, action, url, e)
+            val extra = when {
+                e is UnexpectedHttpResponseCodeException
+                        && e.code == 429 ->
+                    DependencyResolutionBundle.message("extra.http.response.429")
+                else ->
+                    DependencyResolutionBundle.message("extra.exception", e)
+            }
             diagnosticsReporter.addMessage(
                 UnableToReachURL.asMessage(
                     url,
-                    extra = DependencyResolutionBundle.message("extra.exception", e),
+                    extra = extra,
                     exception = e,
                     preventCaching = true,
                 )
@@ -1357,8 +1362,6 @@ open class DependencyFileImpl internal constructor(
 
     companion object {
 
-        private val checkSumRegex = "^[A-Fa-f0-9]+$".toRegex()
-
         object HttpHeaders {
             const val CONTENT_LENGTH: String = "Content-Length"
             const val USER_AGENT = "User-Agent"
@@ -1458,7 +1461,7 @@ class SnapshotDependencyFileImpl internal constructor(
                 }
             }
         }
-        return snapshotVersion.takeIf { it?.isNotEmpty() == true }
+        return snapshotVersion.takeIf { it?.isValidPathSegment() == true }
     }
 
     override suspend fun isDownloaded(): Boolean = isSnapshotDownloaded()
@@ -1715,13 +1718,12 @@ private fun fileFromVariant(dependency: MavenDependencyImpl, fileUrlPath: String
 
 internal const val SHA1_HASH_LENGTH = 40
 
-private const val UNSPECIFIED_HASH = "null"
+private val checkSumRegex = "^[A-Fa-f0-9]+$".toRegex()
 
 /**
- * Returns this hash or `null` if it declares no value:
- * an old version of Gradle serialized an unspecified hash as the "null" string.
+ * Returns this hash or `null` if it isn't a hex string, for example, the "null" string of an old version of Gradle.
  */
-private fun String.takeIfSpecified() = takeIf { it != UNSPECIFIED_HASH }
+internal fun String.takeIfHex(): String? = takeIf { checkSumRegex.matches(it) }
 
 /**
  * Normalizes a hash to the full-length form it is compared in:
@@ -1730,7 +1732,7 @@ private fun String.takeIfSpecified() = takeIf { it != UNSPECIFIED_HASH }
  * This is intended for comparing hash *values* only. A path in the Gradle layout is based on a hash the way
  * Gradle formats it, i.e., with stripped leading zeros (see [GradleLocalRepository.guessPath]).
  */
-private fun String.fixOldGradleHash(hashLength: Int) = takeIfSpecified()?.padStart(hashLength, '0')
+private fun String.fixOldGradleHash(hashLength: Int) = takeIfHex()?.padStart(hashLength, '0')
 
 //// Ktor-based implementation of asynchronous reading from the ByteReadChannel and writing
 //// the received data to provided [writers]
@@ -1789,6 +1791,9 @@ internal inline fun <T> resolveSafeOrNull(block: () -> T?): T? {
         null
     }
 }
+
+class UnexpectedHttpResponseCodeException(val code: Int, var url: String, cause: Throwable? = null):
+    Exception("Unexpected response code for $url. Expected: 200, actual: $code", cause)
 
 /**
  * This is a way to inject custom HttpClient via resolution [Context].

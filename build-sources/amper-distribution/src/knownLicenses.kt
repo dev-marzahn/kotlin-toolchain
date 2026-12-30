@@ -16,6 +16,7 @@ import License.Netscape
 import License.PublicDomain
 import License.ZeroClauseBsd
 
+private const val antlrCopyright = "Copyright (c) 2012-2022 The ANTLR Project. All rights reserved."
 private const val asmCopyright = "Copyright (c) 2000-2011 INRIA, France Telecom. All rights reserved."
 private const val checkerFrameworkCopyright = "Copyright 2004-present by the Checker Framework developers"
 private const val jdomCopyright = "Copyright (C) 2000-2012 Jason Hunter & Brett McLaughlin. All rights reserved."
@@ -82,7 +83,7 @@ private val kotlinModules = [
         [Apache2, Bsd2, Bsd3, Jdom, Mit, Netscape],
         ["org.jetbrains.kotlin:kotlin-compiler-embeddable"],
         kotlinCompilerNotices + listOf(
-            "Its ANTLR runtime: Copyright (c) 2012-2022 The ANTLR Project. All rights reserved.",
+            "Its ANTLR runtime: $antlrCopyright",
             "Its JDOM: $jdomCopyright",
             "Its LZ4 library: $lz4Copyright",
             "Its PicoContainer: $picoContainerCopyright",
@@ -162,6 +163,7 @@ private val otherApacheModulesWithCodeOfOthers = [
         ],
     ),
     LicensedModules([Apache2, Bsd3], ["net.bytebuddy:byte-buddy"], ["Its ASM: $asmCopyright"]),
+    LicensedModules([Apache2, Bsd3], ["org.tomlj:tomlj"], ["Its ANTLR runtime: $antlrCopyright"]),
     LicensedModules(
         [Apache2, Bsd3],
         ["com.sun.xml.fastinfoset:FastInfoset"],
@@ -265,11 +267,7 @@ private val modulesUnderOtherLicenses = [
     ),
     LicensedModules([Bsd3], ["dk.brics:automaton"], ["Copyright (c) 2001-2026 Anders Moeller. All rights reserved."]),
     LicensedModules([Bsd3], ["jaxen:jaxen"], ["Copyright 2003-2006 The Werken Company. All Rights Reserved."]),
-    LicensedModules(
-        [Bsd3],
-        ["org.antlr:antlr4-runtime"],
-        ["Copyright (c) 2012-2022 The ANTLR Project. All rights reserved."],
-    ),
+    LicensedModules([Bsd3], ["org.antlr:antlr4-runtime"], [antlrCopyright]),
     LicensedModules(
         [Bsd3, Mit],
         ["org.eclipse.jgit:org.eclipse.jgit"],
