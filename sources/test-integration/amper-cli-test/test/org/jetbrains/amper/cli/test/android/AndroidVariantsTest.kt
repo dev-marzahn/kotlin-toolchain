@@ -3,11 +3,11 @@ package org.jetbrains.amper.cli.test.android
 import com.android.apksig.ApkVerifier
 import org.jetbrains.amper.cli.test.CliTestBase
 import org.jetbrains.amper.cli.test.utils.getTaskOutputPath
+import org.jetbrains.amper.cli.test.utils.noJvmToFallBackTo
 import org.jetbrains.amper.cli.test.utils.runSlowTest
 import org.jetbrains.amper.processes.output.ProcessOutputMode
 import org.jetbrains.amper.processes.runProcess
 import org.jetbrains.amper.test.AmperCliResult
-import org.jetbrains.amper.test.JavaHomeMode
 import org.jetbrains.amper.test.android.AndroidTools
 import org.jetbrains.amper.test.processes.checkExitCodeIsZero
 import org.jf.dexlib2.DexFileFactory
@@ -34,9 +34,11 @@ class AndroidVariantsTest : CliTestBase() {
         val projectDir = testProject("android/variants")
         createReleaseKey(projectDir / "app")
 
-        val result = runCliWithoutJvm(
+        val result = runCli(
             projectDir,
             "build", "--variant=debug", "--variant=release", "--variant=smoke",
+            amperJavaHomeMode = noJvmToFallBackTo,
+            configureAndroidHome = true,
         )
 
         assertEquals(
@@ -118,13 +120,6 @@ class AndroidVariantsTest : CliTestBase() {
 
     private fun AmperCliResult.apkOf(variant: String): Path =
         getTaskOutputPath(":app:buildAndroid$variant").walk().single { it.extension == "apk" }
-
-    private suspend fun runCliWithoutJvm(projectDir: Path, vararg args: String): AmperCliResult = runCli(
-        projectDir,
-        *args,
-        amperJavaHomeMode = JavaHomeMode.Custom(tempRoot / "no-jvm"),
-        configureAndroidHome = true,
-    )
 
     private suspend fun createReleaseKey(projectDir: Path) {
         val password = "password"
