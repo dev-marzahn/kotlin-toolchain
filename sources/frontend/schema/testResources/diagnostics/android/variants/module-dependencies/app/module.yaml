@@ -1,0 +1,22 @@
+product: android/app
+
+settings:
+  android:
+    applicationId: com.example.app
+
+variants:
+  debug:
+    dependencies:
+      - <![Error] Module `ios-only` does not support compiling to platforms [`android`]!>../ios-only<!>
+  release:
+    dependencies:
+      - <![Error] SwiftPM dependency https://example.com/foo/bar.git in non-Apple platform ANDROID. Please move SwiftPM dependency to `dependencies@apple`.!>swiftPackage:
+          repository:
+            value: "https://example.com/foo/bar.git"
+          version:
+            value: "1.0.0"
+          products: [ "BarProduct" ]<!>
+  smoke:
+    basedOn: release
+    dependencies:
+      - <![Error] Module dependencies loop detected: `demo -> app -> demo`!>../demo<!>

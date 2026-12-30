@@ -39,6 +39,7 @@ import org.jetbrains.amper.tasks.wasm.setupWasmWasiTasks
 import org.jetbrains.amper.util.BuildType
 import org.jetbrains.amper.util.BuildVariant
 import org.jetbrains.amper.util.androidBuildVariants
+import org.jetbrains.amper.util.buildVariant
 
 data class ModuleSequenceCtx(
     val module: AmperModule,
@@ -49,6 +50,16 @@ data class ModuleSequenceCtx(
 ) {
     val buildType: BuildType
         get() = variant.buildType
+
+    internal fun inAndroidVariant(variant: BuildVariant): ModuleSequenceCtx =
+        copy(variant = variant, moduleDependencies = moduleDependencies.forAndroidVariant(variant.name))
+
+    internal fun resolutionTaskName(type: CommonTaskType): TaskName =
+        if (moduleDependencies.androidVariant == null) {
+            type.getTaskName(module, platform, isTest)
+        } else {
+            type.getTaskName(module, platform, isTest, variant)
+        }
 }
 
 data class ModuleDependencySequenceCtx(
@@ -151,7 +162,13 @@ class ProjectTasksBuilder(
         flatMap { ctx -> buildTypes.map { ctx.copy(variant = BuildVariant(it)) } }
 
     internal fun Sequence<ModuleSequenceCtx>.alsoAndroidVariants() =
-        flatMap { ctx -> ctx.module.androidBuildVariants.map { ctx.copy(variant = it) } }
+        flatMap { ctx -> ctx.module.androidBuildVariants.map(ctx::inAndroidVariant) }
+
+    internal fun Sequence<ModuleSequenceCtx>.alsoAndroidVariantsWithOwnDependencies() = flatMap { ctx ->
+        [ctx] + ctx.moduleDependencies.perAndroidVariantWithOwnDependencies.map { [variant, dependencies] ->
+            ctx.copy(variant = variant.buildVariant, moduleDependencies = dependencies)
+        }
+    }
 
     fun Sequence<ModuleSequenceCtx>.filterModuleType(type: (ProductType) -> Boolean) =
         filter { type(it.module.type) }

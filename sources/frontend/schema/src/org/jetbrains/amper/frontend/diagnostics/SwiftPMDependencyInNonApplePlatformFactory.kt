@@ -9,6 +9,7 @@ import org.jetbrains.amper.frontend.LocalSwiftPMDependencyNotation
 import org.jetbrains.amper.frontend.Platform
 import org.jetbrains.amper.frontend.RemoteSwiftPMDependencyNotation
 import org.jetbrains.amper.frontend.SwiftPMDependencyNotation
+import org.jetbrains.amper.frontend.aomBuilder.dependenciesInAnyAndroidVariant
 import org.jetbrains.amper.frontend.asBuildProblemSource
 import org.jetbrains.amper.frontend.isDescendantOf
 import org.jetbrains.amper.frontend.reportBundleError
@@ -19,7 +20,7 @@ object SwiftPMDependencyInNonApplePlatformFactory : AomSingleModuleDiagnosticFac
         module.leafFragments.filter {
             !it.platform.isDescendantOf(Platform.APPLE)
         }.filter { !it.isTest }.forEach { fragment ->
-            fragment.externalDependencies.filterIsInstance<SwiftPMDependencyNotation>().forEach {
+            fragment.dependenciesInAnyAndroidVariant.filterIsInstance<SwiftPMDependencyNotation>().forEach {
                 problemReporter.reportBundleError(
                     source = it.trace.asBuildProblemSource(),
                     diagnosticId = FrontendDiagnosticId.SwiftPMDependencyInNonApplePlatform,

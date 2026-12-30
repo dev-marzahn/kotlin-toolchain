@@ -212,7 +212,8 @@ class ResolveExternalDependenciesTask(
                                 "wasmTarget=${resolutionPlatform.wasmTarget}"
                     )
 
-                    val cacheEntryKey = "${module.userReadableName}:${resolutionPlatform.pretty}:${if (isTest) "test" else "main"}"
+                    val variantSuffix = moduleDependencies.androidVariant?.let { ":${it.name}" }.orEmpty()
+                    val cacheEntryKey = "${module.userReadableName}:${resolutionPlatform.pretty}:${if (isTest) "test" else "main"}$variantSuffix"
 
                     val result = try {
                         val moduleDependenciesRoot = moduleDependencies.allLeafPlatformsGraph(isTest)

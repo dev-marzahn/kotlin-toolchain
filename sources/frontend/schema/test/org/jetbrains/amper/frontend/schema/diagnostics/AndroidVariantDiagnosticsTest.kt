@@ -40,6 +40,17 @@ class AndroidVariantDiagnosticsTest :
     }
 
     @Test
+    fun `a variant cannot depend on a loop, a module without Android or a Swift package`() {
+        diagnosticsTest(
+            "module-dependencies/app/module",
+            additionalFiles = listOf(
+                "module-dependencies/demo/module.yaml",
+                "module-dependencies/ios-only/module.yaml",
+            ),
+        )
+    }
+
+    @Test
     fun `nothing inside a variant has a platform qualifier`() {
         diagnosticsTest("qualifiers")
     }

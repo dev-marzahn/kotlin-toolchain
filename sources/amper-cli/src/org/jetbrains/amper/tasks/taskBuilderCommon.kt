@@ -76,6 +76,7 @@ fun ProjectTasksBuilder.setupCommonTasks(moduleDependenciesMap: Map<AmperModule,
     allModules()
         .alsoPlatforms()
         .alsoTests()
+        .alsoAndroidVariantsWithOwnDependencies()
         .withEach {
             tasks.registerTask(
                 ResolveExternalDependenciesTask(
@@ -84,8 +85,8 @@ fun ProjectTasksBuilder.setupCommonTasks(moduleDependenciesMap: Map<AmperModule,
                     incrementalCache = context.incrementalCache,
                     platform = platform,
                     isTest = isTest,
-                    moduleDependencies = moduleDependenciesMap[module]!!,
-                    taskName = CommonTaskType.Dependencies.getTaskName(module, platform, isTest),
+                    moduleDependencies = moduleDependencies,
+                    taskName = resolutionTaskName(CommonTaskType.Dependencies),
                 )
             )
         }

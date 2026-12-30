@@ -9,6 +9,7 @@ import org.jetbrains.amper.dependency.resolution.Context
 import org.jetbrains.amper.dependency.resolution.ResolutionPlatform
 import org.jetbrains.amper.dependency.resolution.ResolutionScope
 import org.jetbrains.amper.frontend.AmperModule
+import org.jetbrains.amper.frontend.AndroidVariant
 import org.jetbrains.amper.frontend.BomDependency
 import org.jetbrains.amper.frontend.DefaultScopedNotation
 import org.jetbrains.amper.frontend.Fragment
@@ -118,8 +119,10 @@ internal class Classpath(
             ?.toList()
             ?: allMatchingFragments
 
+        val androidVariant = flowType.androidVariant?.takeIf { directDependencies }
         val dependencies = fragments
             .sortedForClasspath(platforms)
+            .flatMap { it.declaredDependencies(androidVariant) }
             .flatMap { it.toDependencyNode(resolutionPlatforms, directDependencies, moduleContext, visitedModules, resolutionSettings, sharedResolutionCache) }
             .sortedByDescending { (it.notation as? DefaultScopedNotation)?.exported == true }
 
@@ -155,7 +158,16 @@ internal class Classpath(
         return node
     }
 
-    private fun Fragment.toDependencyNode(
+    private class DeclaredDependencies(val fragment: Fragment, val declaredIn: String, val notations: List<Notation>)
+
+    private fun Fragment.declaredDependencies(androidVariant: AndroidVariant?): List<DeclaredDependencies> = buildList {
+        add(DeclaredDependencies(this@declaredDependencies, name, externalDependencies))
+        if (androidVariant != null && this@declaredDependencies is LeafFragment) {
+            add(DeclaredDependencies(this@declaredDependencies, "$name@${androidVariant.name}", androidVariant.dependencies))
+        }
+    }
+
+    private fun DeclaredDependencies.toDependencyNode(
         platforms: Set<ResolutionPlatform>,
         directDependencies: Boolean,
         moduleContext: Context,
@@ -163,14 +175,14 @@ internal class Classpath(
         resolutionSettings: AmperResolutionSettings,
         sharedResolutionCache: Cache,
     ): List<DependencyNodeHolderWithNotationAndContext> {
-        val fragmentDependencies = externalDependencies
+        val fragmentDependencies = notations
             .distinct()
             .mapNotNull { dependency ->
                 when (dependency) {
                     is MavenDependencyBase -> {
                         val includeDependency = dependency.belongsToClasspath(platforms, directDependencies)
                         if (includeDependency) {
-                            dependency.toFragmentDirectDependencyNode(this, directDependencies, moduleContext)
+                            dependency.toFragmentDirectDependencyNode(fragment, declaredIn, directDependencies, moduleContext)
                         } else null
                     }
 
@@ -195,7 +207,7 @@ internal class Classpath(
 
                     is DefaultScopedNotation -> error(
                         "Unsupported dependency type: '$dependency' " +
-                                "at module '${module.userReadableName}' fragment '${name}'"
+                                "at module '${fragment.module.userReadableName}' fragment '$declaredIn'"
                     )
                 }
             }
