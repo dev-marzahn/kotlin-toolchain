@@ -111,7 +111,35 @@ class AndroidLintSelectionTest {
                 "The check 'tests' leaves out modules without the requested variant: library, other-app, smoke-tools",
                 "The check 'lint' leaves out modules without the requested variant: other-app",
             ],
-            loggedWarnings(),
+            logged("WARN"),
+        )
+    }
+
+    @Test
+    fun `modules of device tests are left out, also when they are named, and the log says why`() = runTestWithMdc {
+        val backend = backendOfAndroidProjectWithDeviceTests()
+
+        val tasksOfAllModules = backend.lintTasks()
+        val tasksOfNamedDeviceTests = backend.lintTasks(modules = setOf("library-tests", "walk"), variant = "smoke")
+
+        assertEquals(setOf(":app:lintAndroidDebug", ":library:lintAndroidDebug"), tasksOfAllModules)
+        assertEquals([], tasksOfNamedDeviceTests)
+        val reason = "The check 'lint' leaves out modules of device tests, because it doesn't check test sources: " +
+                "library-tests, walk"
+        assertEquals([reason, reason], logged("INFO"))
+    }
+
+    @Test
+    fun `device tests that nobody named are not reported as modules without the requested variant`() = runTestWithMdc {
+        val backend = backendOfAndroidProjectWithDeviceTests()
+
+        assertEquals(
+            setOf(":app:testAndroidSmoke", ":processor:testJvm"),
+            backend.tasksToCheck(skip = setOf("lint"), variant = "smoke").names(),
+        )
+        assertEquals(
+            ["The check 'tests' leaves out modules without the requested variant: library, smoke-tools"],
+            logged("WARN"),
         )
     }
 
@@ -148,10 +176,38 @@ class AndroidLintSelectionTest {
         .filterIsInstance<JvmCompileTask>()
         .mapTo(mutableSetOf()) { it.taskName.id.value }
 
-    private fun loggedWarnings(): List<String> =
+    private fun logged(level: String): List<String> =
         Path(MDC.get(LogFileExtension.MDC_TEST_LOG_FILE_KEY)).readLines()
-            .filter { " WARN " in it }
+            .filter { " $level " in it && "AmperBackend" in it }
             .map { it.substringAfter("AmperBackend").trim() }
+
+    private suspend fun backendOfAndroidProjectWithDeviceTests(): AmperBackend {
+        writeAndroidProject()
+        val project = AndroidTestProject(tempDir)
+        project.write("project.yaml", "modules: [ app, library, library-tests, processor, smoke-tools, walk ]")
+        project.write(
+            "walk/module.yaml",
+            """
+            product: android/test
+            testedApp: ../app
+            settings:
+              android:
+                namespace: com.example.walk
+            """,
+        )
+        project.write(
+            "library-tests/module.yaml",
+            """
+            product: android/test
+            settings:
+              android:
+                namespace: com.example.library.tests
+            dependencies:
+              - ../library
+            """,
+        )
+        return project.backend()
+    }
 
     private suspend fun backendOfAndroidProject(): AmperBackend {
         writeAndroidProject()

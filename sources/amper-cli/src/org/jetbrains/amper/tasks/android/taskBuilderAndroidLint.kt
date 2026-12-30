@@ -5,6 +5,7 @@ import org.jetbrains.amper.CliReportingMavenResolver
 import org.jetbrains.amper.engine.TaskName
 import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.frontend.Platform
+import org.jetbrains.amper.frontend.schema.ProductType
 import org.jetbrains.amper.tasks.CommonTaskType
 import org.jetbrains.amper.tasks.ModuleSequenceCtx
 import org.jetbrains.amper.tasks.ProjectTasksBuilder
@@ -27,7 +28,8 @@ private enum class AndroidLintTaskType(
 internal fun ProjectTasksBuilder.setupAndroidLintTasks() {
     val mavenResolver = CliReportingMavenResolver(context.userCacheRoot, context.incrementalCache)
     val processSlots = Semaphore(MAX_LINT_PROCESSES)
-    allModules().alsoPlatforms(Platform.ANDROID).withEach {
+    val lintedModules = allModules().alsoPlatforms(Platform.ANDROID).filterModuleType { it != ProductType.ANDROID_TEST }
+    lintedModules.withEach {
         tasks.registerTask(
             task = ProvideAndroidLintTask(
                 taskName = provideLintTaskName(module),
@@ -39,7 +41,7 @@ internal fun ProjectTasksBuilder.setupAndroidLintTasks() {
             dependsOn = ProvideKotlinCompilerRuntimeTask.TASK_NAME,
         )
     }
-    allModules().alsoPlatforms(Platform.ANDROID).alsoAndroidVariants().withEach {
+    lintedModules.alsoAndroidVariants().withEach {
         val taskName = taskNameInVariant(AndroidLintTaskType.Lint)
         val app = module.androidVariants.find { it.name == variant.name }?.let { AndroidApp(module, it) }
         val classpaths = AndroidLintClasspaths(moduleDependencies, mavenResolver)

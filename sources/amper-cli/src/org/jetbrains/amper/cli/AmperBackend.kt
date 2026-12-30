@@ -546,6 +546,7 @@ class AmperBackend(
         namedModules: Set<AmperModule>,
         requestedVariants: Set<BuildVariant>?,
     ): List<AndroidLintTask> {
+        logDeviceTestsLeftOutOfLint(selectedModules)
         val lintTasks = taskGraph.tasks.filterIsInstance<AndroidLintTask>()
         val tasksToRun = lintTasks.select(requestedVariants ?: setOf(BuildVariant.Debug), selectedModules, namedModules)
         if (requestedVariants != null) {
@@ -553,6 +554,16 @@ class AmperBackend(
             warnAboutModulesLeftOut(CheckEntry.AndroidLint, selectedApps, tasksToRun)
         }
         return tasksToRun
+    }
+
+    private fun logDeviceTestsLeftOutOfLint(selectedModules: Set<AmperModule>) {
+        val deviceTests = selectedModules.filter { it.type == ProductType.ANDROID_TEST }
+        if (deviceTests.isEmpty()) return
+        val moduleNames = deviceTests.map { it.userReadableName }.sorted().joinToString()
+        logger.info(
+            "The check '${CheckEntry.AndroidLint.name}' leaves out modules of device tests, " +
+                    "because it doesn't check test sources: $moduleNames"
+        )
     }
 
     private fun warnAboutModulesLeftOut(check: CheckEntry, candidates: List<ModuleAware>, tasksToRun: List<ModuleAware>) {
