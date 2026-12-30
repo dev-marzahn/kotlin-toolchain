@@ -176,7 +176,7 @@ nav:
     - 'project.yaml': reference/project.md
     - 'module.yaml': reference/module.md
   - 'FAQ': faq.md
-  - 'Releases ↗': https://github.com/JetBrains/kotlin-toolchain/releases
+  - 'Releases ↗': https://github.com/dev-marzahn/kotlin-toolchain/releases
 
 extra_css:
   - stylesheets/extra.css
