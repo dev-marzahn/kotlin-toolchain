@@ -68,9 +68,9 @@ class DmgCacheTest {
     }
 
     @Test
-    fun `is made again after a change behind a link among the app resources`() {
+    fun `is made again after a change behind a linked folder among the app resources`() {
         val linkedFile = file("elsewhere/linked.txt")
-        val _ = (directory / "resources/macos").createSymbolicLinkPointingTo(linkedFile.parent)
+        val _ = (directory / "resources/common/linked").createSymbolicLinkPointingTo(linkedFile.parent)
         assertTrue(isMade())
 
         linkedFile.appendText("changed")
