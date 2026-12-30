@@ -2,6 +2,8 @@ package org.jetbrains.amper.android.devicetests
 
 import java.io.RandomAccessFile
 import java.nio.file.Path
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.TimeUnit
 import kotlin.io.path.div
 import kotlin.io.path.pathString
 import kotlin.io.path.readText
@@ -18,7 +20,7 @@ class Gate(directory: Path) {
     }
 
     fun awaitScript() {
-        val _ = scriptWaits.readText()
+        val _ = CompletableFuture.supplyAsync { scriptWaits.readText() }.get(30, TimeUnit.SECONDS)
     }
 
     fun open() {
