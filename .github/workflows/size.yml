@@ -20,4 +20,3 @@ jobs:
         **/testResources/**
         **/testData/**
         **/test-projects/**
-        build-sources/amper-distribution/resources/licenses/**

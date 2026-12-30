@@ -2,7 +2,6 @@
  * Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
  */
 
-import org.jetbrains.amper.plugins.Classpath
 import org.jetbrains.amper.plugins.Configurable
 import org.jetbrains.amper.plugins.Input
 import org.jetbrains.amper.plugins.Output
@@ -29,11 +28,6 @@ interface ThirdPartyComponentVersions {
 fun provisionThirdPartyComponents(
     versions: ThirdPartyComponentVersions,
     @Input ourLicenseFile: Path,
-    @Input statementOfChanges: Path,
-    @Input baseClasspath: Classpath,
-    @Input embeddedClasspath: Classpath,
-    @Input extraClasspaths: Map<String, Classpath> = emptyMap(),
-    @Input extraFilteredClasspaths: Map<String, FilteredClasspath> = emptyMap(),
     @Output stagingDir: Path,
 ) {
     stagingDir.deleteRecursively()
@@ -90,17 +84,6 @@ fun provisionThirdPartyComponents(
 
     ourLicenseFile.copyTo(
         target = (stagingDir / "licenses" / "Apache-2.0.txt")
-    )
-
-    statementOfChanges.copyTo(stagingDir / "CHANGES.txt")
-    val bundledJars = baseClasspath.resolvedFiles +
-            embeddedClasspath.resolvedFiles +
-            extraClasspaths.values.flatMap { it.resolvedFiles } +
-            extraFilteredClasspaths.values.flatMap { it.resolvedFiles }
-    stageThirdPartyParts(
-        listName = "THIRD-PARTY.txt",
-        parts = thirdPartyPartsOf(bundledJars, projectDir = ourLicenseFile.parent),
-        targetDir = stagingDir,
     )
 }
 

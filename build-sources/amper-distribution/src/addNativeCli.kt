@@ -14,13 +14,11 @@ fun addNativeCli(
     @Input jvmDistributionDir: Path,
     @Input nativeCompilerDir: Path,
     @Input konanCompilerDir: Path,
-    @Input nativeNoticesDir: Path,
     @Input configurationDir: Path,
     @Output outputDir: Path,
 ) {
     outputDir.clean()
     jvmDistributionDir.copyToRecursively(target = outputDir, followLinks = false, overwrite = false)
-    nativeNoticesDir.copyToRecursively(target = outputDir, followLinks = false, overwrite = true)
     addCompiler(kotlinCompilerName, nativeCompilerDir, outputDir)
     addCompiler(konanCompilerName, konanCompilerDir, outputDir)
 

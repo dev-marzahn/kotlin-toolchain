@@ -6,23 +6,6 @@ tasks:
       versions:
         busyboxW32Version: 'FRP-6075-g169694ebd'
       ourLicenseFile: ${project.rootDir}/LICENSE.txt
-      statementOfChanges: ${tasks.writeStatementOfChanges.action.statement}
-      baseClasspath: ${module.runtimeClasspath}
-      embeddedClasspath: ${pluginSettings.embedClasspathAsResources.classpath}
-      extraClasspaths: ${pluginSettings.extraClasspaths}
-      extraFilteredClasspaths: ${pluginSettings.extraFilteredClasspaths}
-
-  writeStatementOfChanges:
-    action: !writeStatementOfChanges
-      introduction: ${project.rootDir}/CHANGES.txt
-      statement: ${taskOutputDir}/CHANGES.txt
-
-  collectNativeNotices:
-    action: !collectNativeNotices
-      compilerClasspath: ${pluginSettings.nativeCompiler.classpath}
-      konanPluginsClasspath: ${pluginSettings.konanCompiler.classpath}
-      ourLicenseFile: ${project.rootDir}/LICENSE.txt
-      outputDir: ${taskOutputDir}/notices
 
   build:
     action: !buildDist
@@ -37,7 +20,6 @@ tasks:
       jvmDistributionDir: ${tasks.buildUnpacked.action.outputDir}
       nativeCompilerDir: ${tasks.buildNativeCompiler.action.outputDir}
       konanCompilerDir: ${tasks.buildKonanCompiler.action.outputDir}
-      nativeNoticesDir: ${tasks.collectNativeNotices.action.outputDir}
       configurationDir: ${module.rootDir}/native-image
       outputDir: ${taskOutputDir}/dist
 

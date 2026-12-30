@@ -47,7 +47,7 @@ fun buildUnpackedDist(
     )
 }
 
-internal val FilteredClasspath.resolvedFiles: List<Path>
+private val FilteredClasspath.resolvedFiles: List<Path>
     get() = classpath.resolvedFiles.filter { shouldInclude(it) }
 
 private fun FilteredClasspath.shouldInclude(path: Path): Boolean = includeIfFileNameContains.any { it in path.name }

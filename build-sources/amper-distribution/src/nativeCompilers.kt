@@ -92,7 +92,7 @@ private fun konanCompilerClasspath(plugins: Classpath, kotlinVersion: String): L
     return listOf(compilerJar) + plugins.resolvedFiles
 }
 
-internal fun downloadKonanDistribution(kotlinVersion: String): KonanDistribution = runBlocking {
+private fun downloadKonanDistribution(kotlinVersion: String): KonanDistribution = runBlocking {
     val distribution = context(NoopEventSink) {
         Downloader.downloadAndExtractKotlinNative(kotlinVersion, userCacheRoot())
     }
