@@ -20,7 +20,7 @@ internal val distributionRoot: Path by lazy {
     }
 }
 
-private val distributionRootOrNull: Path? by lazy {
+internal val distributionRootOrNull: Path? by lazy {
     System.getenv("KOTLIN_TOOLCHAIN_DISTRIBUTION_DIR")?.let(::Path)
 }
 

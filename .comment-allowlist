@@ -20,3 +20,60 @@ sources/amper-cli/src/org/jetbrains/amper/tasks/android/MockableAndroidJarTask.k
 sources/amper-cli/src/org/jetbrains/amper/tasks/jvm/jvmCompilerOutput.kt	/*
 sources/amper-cli/src/org/jetbrains/amper/tasks/jvm/jvmCompilerOutput.kt	* Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 sources/amper-cli/src/org/jetbrains/amper/tasks/jvm/jvmCompilerOutput.kt	*/
+sources/amper-cli/src/org/jetbrains/amper/tasks/android/Android*Task.kt	/*
+sources/amper-cli/src/org/jetbrains/amper/tasks/android/Android*Task.kt	* Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
+sources/amper-cli/src/org/jetbrains/amper/tasks/android/Android*Task.kt	*/
+sources/libraries/android-packaging/test/org/jetbrains/amper/android/packaging/ExtractedAarTest.kt	/*
+sources/libraries/android-packaging/test/org/jetbrains/amper/android/packaging/ExtractedAarTest.kt	* Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
+sources/libraries/android-packaging/test/org/jetbrains/amper/android/packaging/ExtractedAarTest.kt	*/
+sources/libraries/android-packaging/src/org/jetbrains/amper/android/packaging/ExtractedAar.kt	/*
+sources/libraries/android-packaging/src/org/jetbrains/amper/android/packaging/ExtractedAar.kt	* Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
+sources/libraries/android-packaging/src/org/jetbrains/amper/android/packaging/ExtractedAar.kt	*/
+sources/libraries/android-packaging/src/org/jetbrains/amper/android/packaging/ManifestMerging.kt	/*
+sources/libraries/android-packaging/src/org/jetbrains/amper/android/packaging/ManifestMerging.kt	* Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
+sources/libraries/android-packaging/src/org/jetbrains/amper/android/packaging/ManifestMerging.kt	*/
+sources/libraries/async-processes/src/org/jetbrains/amper/processes/ProcessHierarchy.kt	/*
+sources/libraries/async-processes/src/org/jetbrains/amper/processes/ProcessHierarchy.kt	* Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
+sources/libraries/async-processes/src/org/jetbrains/amper/processes/ProcessHierarchy.kt	*/
+sources/amper-cli/src/org/jetbrains/amper/cli/DmgPackagingCheck.kt	/*
+sources/amper-cli/src/org/jetbrains/amper/cli/DmgPackagingCheck.kt	* Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
+sources/amper-cli/src/org/jetbrains/amper/cli/DmgPackagingCheck.kt	*/
+sources/amper-cli/src/org/jetbrains/amper/compilation/compiler/StandaloneKotlinCompiler.kt	/*
+sources/amper-cli/src/org/jetbrains/amper/compilation/compiler/StandaloneKotlinCompiler.kt	* Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
+sources/amper-cli/src/org/jetbrains/amper/compilation/compiler/StandaloneKotlinCompiler.kt	*/
+sources/amper-cli/src/org/jetbrains/amper/tasks/android/AndroidApp.kt	/*
+sources/amper-cli/src/org/jetbrains/amper/tasks/android/AndroidApp.kt	* Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
+sources/amper-cli/src/org/jetbrains/amper/tasks/android/AndroidApp.kt	*/
+sources/amper-cli/src/org/jetbrains/amper/tasks/android/AndroidAppSigning.kt	/*
+sources/amper-cli/src/org/jetbrains/amper/tasks/android/AndroidAppSigning.kt	* Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
+sources/amper-cli/src/org/jetbrains/amper/tasks/android/AndroidAppSigning.kt	*/
+sources/amper-cli/src/org/jetbrains/amper/tasks/android/ResolveDesugaredLibraryTask.kt	/*
+sources/amper-cli/src/org/jetbrains/amper/tasks/android/ResolveDesugaredLibraryTask.kt	* Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
+sources/amper-cli/src/org/jetbrains/amper/tasks/android/ResolveDesugaredLibraryTask.kt	*/
+sources/amper-cli/src/org/jetbrains/amper/tasks/android/androidDependencies.kt	/*
+sources/amper-cli/src/org/jetbrains/amper/tasks/android/androidDependencies.kt	* Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
+sources/amper-cli/src/org/jetbrains/amper/tasks/android/androidDependencies.kt	*/
+sources/amper-cli/src/org/jetbrains/amper/tasks/android/taskBuilderAndroidApp.kt	/*
+sources/amper-cli/src/org/jetbrains/amper/tasks/android/taskBuilderAndroidApp.kt	* Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
+sources/amper-cli/src/org/jetbrains/amper/tasks/android/taskBuilderAndroidApp.kt	*/
+sources/amper-cli/test/org/jetbrains/amper/cli/analytics/NoUsageStatisticsTest.kt	/*
+sources/amper-cli/test/org/jetbrains/amper/cli/analytics/NoUsageStatisticsTest.kt	* Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
+sources/amper-cli/test/org/jetbrains/amper/cli/analytics/NoUsageStatisticsTest.kt	*/
+sources/amper-jdk-provisioning/test/org/jetbrains/amper/jdk/provisioning/JdkTestFixtures.kt	/*
+sources/amper-jdk-provisioning/test/org/jetbrains/amper/jdk/provisioning/JdkTestFixtures.kt	* Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
+sources/amper-jdk-provisioning/test/org/jetbrains/amper/jdk/provisioning/JdkTestFixtures.kt	*/
+sources/frontend/schema/src/org/jetbrains/amper/frontend/diagnostics/AndroidVariantDiagnostics.kt	/*
+sources/frontend/schema/src/org/jetbrains/amper/frontend/diagnostics/AndroidVariantDiagnostics.kt	* Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
+sources/frontend/schema/src/org/jetbrains/amper/frontend/diagnostics/AndroidVariantDiagnostics.kt	*/
+sources/frontend/schema/test/org/jetbrains/amper/frontend/schema/AndroidVariantsTest.kt	/*
+sources/frontend/schema/test/org/jetbrains/amper/frontend/schema/AndroidVariantsTest.kt	* Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
+sources/frontend/schema/test/org/jetbrains/amper/frontend/schema/AndroidVariantsTest.kt	*/
+sources/test-integration/amper-cli-test/test/org/jetbrains/amper/cli/test/compose/ComposeDesktopDmgTest.kt	/*
+sources/test-integration/amper-cli-test/test/org/jetbrains/amper/cli/test/compose/ComposeDesktopDmgTest.kt	* Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
+sources/test-integration/amper-cli-test/test/org/jetbrains/amper/cli/test/compose/ComposeDesktopDmgTest.kt	*/
+sources/amper-cli/src/org/jetbrains/amper/cli/options/variantOption.kt	/*
+sources/amper-cli/src/org/jetbrains/amper/cli/options/variantOption.kt	* Copyright 2000-2025 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
+sources/amper-cli/src/org/jetbrains/amper/cli/options/variantOption.kt	*/
+sources/frontend-api/src/org/jetbrains/amper/util/BuildType.kt	/*
+sources/frontend-api/src/org/jetbrains/amper/util/BuildType.kt	* Copyright 2000-2025 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
+sources/frontend-api/src/org/jetbrains/amper/util/BuildType.kt	*/

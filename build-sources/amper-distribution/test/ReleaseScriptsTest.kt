@@ -51,6 +51,36 @@ class ReleaseScriptsTest {
     }
 
     @Test
+    fun `a version is made without Mac executables only on request`() {
+        addArchive("kotlin-cli-100.0.0-linux-x64.tgz", content = "for Linux")
+        addArchive("kotlin-cli-100.0.0-jvm.tgz", content = "for the JVM")
+
+        val failure = assertFailsWith<IllegalStateException> {
+            writeReleaseScripts(scripts, archives, version = "100.0.0", tag = "canary")
+        }
+        assertContains(failure.message.orEmpty(), "kotlin-cli-100.0.0-macos-aarch64.tgz")
+
+        writeReleaseScripts(scripts, archives, version = "100.0.0", tag = "canary", withoutMacosExecutables = true)
+        assertEquals(
+            GitHubRelease(tag = "canary", macosAarch64Sha256 = null, linuxX64Sha256 = "for Linux".sha256String()),
+            AmperWrapperData.parse(scripts / "kotlin").release,
+        )
+    }
+
+    @Test
+    fun `Mac executables that a version is said not to have are not left out silently`() {
+        listOf("macos-aarch64", "linux-x64", "jvm").forEach { system ->
+            addArchive("kotlin-cli-100.0.0-$system.tgz", content = system)
+        }
+
+        val failure = assertFailsWith<IllegalStateException> {
+            writeReleaseScripts(scripts, archives, version = "100.0.0", tag = "canary", withoutMacosExecutables = true)
+        }
+
+        assertContains(failure.message.orEmpty(), "kotlin-cli-100.0.0-macos-aarch64.tgz")
+    }
+
+    @Test
     fun `a tag that a global script could not read is refused`() {
         listOf("macos-aarch64", "linux-x64", "jvm").forEach { system ->
             addArchive("kotlin-cli-100.0.0+5.abc1234-$system.tgz", content = system)

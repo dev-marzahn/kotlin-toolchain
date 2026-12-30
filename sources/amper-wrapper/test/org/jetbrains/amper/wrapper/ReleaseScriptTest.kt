@@ -8,19 +8,17 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.condition.DisabledOnOs
 import org.junit.jupiter.api.condition.OS
 import org.junit.jupiter.api.io.TempDir
-import java.io.File
 import java.nio.file.Path
 import kotlin.io.path.Path
-import kotlin.io.path.createDirectories
 import kotlin.io.path.createDirectory
 import kotlin.io.path.deleteExisting
 import kotlin.io.path.div
-import kotlin.io.path.pathString
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 
 @DisabledOnOs(OS.WINDOWS, disabledReason = "the kotlin script needs a POSIX shell")
 class ReleaseScriptTest {
@@ -60,7 +58,7 @@ class ReleaseScriptTest {
     fun `an archive with another checksum is refused`() {
         val release = releases.publish(version = "100.0.0", tag = "v100.0.0")
         val project = projectPinning(release)
-        val archive = release.archive("macos-aarch64")
+        val archive = release.archive(ReleaseArchive.MacosAarch64)
         val expectedChecksum = archive.sha256String()
         archive.writeText("something else")
 
@@ -75,7 +73,7 @@ class ReleaseScriptTest {
     fun `a replaced canary is named, with the way to update`() {
         val release = releases.publish(version = "100.0.0+5.abc1234", tag = "canary")
         val project = projectPinning(release)
-        release.archive("linux-x64").deleteExisting()
+        release.archive(ReleaseArchive.LinuxX64).deleteExisting()
 
         val run = project.runScript(system = "Linux x86_64")
 
@@ -115,7 +113,7 @@ class ReleaseScriptTest {
         assertRan(canary, "linux-x64", canaryProject.runScript(system = "Linux x86_64"))
         assertRan(nightly, "linux-x64", nightlyProject.runScript(system = "Linux x86_64"))
 
-        canary.archive("linux-x64").deleteExisting()
+        canary.archive(ReleaseArchive.LinuxX64).deleteExisting()
 
         assertRan(canary, "linux-x64", canaryProject.runScript(system = "Linux x86_64"))
     }
@@ -147,15 +145,46 @@ class ReleaseScriptTest {
     }
 
     @Test
+    fun `a version without executables for the Mac runs there on the JVM and says so when it is installed`() {
+        val canary = releases.publish(version = "100.0.0+5.abc1234", tag = "canary", macExecutables = false)
+        val project = projectPinning(canary)
+        val notice = "has no executables for the Mac and runs on the JVM"
+
+        val firstRun = project.runScript(system = "Darwin arm64")
+        val secondRun = project.runScript(system = "Darwin arm64")
+
+        assertRan(canary, "jvm", firstRun)
+        assertContains(firstRun.output, notice)
+        assertRan(canary, "jvm", secondRun)
+        assertFalse(notice in secondRun.output)
+        assertRan(canary, "linux-x64", project.runScript(system = "Linux x86_64"))
+    }
+
+    @Test
+    fun `a global script runs a project's version that has no executables for the Mac`() {
+        val globalInstallation = projectPinning(releases.publish(version = "100.1.0", tag = "v100.1.0"))
+        val canary = releases.publish(version = "100.0.0+5.abc1234", tag = "canary", macExecutables = false)
+        val project = projectPinning(canary)
+        (project / "project.yaml").writeText("modules: []")
+
+        val run = project.runScript(system = "Darwin arm64", script = globalInstallation / "kotlin")
+
+        assertRan(canary, "jvm", run)
+    }
+
+    @Test
     fun `a script that lacks the checksum of an archive says so`() {
         val project = projectPinning(releases.publish(version = "100.0.0", tag = "v100.0.0"))
         val script = project / "kotlin"
-        script.writeText(script.readText().replace(Regex("(?m)^kotlin_cli_linux_x64_sha256=.*"), "kotlin_cli_linux_x64_sha256="))
+        script.writeText(script.readText().replace(Regex("(?m)^(kotlin_cli_(linux|macos)_\\w+_sha256)=.*"), "$1="))
 
-        val run = project.runScript(system = "Linux x86_64")
+        val linuxRun = project.runScript(system = "Linux x86_64")
+        val macRun = project.runScript(system = "Darwin arm64")
 
-        assertEquals(1, run.exitCode)
-        assertContains(run.output, "no checksum for the linux-x64 archive")
+        assertEquals(1, linuxRun.exitCode)
+        assertContains(linuxRun.output, "no checksum for the linux-x64 archive")
+        assertEquals(1, macRun.exitCode)
+        assertContains(macRun.output, "no checksum for the macos-aarch64 archive")
     }
 
     @Test
@@ -177,9 +206,7 @@ class ReleaseScriptTest {
         return project
     }
 
-    private class ScriptRun(val exitCode: Int, val output: String) {
-        val pinningScript: Path get() = Path(output.lines().dropLast(1).last())
-    }
+    private val ScriptRun.pinningScript: Path get() = Path(output.lines().dropLast(1).last())
 
     private fun assertRan(release: PublishedRelease, system: String, run: ScriptRun) {
         assertEquals(0, run.exitCode, run.output)
@@ -196,27 +223,5 @@ class ReleaseScriptTest {
         system: String,
         script: Path = this / "kotlin",
         downloadRoot: String = releases.url,
-    ): Process {
-        val processBuilder = ProcessBuilder(script.pathString, "build").directory(toFile()).redirectErrorStream(true)
-        processBuilder.environment() += mapOf(
-            "KOTLIN_CLI_DOWNLOAD_ROOT" to downloadRoot,
-            "KOTLIN_CLI_BOOTSTRAP_CACHE_DIR" to (tempDir / "cache").pathString,
-            "PATH" to folderWithUnameOf(system).pathString + File.pathSeparator + System.getenv("PATH"),
-        )
-        return processBuilder.start()
-    }
-
-    private fun Process.await(): ScriptRun {
-        val output = inputStream.bufferedReader().readText().trim()
-        return ScriptRun(waitFor(), output)
-    }
-
-    private fun folderWithUnameOf(system: String): Path {
-        val folder = (tempDir / "uname of $system").createDirectories()
-        val [kernel, machine] = system.split(" ")
-        val uname = folder / "uname"
-        uname.writeText("#!/bin/sh\ncase \"\$1\" in -m) echo $machine ;; *) echo $kernel ;; esac\n")
-        uname.toFile().setExecutable(true)
-        return folder
-    }
+    ): Process = startKotlinScript(script, workingDir = this, system, downloadRoot, machineDir = tempDir)
 }

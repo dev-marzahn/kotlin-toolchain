@@ -11,6 +11,7 @@ import org.jetbrains.amper.cli.userReadableError
 import org.jetbrains.amper.system.info.OsFamily
 import org.jetbrains.amper.wrapper.AmperWrapperData
 import org.jetbrains.amper.wrapper.AmperWrappers
+import org.jetbrains.amper.wrapper.pinningScriptVariable
 import org.slf4j.Logger
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
@@ -172,7 +173,7 @@ private fun String.ancestorRelativePaths(): Sequence<Path> = generateSequence(Pa
 internal fun generateWrapperScripts(
     targetRootDir: Path,
     logger: Logger,
-    pinningScript: Path? = System.getenv("KOTLIN_CLI_PINNING_SCRIPT")
+    pinningScript: Path? = System.getenv(pinningScriptVariable)
         ?.takeIf { it.isNotEmpty() }
         ?.let(::Path),
 ): Boolean {

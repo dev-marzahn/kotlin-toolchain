@@ -1,3 +1,7 @@
+/*
+ * Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
+ */
+
 package org.jetbrains.amper.compilation.compiler
 
 import org.jetbrains.amper.ProcessRunner
@@ -102,8 +106,7 @@ internal class StandaloneKotlinCompiler(
 
         private fun supportedPlugins(version: KotlinVersion): SupportedCompilerPlugins? {
             BundledCompiler.findInDistribution()?.kotlinCompiler(version)?.let { return it.supportedPlugins }
-            val isReleased = version.hasStandaloneCompiler() && archiveSuffixFor(version, SystemInfo.CurrentHost) != null
-            return if (isReleased) SupportedCompilerPlugins(standalonePluginIds) else null
+            return if (releasedArchiveSuffix(version) != null) SupportedCompilerPlugins(standalonePluginIds) else null
         }
 
         context(_: OperationEventSink)
@@ -115,8 +118,7 @@ internal class StandaloneKotlinCompiler(
             version: KotlinVersion,
             userCacheRoot: AmperUserCacheRoot,
         ): StandaloneKotlinCompiler? {
-            if (!version.hasStandaloneCompiler()) return null
-            val archiveSuffix = archiveSuffixFor(version, SystemInfo.CurrentHost) ?: return null
+            val archiveSuffix = releasedArchiveSuffix(version) ?: return null
             val url = "${kotlinReleases.url}/v${version.notation}/kotlin-compiler-graalvm-native-image-$archiveSuffix"
             val archive = operationEventScope("downloading Kotlin compiler ${version.notation}") {
                 Downloader.downloadFileToCacheLocation(url, userCacheRoot)
@@ -144,9 +146,13 @@ private fun undoDecapitalization(message: String): String = message.replaceFirst
 private val releaseExecutableName: String
     get() = if (OsFamily.current.isWindows) "kotlinc-native-image.exe" else "kotlinc-native-image"
 
-private fun archiveSuffixFor(version: KotlinVersion, host: SystemInfo): String? = when (host.family to host.arch) {
-    OsFamily.MacOs to Arch.Arm64 -> "macos-aarch64-${version.notation}.tar.gz"
-    OsFamily.Linux to Arch.X64 -> "linux-x86_64-${version.notation}.tar.gz"
-    OsFamily.Windows to Arch.X64 -> "windows-x86_64-${version.notation}.zip"
-    else -> null
+private fun releasedArchiveSuffix(version: KotlinVersion): String? {
+    if (!executablesRunOnThisMachine || !version.hasStandaloneCompiler()) return null
+    val host = SystemInfo.CurrentHost
+    return when (host.family to host.arch) {
+        OsFamily.MacOs to Arch.Arm64 -> "macos-aarch64-${version.notation}.tar.gz"
+        OsFamily.Linux to Arch.X64 -> "linux-x86_64-${version.notation}.tar.gz"
+        OsFamily.Windows to Arch.X64 -> "windows-x86_64-${version.notation}.zip"
+        else -> null
+    }
 }

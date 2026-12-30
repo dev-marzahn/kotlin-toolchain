@@ -60,12 +60,12 @@ internal suspend fun Process.awaitListening(outputListener: ProcessOutputListene
     val pid = pid()
     val exitCode = coroutineScope {
         launch {
-            inputStream.consumeLinesBlockingCancellable {
+            inputStream.consumeLinesAbandoningBlockedReadOnCancellation {
                 outputListener.onStdoutLine(it, pid)
             }
         }
         launch {
-            errorStream.consumeLinesBlockingCancellable {
+            errorStream.consumeLinesAbandoningBlockedReadOnCancellation {
                 outputListener.onStderrLine(it, pid)
             }
         }
@@ -89,7 +89,7 @@ internal suspend fun Process.awaitListening(outputListener: ProcessOutputListene
  * single line read blocks the thread and cannot be canceled until it returns (interruption doesn't work on them).
  */
 // We're not using Dispatchers.IO on purpose here, so the caller can decide on the thread pool.
-private suspend inline fun InputStream.consumeLinesBlockingCancellable(onEachLine: (String) -> Unit) {
+internal suspend inline fun InputStream.consumeLinesBlockingCancellable(onEachLine: (String) -> Unit) {
     bufferedReader().useLines { lines ->
         try {
             lines.forEach {

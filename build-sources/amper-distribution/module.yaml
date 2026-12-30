@@ -29,3 +29,6 @@ dependencies:
   - $libs.bouncycastle.bcpg
   - $libs.ktor.client.java: runtime-only
   - $libs.slf4j.simple: runtime-only
+
+test-dependencies:
+  - //sources/test-base
