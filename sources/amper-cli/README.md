@@ -40,8 +40,9 @@ Drag and drop .jfr file to IntelliJ Ultimate window to analyze the snapshot.
 ```
 
 ### Reporting issues
-Please report issues to our [YouTrack](https://youtrack.jetbrains.com/issues/AMPER) tracker. Provide as much information 
-as possible, such as:
+If something breaks in this fork, open a pull request here that fixes it, as [CONTRIBUTING.md](../../CONTRIBUTING.md)
+says. Report it to JetBrains, in their [YouTrack](https://youtrack.jetbrains.com/issues/KTC) tracker, only if it also
+happens with their release. Provide as much information as possible, such as:
 - Your operating system and architecture
 - The Amper version
 - The Amper project files
