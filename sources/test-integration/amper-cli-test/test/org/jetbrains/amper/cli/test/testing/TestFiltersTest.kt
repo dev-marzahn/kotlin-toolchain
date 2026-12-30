@@ -534,7 +534,7 @@ class TestFiltersTest : CliTestBase() {
                 "--include-classes=com.example.shared.*",
                 "--exclude-classes=com.example.shared.SharedIntegrationTest",
             )
-            r.assertJUnitTestCount(expected = 6)
+            r.assertJUnitTestCount(expected = 8)
             // jvm + wasmJs + current host platform = 3 occurrences
             r.assertStdoutContainsLine("running WorldTest.doTest", nOccurrences = 3)
             r.assertStdoutContainsLine("running EnclosingClass.enclosingClassTest", nOccurrences = 3)
@@ -560,6 +560,38 @@ class TestFiltersTest : CliTestBase() {
             r.assertStdoutContainsLine("running MyClass2Test.test1")
             r.assertStdoutContainsLine("running MyClass2Test.test2")
             r.assertStdoutContainsLine("running MyClass2Test.test3")
+        }
+
+        @Test
+        fun `include specific test nested two deep and include class pattern (kmp)`() = runSlowTest {
+            val r = runCli(
+                projectDir = testProject("multiplatform-tests"),
+                "test",
+                "-m",
+                "shared",
+                "--include-test=com.example.shared.OuterClass/MiddleClass/InnerClass.innerTest",
+                "--include-classes=com.example.shared.World*",
+            )
+            r.assertJUnitTestCount(expected = 2)
+            r.assertStdoutContainsLine("running OuterClass.MiddleClass.InnerClass.innerTest", nOccurrences = 3)
+            r.assertStdoutContainsLine("running WorldTest.doTest", nOccurrences = 3)
+            r.assertStdoutDoesNotContain("running OuterClass.MiddleClass.InnerClass.otherInnerTest")
+        }
+
+        @Test
+        fun `include specific nested class and include class pattern (kmp)`() = runSlowTest {
+            val r = runCli(
+                projectDir = testProject("multiplatform-tests"),
+                "test",
+                "-m",
+                "shared",
+                "--include-classes=com.example.shared.EnclosingClass/NestedClass1",
+                "--include-classes=com.example.shared.World*",
+            )
+            r.assertJUnitTestCount(expected = 2)
+            r.assertStdoutContainsLine("running EnclosingClass.NestedClass1.myNestedTest", nOccurrences = 3)
+            r.assertStdoutContainsLine("running WorldTest.doTest", nOccurrences = 3)
+            r.assertStdoutDoesNotContain("running EnclosingClass.enclosingClassTest")
         }
 
         @Test
