@@ -133,4 +133,5 @@ internal val apacheLicensedModules: List<String> = mapOf(
     "org.opentest4j" to ["opentest4j"],
     "org.slf4j" to ["jcl-over-slf4j", "log4j-over-slf4j"],
     "org.tinylog" to ["jul-tinylog", "slf4j-tinylog", "tinylog-api", "tinylog-api-kotlin", "tinylog-impl"],
+    "tools.profiler" to ["async-profiler"],
 ).flatMap { [group, artifacts] -> artifacts.map { "$group:$it" } }

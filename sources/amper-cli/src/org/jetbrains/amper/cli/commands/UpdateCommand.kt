@@ -31,6 +31,7 @@ import org.jetbrains.amper.system.info.OsFamily
 import org.jetbrains.amper.telemetry.spanBuilder
 import org.jetbrains.amper.telemetry.use
 import org.jetbrains.amper.util.ShellQuoting
+import org.jetbrains.amper.wrapper.wrapperPathVariable
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 import java.nio.file.attribute.PosixFileAttributeView
@@ -125,7 +126,7 @@ internal class UpdateCommand : AmperSubcommand(name = "update") {
         Use the `--create` option to do this without being prompted.
     """.trimIndent()
 
-    private val runningWrapper by lazy { Path(System.getenv("KOTLIN_CLI_WRAPPER_PATH")).absolute() }
+    private val runningWrapper by lazy { Path(System.getenv(wrapperPathVariable)).absolute() }
 
     override suspend fun run() {
         val effectiveTarget = updateTarget ?: inferTarget()

@@ -86,7 +86,7 @@ dependencies:
   - $libs.clikt.markdown
   - $libs.mordantCoroutines
   - $libs.xmlutil.serialization
-  - $libs.intellij.deps.asyncProfiler
+  - $libs.asyncProfiler
   - $libs.kotlinx.coroutines.debug
   - $libs.kotlinx.coroutines.slf4j
   - $libs.kotlinx.datetime

@@ -6,13 +6,17 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.condition.DisabledOnOs
 import org.junit.jupiter.api.condition.OS
+import org.junit.jupiter.api.io.TempDir
 import java.io.InputStream
 import java.io.OutputStream
+import java.nio.file.Path
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 import java.util.stream.Stream
 import kotlin.concurrent.thread
+import kotlin.io.path.div
+import kotlin.io.path.readText
 import kotlin.jvm.optionals.getOrNull
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -38,6 +42,19 @@ class ProcessHierarchyTerminationTest {
 
         process.lateChild?.assertEnds()
         assertTrue(process.wasStoppedWhenListed, "The children should be listed while the process is stopped")
+    }
+
+    @Test
+    fun `a child started while the termination request is held back is ended`(@TempDir directory: Path) {
+        val childPid = directory / "child-pid"
+        val process = ProcessBuilder("perl", "-MPOSIX", "-e", START_CHILD_ONCE_CONTINUED_WITH_TERM_BLOCKED)
+            .redirectError(childPid.toFile())
+            .start()
+        assertEquals("ready", process.inputReader().readLine())
+
+        process.killAndAwaitTermination(timeSource = TestTimeSource())
+
+        ProcessHandle.of(childPid.readText().trim().toLong()).getOrNull()?.assertEnds()
     }
 
     @Test
@@ -97,6 +114,24 @@ class ProcessHierarchyTerminationTest {
         assertTrue(terminated, "The zombie should count as terminated")
     }
 }
+
+private const val START_CHILD_ONCE_CONTINUED_WITH_TERM_BLOCKED = $$"""
+    my $none = POSIX::SigSet->new();
+    my $held = POSIX::SigSet->new(SIGTERM, SIGCONT);
+    sigprocmask(SIG_BLOCK, $held);
+    $SIG{CONT} = sub {};
+    $| = 1;
+    print "ready\n";
+    sigsuspend(POSIX::SigSet->new(SIGTERM));
+    my $child = fork;
+    if (!$child) {
+        sigprocmask(SIG_SETMASK, $none);
+        exec "sleep", "600";
+    }
+    print STDERR $child;
+    sigprocmask(SIG_SETMASK, $none);
+    waitpid $child, 0;
+"""
 
 private class ProcessStartingChildOnceListed(private val shell: Process) : Process() {
     var lateChild: ProcessHandle? = null

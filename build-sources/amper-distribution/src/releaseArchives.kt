@@ -6,17 +6,15 @@ import org.jetbrains.amper.stdlib.io.path.clean
 import org.jetbrains.amper.system.info.Arch
 import org.jetbrains.amper.system.info.OsFamily
 import org.jetbrains.amper.system.info.SystemInfo
-import org.jetbrains.amper.wrapper.releaseArchivePrefix
+import org.jetbrains.amper.wrapper.ReleaseArchive
 import java.nio.file.Path
 import kotlin.io.path.div
 
-internal enum class ReleaseArchive(private val system: String, val requiredNotices: List<String>) {
-    MacosAarch64("macos-aarch64", noticesOfNativeArchives),
-    LinuxX64("linux-x64", noticesOfNativeArchives),
-    Jvm("jvm", noticesOfEveryArchive);
-
-    fun fileName(version: String): String = "$releaseArchivePrefix-$version-$system.tgz"
-}
+private val ReleaseArchive.requiredNotices: List<String>
+    get() = when (this) {
+        ReleaseArchive.MacosAarch64, ReleaseArchive.LinuxX64 -> noticesOfNativeArchives
+        ReleaseArchive.Jvm -> noticesOfEveryArchive
+    }
 
 @TaskAction
 fun packNativeArchive(@Input distributionDir: Path, @Output archiveDir: Path) {

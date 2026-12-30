@@ -7,6 +7,8 @@ import org.jetbrains.amper.plugins.Configurable
 import org.jetbrains.amper.plugins.Input
 import org.jetbrains.amper.plugins.Output
 import org.jetbrains.amper.plugins.TaskAction
+import org.jetbrains.amper.wrapper.busyboxExecutables
+import org.jetbrains.amper.wrapper.executablesFolder
 import java.nio.file.Path
 import java.nio.file.StandardOpenOption
 import kotlin.io.path.Path
@@ -61,15 +63,7 @@ fun provisionThirdPartyComponents(
     val currentAmperDistribution = checkNotNull(System.getenv("KOTLIN_TOOLCHAIN_DISTRIBUTION_DIR")) {
         "KOTLIN_TOOLCHAIN_DISTRIBUTION_DIR environment variable is not set"
     }.let(::Path)
-    val sourcesArchiveName = "busybox-w32-${versions.busyboxW32Version}.tgz"
-    currentAmperDistribution.resolve("third-party-sources").resolve(sourcesArchiveName)
-        .copyTo(stagingDir.resolve("third-party-sources").createDirectories().resolve(sourcesArchiveName))
-    currentAmperDistribution.resolve("bin").let { bin ->
-        val targetBin = stagingDir.resolve("bin").createDirectories()
-        for (binaryName in arrayOf("busybox64a.exe", "busybox64u.exe")) {
-            bin.resolve(binaryName).copyTo(targetBin.resolve(binaryName))
-        }
-    }
+    stageBusybox(currentAmperDistribution, versions.busyboxW32Version, stagingDir)
 
     val builtinResources = listOf(
         BuiltinResource(
@@ -102,6 +96,17 @@ fun provisionThirdPartyComponents(
         parts = thirdPartyPartsOf(bundledJars, projectDir = ourLicenseFile.parent),
         targetDir = stagingDir,
     )
+}
+
+internal fun stageBusybox(hostDistribution: Path, version: String, stagingDir: Path) {
+    val sourcesArchiveName = "busybox-w32-$version.tgz"
+    val stagedSources = (stagingDir / "third-party-sources").createDirectories()
+    (hostDistribution / "third-party-sources" / sourcesArchiveName).copyTo(stagedSources / sourcesArchiveName)
+
+    val stagedExecutables = (stagingDir / executablesFolder).createDirectories()
+    busyboxExecutables.forEach { name ->
+        (hostDistribution / "bin" / name).copyTo(stagedExecutables / name)
+    }
 }
 
 private const val BUSYBOX_W32_DOWNLOAD_ROOT = "https://frippery.org/files/busybox"

@@ -163,11 +163,12 @@ internal class RootCommand : SuspendingCliktCommand(name = "kotlin") {
         )
 
         if (debuggingOptions.profilerEnabled) {
-            spanBuilder("Setup profiler").use {
-                Profiler.start(
-                    userCacheRoot = sharedCacheDir,
-                    snapshotFile = debuggingOptions.profilerSnapshotPath,
-                )
+            if (isWindows()) {
+                terminal.warning("The profiler is not available on Windows. The command runs without it.")
+            } else {
+                spanBuilder("Setup profiler").use {
+                    Profiler.start(snapshotFile = debuggingOptions.profilerSnapshotPath)
+                }
             }
         }
 
@@ -272,7 +273,7 @@ private class DebuggingOptions : OptionGroup(name = "Debugging options") {
     val profilerEnabled by option(
         "--profile",
         help = "Profile the Kotlin CLI with the [Async Profiler](https://github.com/async-profiler/async-profiler). " +
-                "The path to the snapshot file is determined by `--profiler-snapshot-path`."
+                "The path to the snapshot file is determined by `--profiler-snapshot-path`. Not available on Windows."
     ).flag(default = false)
 
     val profilerSnapshotPath by option(

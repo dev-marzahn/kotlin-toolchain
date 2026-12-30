@@ -4,6 +4,8 @@ import org.jetbrains.amper.cli.lazyload.distributionRoot
 import org.jetbrains.amper.cli.telemetry.TelemetryEnvironment
 import org.jetbrains.amper.cli.userReadableError
 import org.jetbrains.amper.system.info.OsFamily
+import org.jetbrains.amper.wrapper.executablesFolder
+import org.jetbrains.amper.wrapper.launcherScript
 import java.nio.file.Path
 import kotlin.io.path.deleteRecursively
 import kotlin.io.path.div
@@ -34,7 +36,7 @@ internal fun failIfJvmIsForbidden(reason: String) {
 
 internal fun rerunOnJvmRuntime(args: List<String>, logsDirOfThisRun: Path?): Int {
     logsDirOfThisRun?.deleteRecursively()
-    val launcher = distributionRoot / "bin" / "launcher.sh"
+    val launcher = distributionRoot / executablesFolder / launcherScript
     val command = listOf("/bin/sh", launcher.pathString) + args
     val environment = mapOf(runtimeVariable to "jvm")
     if (!OsFamily.current.isWindows) {

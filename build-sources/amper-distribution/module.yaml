@@ -29,3 +29,6 @@ dependencies:
   - $libs.apacheCommons.compress
   - $libs.bouncycastle.bcpg
   - $libs.slf4j.simple
+
+test-dependencies:
+  - //sources/test-base

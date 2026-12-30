@@ -57,7 +57,8 @@ data class AmperWrapperData private constructor(
                 release = type.findPin("kotlin_cli_release_tag", wrapperText)?.let { tag ->
                     GitHubRelease(
                         tag = tag,
-                        macosAarch64Sha256 = requiredPin("kotlin_cli_macos_aarch64_sha256"),
+                        macosAarch64Sha256 = requiredPin("kotlin_cli_macos_aarch64_sha256")
+                            .takeUnless { it == pinWithoutExecutables },
                         linuxX64Sha256 = requiredPin("kotlin_cli_linux_x64_sha256"),
                     )
                 },

@@ -4,7 +4,11 @@ import com.sun.net.httpserver.SimpleFileServer
 import org.jetbrains.amper.stdlib.hashing.sha256String
 import org.jetbrains.amper.wrapper.AmperWrappers
 import org.jetbrains.amper.wrapper.GitHubRelease
-import org.jetbrains.amper.wrapper.releaseArchivePrefix
+import org.jetbrains.amper.wrapper.ReleaseArchive
+import org.jetbrains.amper.wrapper.executablesFolder
+import org.jetbrains.amper.wrapper.launcherScript
+import org.jetbrains.amper.wrapper.pinningScriptVariable
+import org.jetbrains.amper.wrapper.releaseTag
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.nio.file.Path
@@ -17,7 +21,10 @@ import kotlin.io.path.pathString
 import kotlin.io.path.writeText
 import kotlin.test.assertEquals
 
-class ForkReleaseServer(private val folder: Path) : AutoCloseable {
+class ForkReleaseServer(
+    private val folder: Path,
+    private val fillDistribution: (Path, PublishedRelease, ReleaseArchive) -> Unit = ::addLauncherThatNamesItsArchive,
+) : AutoCloseable {
 
     private val releases = (folder / "releases").createDirectories()
 
@@ -29,17 +36,18 @@ class ForkReleaseServer(private val folder: Path) : AutoCloseable {
 
     val url: String = "http://127.0.0.1:${server.address.port}"
 
-    fun publish(version: String, tag: String = "v$version"): PublishedRelease {
+    fun publish(version: String, tag: String = releaseTag(version), macExecutables: Boolean = true): PublishedRelease {
         val release = PublishedRelease(version, tag, folder = (releases / tag).createDirectories())
-        archiveSystems.forEach { system -> packArchive(release, system) }
+        val archives = if (macExecutables) ReleaseArchive.entries else ReleaseArchive.entries - ReleaseArchive.MacosAarch64
+        archives.forEach { archive -> pack(release, archive) }
         AmperWrappers.generate(
             targetDir = release.folder,
             amperVersion = version,
-            amperDistTgzSha256 = release.archive("jvm").sha256String(),
+            amperDistTgzSha256 = release.archive(ReleaseArchive.Jvm).sha256String(),
             release = GitHubRelease(
                 tag = tag,
-                macosAarch64Sha256 = release.archive("macos-aarch64").sha256String(),
-                linuxX64Sha256 = release.archive("linux-x64").sha256String(),
+                macosAarch64Sha256 = if (macExecutables) release.archive(ReleaseArchive.MacosAarch64).sha256String() else null,
+                linuxX64Sha256 = release.archive(ReleaseArchive.LinuxX64).sha256String(),
             ),
         )
         return release
@@ -51,13 +59,11 @@ class ForkReleaseServer(private val folder: Path) : AutoCloseable {
         return release
     }
 
-    private fun packArchive(release: PublishedRelease, system: String) {
-        val distribution = folder / "distributions" / release.tag / system
-        val launcher = (distribution / "bin").createDirectories() / "launcher.sh"
-        launcher.writeText("echo \"\$KOTLIN_CLI_PINNING_SCRIPT\"\necho \"${release.tag} ${release.version} $system \$*\"")
-        val archive = release.archive(system).pathString
-        val tar = ProcessBuilder("tar", "-czf", archive, "-C", distribution.pathString, "bin").inheritIO().start()
-        assertEquals(0, tar.waitFor())
+    private fun pack(release: PublishedRelease, archive: ReleaseArchive) {
+        val distribution = (folder / "distributions" / release.tag / archive.system).createDirectories()
+        fillDistribution(distribution, release, archive)
+        val tar = ProcessBuilder("tar", "-czf", release.archive(archive).pathString, "-C", distribution.pathString, ".")
+        assertEquals(0, tar.inheritIO().start().waitFor())
     }
 
     override fun close() {
@@ -65,16 +71,21 @@ class ForkReleaseServer(private val folder: Path) : AutoCloseable {
     }
 }
 
-private val archiveSystems: List<String> = ["macos-aarch64", "linux-x64", "jvm"]
+private fun addLauncherThatNamesItsArchive(distribution: Path, release: PublishedRelease, archive: ReleaseArchive) {
+    val launcher = (distribution / executablesFolder).createDirectories() / launcherScript
+    launcher.writeText(
+        "echo \"\$$pinningScriptVariable\"\necho \"${release.tag} ${release.version} ${archive.system} \$*\""
+    )
+}
 
 class PublishedRelease(val version: String, val tag: String, val folder: Path) {
 
     val scripts: List<Path> = [folder / "kotlin", folder / "kotlin.bat"]
 
-    fun archive(system: String): Path = folder / "$releaseArchivePrefix-$version-$system.tgz"
+    fun archive(archive: ReleaseArchive): Path = folder / archive.fileName(version)
 
     fun deleteArchives() {
-        archiveSystems.forEach { system -> archive(system).deleteExisting() }
+        ReleaseArchive.entries.forEach { archive -> archive(archive).deleteExisting() }
     }
 
     fun copyScriptsTo(targetDir: Path) {

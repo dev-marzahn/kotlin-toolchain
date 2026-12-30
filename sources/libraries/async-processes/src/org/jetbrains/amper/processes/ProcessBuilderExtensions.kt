@@ -57,8 +57,8 @@ suspend fun <R : ProcessResult> ProcessBuilder.run(
             if (input is ProcessInput.Stream) {
                 launch {
                     // input writing is asynchronous
-                    process.outputStream.use {
-                        input.writeTo(it)
+                    abandoningBlockedIoOnCancellation {
+                        process.outputStream.use { input.writeTo(it) }
                     }
                 }
             }
