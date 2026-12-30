@@ -14,7 +14,9 @@ import org.jetbrains.amper.problems.reporting.ProblemReporter
 import org.jetbrains.amper.tasks.artifacts.KotlinJavaSourceDirArtifact
 import org.jetbrains.amper.tasks.artifacts.Selectors
 import org.jetbrains.amper.tasks.artifacts.api.Quantifier
+import org.jetbrains.amper.tasks.artifacts.usableIn
 import org.jetbrains.amper.tasks.metadata.sourceSetName
+import org.jetbrains.amper.util.BuildVariant
 import java.nio.file.Path
 import kotlin.io.path.Path
 import kotlin.io.path.div
@@ -37,7 +39,7 @@ class SourcesJarTask(
         isTest = false,
         hasPlatforms = setOf(platform),
         quantifier = Quantifier.AnyOrNone,
-    )
+    ).usableIn(BuildVariant.Release)
 
     context(_: ProblemReporter)
     override suspend fun assembleInputDirs(dependenciesResult: List<TaskResult>): List<ZipInput> {

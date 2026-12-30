@@ -18,6 +18,8 @@ import org.jetbrains.amper.tasks.artifacts.KotlinJavaSourceDirArtifact
 import org.jetbrains.amper.tasks.artifacts.api.ArtifactSelector
 import org.jetbrains.amper.tasks.artifacts.api.ArtifactType
 import org.jetbrains.amper.tasks.artifacts.api.Quantifier
+import org.jetbrains.amper.tasks.artifacts.usableIn
+import org.jetbrains.amper.util.BuildVariant
 
 /**
  * Simple aggregating task that resolves the
@@ -46,7 +48,7 @@ internal class ModuleSourcesResolveTask(
         predicate = { it.fragment in fragmentsForSources },
         description = "generated JVM sources",
         quantifier = Quantifier.AnyOrNone,
-    )
+    ).usableIn(BuildVariant.Debug)
 
     context(executionContext: TaskGraphExecutionContext)
     override suspend fun run(

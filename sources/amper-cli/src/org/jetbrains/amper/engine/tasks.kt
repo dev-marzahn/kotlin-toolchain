@@ -11,6 +11,7 @@ import org.jetbrains.amper.frontend.Platform
 import org.jetbrains.amper.tasks.PackageTaskResult
 import org.jetbrains.amper.tasks.TaskResult
 import org.jetbrains.amper.util.BuildType
+import org.jetbrains.amper.util.BuildVariant
 import java.nio.file.Path
 import kotlin.io.path.extension
 
@@ -54,6 +55,20 @@ interface MaybeBuildTypeAware {
      * If `null`, then build type dimension is not applicable to this task.
      */
     val buildType: BuildType?
+
+    val variant: BuildVariant?
+        get() = buildType?.let(::BuildVariant)
+}
+
+interface BuildVariantAware : MaybeBuildTypeAware {
+    override val variant: BuildVariant?
+
+    override val buildType: BuildType?
+        get() = variant?.buildType
+}
+
+interface ModuleAware {
+    val module: AmperModule
 }
 
 interface MaybePlatformAware {
@@ -78,7 +93,7 @@ interface RunTask : Task, MaybeBuildTypeAware, PlatformAware {
         get() = ExecutionPool.CpuIntensive
 }
 
-interface PackageTask : Task, MaybeBuildTypeAware, MaybePlatformAware {
+interface PackageTask : Task, ModuleAware, MaybeBuildTypeAware, MaybePlatformAware {
     /**
      * [value] is the name of the format in the CLI, and [fileExtension] is the extension (without the leading
      * dot) of the package files that the format produces.
@@ -97,7 +112,6 @@ interface PackageTask : Task, MaybeBuildTypeAware, MaybePlatformAware {
     }
 
     val format: Format
-    val module: AmperModule
 
     /**
      * Ensures at compile time that packaging tasks report the paths of the packages they produce
@@ -120,9 +134,8 @@ interface PublishTask : Task {
     val publishesToLocalRepository: Boolean
 }
 
-interface TestTask : Task, MaybeBuildTypeAware, PlatformAware {
+interface TestTask : Task, ModuleAware, MaybeBuildTypeAware, PlatformAware {
     override val platform: Platform
-    val module: AmperModule
 
     /**
      * We treat tests as cpu intensive conservatively.
@@ -134,8 +147,7 @@ interface TestTask : Task, MaybeBuildTypeAware, PlatformAware {
 /**
  * A task attached to the 'build' command.
  */
-interface BuildTask : Task, MaybeBuildTypeAware, PlatformAware {
-    val module: AmperModule
+interface BuildTask : Task, ModuleAware, MaybeBuildTypeAware, PlatformAware {
     val isTest: Boolean
     override val platform: Platform
 }

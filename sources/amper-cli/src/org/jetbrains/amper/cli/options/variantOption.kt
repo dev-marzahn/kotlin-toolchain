@@ -6,13 +6,12 @@ package org.jetbrains.amper.cli.options
 
 import com.github.ajalt.clikt.core.ParameterHolder
 import com.github.ajalt.clikt.parameters.options.option
-import com.github.ajalt.clikt.parameters.types.enum
-import org.jetbrains.amper.util.BuildType
 
-internal fun ParameterHolder.buildTypeOption(
+internal fun ParameterHolder.variantOption(
     help: String,
 ) = option(
     "-v",
     "--variant",
+    metavar = "<variant>",
     help = help,
-).enum<BuildType> { it.value }
+)

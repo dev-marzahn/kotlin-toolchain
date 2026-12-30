@@ -13,7 +13,7 @@ import com.github.ajalt.clikt.parameters.types.enum
 import org.jetbrains.amper.cli.UserReadableError
 import org.jetbrains.amper.cli.context.ProjectCliContext
 import org.jetbrains.amper.cli.options.UserJvmArgsOption
-import org.jetbrains.amper.cli.options.buildTypeOption
+import org.jetbrains.amper.cli.options.variantOption
 import org.jetbrains.amper.cli.options.leafPlatformOption
 import org.jetbrains.amper.cli.options.moduleOption
 import org.jetbrains.amper.cli.options.userJvmArgsOption
@@ -166,7 +166,7 @@ internal class TestCommand : AmperModelAwareCommand(name = "test") {
         """.trimIndent(),
     ).enum<TestResultsFormat> { it.cliValue }.default(TestResultsFormat.Pretty)
 
-    private val variant by buildTypeOption(
+    private val variant by variantOption(
         help = "Test the specified variant of the project. Debug variant is tested by default."
     )
 
@@ -203,7 +203,7 @@ internal class TestCommand : AmperModelAwareCommand(name = "test") {
                 requestedPlatforms = platforms.ifEmpty { null }?.toSet(),
                 includeModules = if (includeModules.isNotEmpty()) includeModules.toSet() else null,
                 excludeModules = excludeModules.toSet(),
-                buildType = variant,
+                variant = variant,
             )
 
             if (!discoveryTracker.testsDiscovered) {
@@ -228,7 +228,7 @@ internal class TestCommand : AmperModelAwareCommand(name = "test") {
             if (excludeModules.isNotEmpty()) {
                 add("Excluding modules: ${excludeModules.joinToString { "`$it`" }}")
             }
-            variant?.let { add("Only the `${it.value}` variant") }
+            variant?.let { add("Only the `$it` variant") }
         }
 
         if (filterLines.isNotEmpty()) {

@@ -1,0 +1,40 @@
+product: android/app
+
+settings:
+  android:
+    applicationId: com.example.app
+    signing:
+      enabled: true
+      propertiesFile: release.properties
+
+variants:
+  debug:
+    dependencies:
+      - ../demo
+      - com.example:inspector:1.0: runtime-only
+  release:
+    forbiddenDependencies:
+      - ../demo
+      - com.example:inspector
+      - $libs.leaks
+  smoke:
+    basedOn: release
+    signing: debug
+    dependencies:
+      - ../demo
+      - $libs.leaks
+  smokeOnDevice:
+    basedOn: smoke
+  store:
+    basedOn: release
+  beta:
+    basedOn: store
+    signing:
+      enabled: true
+      propertiesFile: beta.properties
+  unsigned:
+    basedOn: beta
+    signing:
+      enabled: false
+  staging:
+    basedOn: debug

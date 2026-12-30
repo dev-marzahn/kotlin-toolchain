@@ -9,6 +9,7 @@ import com.intellij.openapi.vfs.VirtualFile
 import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.frontend.AmperModuleFileSource
 import org.jetbrains.amper.frontend.AmperPlugin
+import org.jetbrains.amper.frontend.AndroidVariant
 import org.jetbrains.amper.frontend.Artifact
 import org.jetbrains.amper.frontend.ClassBasedSet
 import org.jetbrains.amper.frontend.DefaultScopedNotation
@@ -63,6 +64,7 @@ internal open class DefaultModule(
     override var mavenPluginSettings = MavenPluginSettings()
     override var fragments = emptyList<Fragment>()
     override var artifacts = emptyList<Artifact>()
+    override var androidVariants = emptyList<AndroidVariant>()
     override var tasksFromPlugins = emptyList<TaskFromPluginDescription>()
     override var checksFromPlugins = emptyList<CheckFromPlugin>()
     override var customCommandsFromPlugins = emptyList<CustomCommandFromPlugin>()

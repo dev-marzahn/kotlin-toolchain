@@ -25,3 +25,6 @@ fun ModuleDependencies.getModuleDependencies(
         dependencyReason = dependencyReason,
     )
 }
+
+internal fun ModuleSequenceCtx.modulesInScope(scope: ResolutionScope): Sequence<AmperModule> =
+    moduleDependencies.getModuleDependencies(isTest, platform, scope)

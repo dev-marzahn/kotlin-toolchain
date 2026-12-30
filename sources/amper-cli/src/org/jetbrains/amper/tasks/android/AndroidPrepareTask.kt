@@ -129,7 +129,7 @@ internal class AndroidPrepareTask(
         val request = ResourceLinkRequest(
             manifest = manifest,
             compiledResourcesByIncreasingPriority = libraryResources.asReversed() + compiledAppResources,
-            format = if (app.buildType == BuildType.Debug) ResourceFormat.Binary else ResourceFormat.Proto,
+            format = if (app.variant.buildType == BuildType.Debug) ResourceFormat.Binary else ResourceFormat.Proto,
             outputs = outputs,
         )
         aapt2.link(androidJar, request)

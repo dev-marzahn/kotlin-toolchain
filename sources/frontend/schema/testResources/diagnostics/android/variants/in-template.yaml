@@ -1,0 +1,12 @@
+product: android/app
+
+apply:
+  - ./in-template.module-template.yaml
+
+settings:
+  android:
+    applicationId: com.example.app
+
+variants:
+  smoke:
+    basedOn: release

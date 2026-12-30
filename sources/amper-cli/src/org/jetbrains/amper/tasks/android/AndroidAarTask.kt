@@ -7,6 +7,7 @@ package org.jetbrains.amper.tasks.android
 import kotlinx.serialization.json.Json
 import org.jetbrains.amper.cli.context.AmperProjectTempRoot
 import org.jetbrains.amper.engine.BuildTask
+import org.jetbrains.amper.engine.BuildVariantAware
 import org.jetbrains.amper.engine.ExecutionPool
 import org.jetbrains.amper.engine.TaskGraphExecutionContext
 import org.jetbrains.amper.engine.TaskName
@@ -24,7 +25,7 @@ import org.jetbrains.amper.tasks.ClasspathProvider
 import org.jetbrains.amper.tasks.TaskOutputRoot
 import org.jetbrains.amper.tasks.TaskResult
 import org.jetbrains.amper.tasks.jvm.JvmClassesJarTask
-import org.jetbrains.amper.util.BuildType
+import org.jetbrains.amper.util.BuildVariant
 import java.nio.file.Path
 import kotlin.io.path.Path
 import kotlin.io.path.createParentDirectories
@@ -57,11 +58,11 @@ import kotlin.math.absoluteValue
 internal class AndroidAarTask(
     override val taskName: TaskName,
     override val module: AmperModule,
-    override val buildType: BuildType,
+    override val variant: BuildVariant,
     private val incrementalCache: IncrementalCache,
     private val taskOutputRoot: TaskOutputRoot,
     private val tempRoot: AmperProjectTempRoot,
-) : BuildTask {
+) : BuildTask, BuildVariantAware {
     override val executionPool: ExecutionPool
         get() = ExecutionPool.IoIntensive
 

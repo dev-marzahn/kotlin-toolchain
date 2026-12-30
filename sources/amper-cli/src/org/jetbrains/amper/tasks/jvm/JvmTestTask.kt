@@ -13,6 +13,7 @@ import org.jetbrains.amper.cli.userReadableError
 import org.jetbrains.amper.core.AmperUserCacheRoot
 import org.jetbrains.amper.core.downloader.Downloader
 import org.jetbrains.amper.dependency.resolution.MavenRepository
+import org.jetbrains.amper.engine.BuildVariantAware
 import org.jetbrains.amper.engine.TaskGraphExecutionContext
 import org.jetbrains.amper.engine.TaskName
 import org.jetbrains.amper.engine.TestTask
@@ -37,7 +38,7 @@ import org.jetbrains.amper.telemetry.use
 import org.jetbrains.amper.test.FilterMode
 import org.jetbrains.amper.test.TestFilter
 import org.jetbrains.amper.test.wildcardsToRegex
-import org.jetbrains.amper.util.BuildType
+import org.jetbrains.amper.util.BuildVariant
 import org.slf4j.LoggerFactory
 import java.nio.file.Path
 import kotlin.io.path.createDirectories
@@ -62,9 +63,9 @@ class JvmTestTask(
     override val module: AmperModule,
     override val taskName: TaskName,
     override val platform: Platform = Platform.JVM,
-    override val buildType: BuildType? = null,
+    override val variant: BuildVariant? = null,
     private val processRunner: ProcessRunner,
-): TestTask {
+): TestTask, BuildVariantAware {
 
     init {
         require(platform == Platform.JVM || platform == Platform.ANDROID) {
