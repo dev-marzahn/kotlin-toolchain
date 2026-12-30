@@ -133,6 +133,7 @@ class ManifestMergingTest {
             appManifests = appManifests,
             libraryManifests = [],
             output = output,
+            originsOfOutput = directory / "origins.txt",
         )
         return DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }
             .newDocumentBuilder().parse(output.toFile()).documentElement

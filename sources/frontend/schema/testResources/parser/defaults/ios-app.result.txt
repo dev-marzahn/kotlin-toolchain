@@ -27,6 +27,14 @@ Fragments:
             version: <default> 2.1.5
           }
         }
+        lint: <default> {
+          baseline: <default> null
+          config: <default> null
+          disable: <default> [
+          ]
+          version: <default> 32.5.3
+          warningsAsErrors: <default> false
+        }
         maxSdk: <default> null
         minSdk: <default> 24
         namespace: <default> null
@@ -241,6 +249,14 @@ Fragments:
             version: <default> 2.1.5
           }
         }
+        lint: <default> {
+          baseline: <default> null
+          config: <default> null
+          disable: <default> [
+          ]
+          version: <default> 32.5.3
+          warningsAsErrors: <default> false
+        }
         maxSdk: <default> null
         minSdk: <default> 24
         namespace: <default> null
@@ -450,6 +466,14 @@ Fragments:
             packagingType: <default> null
             version: <default> 2.1.5
           }
+        }
+        lint: <default> {
+          baseline: <default> null
+          config: <default> null
+          disable: <default> [
+          ]
+          version: <default> 32.5.3
+          warningsAsErrors: <default> false
         }
         maxSdk: <default> null
         minSdk: <default> 24
@@ -664,6 +688,14 @@ Fragments:
             version: <default> 2.1.5
           }
         }
+        lint: <default> {
+          baseline: <default> null
+          config: <default> null
+          disable: <default> [
+          ]
+          version: <default> 32.5.3
+          warningsAsErrors: <default> false
+        }
         maxSdk: <default> null
         minSdk: <default> 24
         namespace: <default> null
@@ -875,6 +907,14 @@ Fragments:
             version: <default> 2.1.5
           }
         }
+        lint: <default> {
+          baseline: <default> null
+          config: <default> null
+          disable: <default> [
+          ]
+          version: <default> 32.5.3
+          warningsAsErrors: <default> false
+        }
         maxSdk: <default> null
         minSdk: <default> 24
         namespace: <default> null
@@ -1085,6 +1125,14 @@ Fragments:
             packagingType: <default> null
             version: <default> 2.1.5
           }
+        }
+        lint: <default> {
+          baseline: <default> null
+          config: <default> null
+          disable: <default> [
+          ]
+          version: <default> 32.5.3
+          warningsAsErrors: <default> false
         }
         maxSdk: <default> null
         minSdk: <default> 24
@@ -1300,6 +1348,14 @@ Fragments:
             version: <default> 2.1.5
           }
         }
+        lint: <default> {
+          baseline: <default> null
+          config: <default> null
+          disable: <default> [
+          ]
+          version: <default> 32.5.3
+          warningsAsErrors: <default> false
+        }
         maxSdk: <default> null
         minSdk: <default> 24
         namespace: <default> null
@@ -1510,6 +1566,14 @@ Fragments:
             packagingType: <default> null
             version: <default> 2.1.5
           }
+        }
+        lint: <default> {
+          baseline: <default> null
+          config: <default> null
+          disable: <default> [
+          ]
+          version: <default> 32.5.3
+          warningsAsErrors: <default> false
         }
         maxSdk: <default> null
         minSdk: <default> 24
@@ -1725,6 +1789,14 @@ Fragments:
             version: <default> 2.1.5
           }
         }
+        lint: <default> {
+          baseline: <default> null
+          config: <default> null
+          disable: <default> [
+          ]
+          version: <default> 32.5.3
+          warningsAsErrors: <default> false
+        }
         maxSdk: <default> null
         minSdk: <default> 24
         namespace: <default> null
@@ -1939,6 +2011,14 @@ Fragments:
             version: <default> 2.1.5
           }
         }
+        lint: <default> {
+          baseline: <default> null
+          config: <default> null
+          disable: <default> [
+          ]
+          version: <default> 32.5.3
+          warningsAsErrors: <default> false
+        }
         maxSdk: <default> null
         minSdk: <default> 24
         namespace: <default> null
@@ -2149,6 +2229,14 @@ Fragments:
             packagingType: <default> null
             version: <default> 2.1.5
           }
+        }
+        lint: <default> {
+          baseline: <default> null
+          config: <default> null
+          disable: <default> [
+          ]
+          version: <default> 32.5.3
+          warningsAsErrors: <default> false
         }
         maxSdk: <default> null
         minSdk: <default> 24
@@ -2363,6 +2451,14 @@ Fragments:
             packagingType: <default> null
             version: <default> 2.1.5
           }
+        }
+        lint: <default> {
+          baseline: <default> null
+          config: <default> null
+          disable: <default> [
+          ]
+          version: <default> 32.5.3
+          warningsAsErrors: <default> false
         }
         maxSdk: <default> null
         minSdk: <default> 24

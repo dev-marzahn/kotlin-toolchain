@@ -7,8 +7,12 @@ Checks are tasks that validate your application or the code base and report any 
 
 ## Running checks
 
-To run checks, one can use the `check` command. If no arguments are provided, the command will launch all the tests
-(similar to the `test` command) and all the checks registered in the plugins.
+To run checks, use the `check` command. Without arguments, it runs the checks registered in the plugins and these
+built-in ones:
+
+- `tests` runs the tests, like the `test` command.
+- `lint` runs [Android Lint](../../product-types/android-app.md#checking-with-android-lint), if the project has an Android
+  module. To leave it out, use `--skip lint`.
 
 To run only a subset of checks, pass them as arguments to the `check` command:
 
@@ -24,6 +28,9 @@ If you want to run all the checks except some, you can use the `--skip` option:
 ```shell
 $ ./kotlin check --skip tests  # Will run all the checks except the built-in 'tests' checker
 ```
+
+`tests` and `lint` check the `debug` variant. To [choose another one](../../../cli/index.md#choosing-a-variant), use `-v`,
+as in `./kotlin check -v release`. The checks of plugins ignore this option.
 
 It is also possible to run checks only for some modules by passing the module name in the `--module` option (can be repeated):
 
@@ -41,17 +48,19 @@ To register a task as a check, add it to the `checks` section of the `plugin.yam
 
 ```yaml title="plugin.yaml"
 tasks:
-  lint:
+  codeStyle:
     action: !kotlinJavaLint
       sources: ${module.kotlinJavaSources}
 
 checks:
-  - lint  # Can be called via `./kotlin check lint`
+  - codeStyle  # Can be called via `./kotlin check codeStyle`
 
   # You can customize the name of the check using the full form
   - name: myLint  # Can be called via `./kotlin check myLint`
-    performedBy: lint
+    performedBy: codeStyle
 ```
 
 !!! note
     To fail a check, the underlying task should throw an exception during the task execution.
+
+In a project with an Android module, `check lint` and `check --skip lint` fail if a plugin names its check `lint` too.

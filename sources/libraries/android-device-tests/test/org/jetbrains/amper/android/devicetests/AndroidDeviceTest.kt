@@ -16,6 +16,8 @@ import org.junit.jupiter.api.condition.OS
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
+import kotlin.io.path.div
+import kotlin.io.path.readText
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
@@ -145,7 +147,12 @@ class AndroidDeviceTest {
     @Test
     @OptIn(ExperimentalCoroutinesApi::class)
     fun `a device that stops answering during a test ends the run, with the test as an error`() {
-        val adb = FakeAdb(directory).install(instrumentation = A_TEST_THAT_NEVER_ENDS, check = "sleep 600")
+        val checking = Gate(directory)
+        val detachedChild = directory / "detached-child"
+        val adb = FakeAdb(directory).install(
+            instrumentation = A_TEST_THAT_NEVER_ENDS,
+            check = "(sleep 600 & echo $! > '$detachedChild'); ${checking.waitInScript()}",
+        )
         val clock = TestCoroutineScheduler()
         val testStarted = CompletableDeferred<Unit>()
 
@@ -155,8 +162,14 @@ class AndroidDeviceTest {
                 device.runTests(testApp) { testStarted.complete(Unit) }
             }
             withTimeout(30.seconds) { testStarted.await() }
-            clock.advanceTimeBy(DeviceCheckInterval + MaxTimeToAnswer + 1.seconds)
-            withTimeout(30.seconds) { run.await() }
+            clock.advanceTimeBy(DeviceCheckInterval + 1.seconds)
+            checking.awaitScript()
+            clock.advanceTimeBy(MaxTimeToAnswer)
+            try {
+                withTimeout(30.seconds) { run.await() }
+            } finally {
+                ProcessHandle.of(detachedChild.readText().trim().toLong()).ifPresent { val _ = it.destroyForcibly() }
+            }
         }
 
         assertEquals(Reason.DeviceLost, run.failure?.reason)

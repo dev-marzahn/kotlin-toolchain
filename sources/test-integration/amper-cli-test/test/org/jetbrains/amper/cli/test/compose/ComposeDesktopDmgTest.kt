@@ -14,18 +14,17 @@ import org.jetbrains.amper.cli.test.utils.assertFileContentEquals
 import org.jetbrains.amper.cli.test.utils.assertStderrContains
 import org.jetbrains.amper.cli.test.utils.assertStdoutContains
 import org.jetbrains.amper.cli.test.utils.getTaskOutputPath
+import org.jetbrains.amper.cli.test.utils.noJvmToFallBackTo
 import org.jetbrains.amper.cli.test.utils.runSlowTest
 import org.jetbrains.amper.processes.output.ProcessOutputMode
 import org.jetbrains.amper.processes.runProcess
 import org.jetbrains.amper.system.info.SystemInfo
-import org.jetbrains.amper.test.JavaHomeMode
 import org.jetbrains.amper.test.MacOnly
 import org.jetbrains.amper.test.processes.LineAwaitingProcessOutputListener
 import org.jetbrains.amper.test.processes.TestReporterProcessOutputListener
 import org.jetbrains.amper.test.processes.checkExitCodeIsZero
 import org.junit.jupiter.api.Tag
 import java.nio.file.Path
-import kotlin.io.path.Path
 import kotlin.io.path.div
 import kotlin.io.path.extension
 import kotlin.io.path.listDirectoryEntries
@@ -47,7 +46,7 @@ class ComposeDesktopDmgTest : CliTestBase() {
         val result = runCli(
             projectDir = projectDir,
             "package", "--format=dmg",
-            amperJavaHomeMode = JavaHomeMode.Custom(Path("/no-java")),
+            amperJavaHomeMode = noJvmToFallBackTo,
         )
 
         val dmg = result.getTaskOutputPath(":desktop-app:dmgJvm") / "Example App-1.2.0.dmg"

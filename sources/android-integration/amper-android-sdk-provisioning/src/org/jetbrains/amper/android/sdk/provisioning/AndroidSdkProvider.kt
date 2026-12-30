@@ -77,6 +77,8 @@ data class FailedToAcceptAndroidLicense(
     override val type: BuildProblemType = BuildProblemType.Generic
 }
 
+private val packagesMutexGroup = StripedFileMutexGroup(256)
+
 /**
  * Provisions Android SDK packages into [sdkRoot].
  *
@@ -98,7 +100,6 @@ class AndroidSdkProvider(
     )
     private val repositories = AsyncConcurrentMap<AndroidSdkRepository, Repository>()
     private val packages = AsyncConcurrentMap<AndroidSdkPackageRequest, AndroidSdkResult>()
-    private val packagesMutexGroup = StripedFileMutexGroup(256)
     private val licenseHandlingMutex = StripedMutex()
     private val handledLicenses = mutableSetOf<AndroidLicenseId>()
 

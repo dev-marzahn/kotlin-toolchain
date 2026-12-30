@@ -1,0 +1,13 @@
+product: android/app
+
+apply:
+  - ../shared/lint.module-template.yaml
+
+settings:
+  android:
+    applicationId: com.example.app
+    lint:
+      version: 32.4.0
+      baseline: lint-baseline.xml
+      warningsAsErrors: true
+      disable: [ GradleDependency ]

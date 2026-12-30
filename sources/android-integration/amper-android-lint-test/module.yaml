@@ -1,0 +1,16 @@
+product: jvm/lib
+
+description: Tests the `android-lint` library with a real Lint, a real Android platform and a published AAR.
+
+apply:
+  - //sources/common.module-template.yaml
+
+test-dependencies:
+  - //sources/amper-problem-reporting
+  - //sources/android-integration/amper-android-sdk-provisioning
+  - //sources/core
+  - //sources/frontend/dr
+  - //sources/libraries/android-lint
+  - //sources/libraries/android-packaging
+  - //sources/libraries/incremental-cache
+  - //sources/test-base

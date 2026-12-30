@@ -17,6 +17,12 @@ settings@android:
         groupId: com.android.tools  # default
         packagingType: null  # default
         version: 2.1.5  # default version
+    lint:
+      baseline: null  # default
+      config: null  # default
+      disable: []  # default
+      version: 32.5.3  # default
+      warningsAsErrors: false  # default
     maxSdk: null  # default
     minSdk: 24  # default
     namespace: com.example.app  # default, from ${applicationId} @ module.yaml
@@ -471,6 +477,12 @@ settings@jvm+android+iosArm64+iosSimulatorArm64:
         groupId: com.android.tools  # default
         packagingType: null  # default
         version: 2.1.5  # default version
+    lint:
+      baseline: null  # default
+      config: null  # default
+      disable: []  # default
+      version: 32.5.3  # default
+      warningsAsErrors: false  # default
     maxSdk: null  # default
     minSdk: 24  # default
     namespace: null  # default, from ${applicationId}
@@ -729,6 +741,12 @@ settings@android:
         groupId: com.android.tools  # default
         packagingType: null  # default
         version: 2.1.5  # default version
+    lint:
+      baseline: null  # default
+      config: null  # default
+      disable: []  # default
+      version: 32.5.3  # default
+      warningsAsErrors: false  # default
     maxSdk: null  # default
     minSdk: 24  # default
     namespace: null  # default, from ${applicationId}

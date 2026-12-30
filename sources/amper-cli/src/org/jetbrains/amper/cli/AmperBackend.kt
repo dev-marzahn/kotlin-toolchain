@@ -17,6 +17,7 @@ import org.jetbrains.amper.engine.BuildTask
 import org.jetbrains.amper.engine.GenerateKlibsForIdeTask
 import org.jetbrains.amper.engine.MaybeBuildTypeAware
 import org.jetbrains.amper.engine.MaybePlatformAware
+import org.jetbrains.amper.engine.ModuleAware
 import org.jetbrains.amper.engine.PackageTask
 import org.jetbrains.amper.engine.PublishTask
 import org.jetbrains.amper.engine.RunTask
@@ -54,6 +55,8 @@ import org.jetbrains.amper.tasks.ProjectTasksBuilder
 import org.jetbrains.amper.tasks.PublishSettings
 import org.jetbrains.amper.tasks.TaskResult
 import org.jetbrains.amper.tasks.android.AndroidDeviceTestTask
+import org.jetbrains.amper.tasks.android.AndroidLintTask
+import org.jetbrains.amper.tasks.android.select
 import org.jetbrains.amper.tasks.android.withoutUnselectedDeviceTests
 import org.jetbrains.amper.tasks.compose.GenerateResClassTask
 import org.jetbrains.amper.tasks.compose.GenerateResourceAccessorsTask
@@ -473,7 +476,6 @@ class AmperBackend(
      * Called by the 'check' command.
      * Runs checks in the project.
      *
-     * The builtin check is "tests", which runs all tests (equivalent to `amper test`).
      * Custom checks are contributed by plugins via [org.jetbrains.amper.frontend.plugins.CheckFromPlugin].
      *
      * If [modules] is specified, only checks for those modules are run.
@@ -484,12 +486,27 @@ class AmperBackend(
         modules: Set<String>? = null,
         checkNames: Set<String>? = null,
         skip: Set<String> = emptySet(),
-        // TODO: arguments for tests, like buildType, filter, etc.
+        variant: String? = null,
     ) {
-        val selectedModules = modules?.map { model.getModuleByName(it) }?.toSet() ?: model.modules.toSet()
+        val taskIdsToRun = tasksToCheck(modules, checkNames, skip, variant)
+        if (taskIdsToRun.isEmpty()) {
+            userReadableError("No checks were found for the specified filters")
+        }
 
-        val allChecks = listOf(CheckEntry.Tests) + selectedModules.flatMap { it.checksFromPlugins }
-            .map(CheckEntry::Custom)
+        taskExecutor.runTasksAndReportOnFailure(taskIdsToRun)
+    }
+
+    internal fun tasksToCheck(
+        modules: Set<String>? = null,
+        checkNames: Set<String>? = null,
+        skip: Set<String> = emptySet(),
+        variant: String? = null,
+    ): Set<TaskId> {
+        val namedModules = modules?.mapToSet { model.getModuleByName(it) }
+        val selectedModules = namedModules ?: model.modules.toSet()
+        val requestedVariants = variant?.let { selectedModules.requireVariants(setOf(it)) }
+
+        val allChecks = CheckEntry.availableFor(selectedModules, model)
 
         // Resolve all user-provided names to qualified names
         val selectedChecks = checkNames?.flatMapTo(mutableSetOf()) {
@@ -501,24 +518,48 @@ class AmperBackend(
 
         val effectiveChecks = selectedChecks ?: (allChecks - skippedChecks)
 
-        val taskIdsToRun = effectiveChecks.flatMap { check ->
+        return effectiveChecks.flatMapTo(mutableSetOf()) { check ->
             when (check) {
                 is CheckEntry.Custom -> listOf(check.custom.performedBy)
-                CheckEntry.Tests ->
-                    taskGraph.tasks.filterIsInstance<TestTask>().filter {
-                        it.module in selectedModules && it.platform in currentHostRunnablePlatforms
-                    }.filterByVariantAndReport(
-                        explicit = null,
-                        default = BuildVariant.Debug,
-                    ).withoutUnselectedDeviceTests(modules).map { it.id }
+                CheckEntry.Tests -> testTasksToCheck(selectedModules, namedModules.orEmpty(), requestedVariants).map { it.id }
+                CheckEntry.AndroidLint ->
+                    lintTasksToCheck(selectedModules, namedModules.orEmpty(), requestedVariants).map { it.id }
             }
-        }.toSet()
-
-        if (taskIdsToRun.isEmpty()) {
-            userReadableError("No checks were found for the specified filters")
         }
+    }
 
-        taskExecutor.runTasksAndReportOnFailure(taskIdsToRun)
+    private fun testTasksToCheck(
+        selectedModules: Set<AmperModule>,
+        namedModules: Set<AmperModule>,
+        requestedVariants: Set<BuildVariant>?,
+    ): List<TestTask> {
+        val testTasks = taskGraph.tasks.filterIsInstance<TestTask>().filter {
+            it.module in selectedModules && it.platform in currentHostRunnablePlatforms
+        }.withoutUnselectedDeviceTests(namedModules.mapToSet { it.userReadableName })
+        val tasksToRun = testTasks.filterByVariantAndReport(explicit = requestedVariants, default = BuildVariant.Debug)
+        if (requestedVariants != null) warnAboutModulesLeftOut(CheckEntry.Tests, testTasks, tasksToRun)
+        return tasksToRun
+    }
+
+    private fun lintTasksToCheck(
+        selectedModules: Set<AmperModule>,
+        namedModules: Set<AmperModule>,
+        requestedVariants: Set<BuildVariant>?,
+    ): List<AndroidLintTask> {
+        val lintTasks = taskGraph.tasks.filterIsInstance<AndroidLintTask>()
+        val tasksToRun = lintTasks.select(requestedVariants ?: setOf(BuildVariant.Debug), selectedModules, namedModules)
+        if (requestedVariants != null) {
+            val selectedApps = lintTasks.filter { it.isOfApp && it.module in selectedModules }
+            warnAboutModulesLeftOut(CheckEntry.AndroidLint, selectedApps, tasksToRun)
+        }
+        return tasksToRun
+    }
+
+    private fun warnAboutModulesLeftOut(check: CheckEntry, candidates: List<ModuleAware>, tasksToRun: List<ModuleAware>) {
+        val modulesLeftOut = candidates.mapToSet { it.module } - tasksToRun.mapToSet { it.module }
+        if (modulesLeftOut.isEmpty()) return
+        val moduleNames = modulesLeftOut.map { it.userReadableName }.sorted().joinToString()
+        logger.warn("The check '${check.name}' leaves out modules without the requested variant: $moduleNames")
     }
 
     /**

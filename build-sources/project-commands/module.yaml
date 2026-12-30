@@ -47,6 +47,7 @@ plugins:
           # https://github.com/google/desugar_jdk_libs/blob/master/CHANGELOG.md
           # The desugar library spec format must be supported by the D8 version bundled with our AGP (see 'agp' in libs.versions.toml).
           desugarJdkLibs: 2.1.5
+          lint: 32.5.3
           # https://apilevels.com/ or Android Studio Project wizard should be consulted to choose the default.
           # Also, you might refer to [com.android.sdklib.SdkVersionInfo.RECOMMENDED_MIN_SDK_VERSION].
           minApiLevel: 24

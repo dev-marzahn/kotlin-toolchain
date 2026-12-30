@@ -6,14 +6,17 @@ package org.jetbrains.amper.processes
 
 import org.slf4j.LoggerFactory
 import java.io.IOException
+import java.nio.file.Path
 import java.util.concurrent.CompletableFuture
 import kotlin.io.path.Path
 import kotlin.io.path.div
 import kotlin.io.path.listDirectoryEntries
+import kotlin.io.path.readLines
 import kotlin.io.path.readText
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 
 private val logger = LoggerFactory.getLogger("ProcessHierarchy")
@@ -23,21 +26,26 @@ private val isWindows = osName.startsWith("Windows")
 private val isLinux = osName == "Linux"
 
 private val MaxTimeToSuspend = 1.seconds
+private val MaxTimeToFinishChildStarts = 100.milliseconds
 private val PollingInterval = 5.milliseconds
 private const val PollsPerZombieCheck = 20
 
+private const val TermSignalNumber = 15
+private const val TermSignal = 1uL shl (TermSignalNumber - 1)
+
+private val BusyStatesInPs = setOf('R', 'U')
+
 private enum class ProcessState { Running, Suspended, Ended }
 
-internal fun Process.destroyHierarchy(timeSource: TimeSource): Set<ProcessHandle> {
-    val root = toHandle()
-    return [root].endHierarchies(timeSource) { hierarchy ->
-        (hierarchy - root).forEach { it.destroy() }
-        destroy()
+internal fun Process.destroyHierarchy(timeSource: TimeSource): Set<ProcessHandle> =
+    [toHandle()].endHierarchies(suspendParents = { it.suspendOutsideTermBlocks(timeSource) }) { hierarchy ->
+        hierarchy.forEach { it.destroy() }
     }
-}
 
 internal fun Set<ProcessHandle>.destroyHierarchiesForcibly(timeSource: TimeSource) {
-    endHierarchies(timeSource) { hierarchy -> hierarchy.forEach { it.destroyForcibly() } }
+    endHierarchies(suspendParents = { it.suspendAll(timeSource) }) { hierarchy ->
+        hierarchy.forEach { it.destroyForcibly() }
+    }
 }
 
 internal fun Set<ProcessHandle>.awaitTermination(timeout: Duration, timeSource: TimeSource): Boolean =
@@ -46,7 +54,7 @@ internal fun Set<ProcessHandle>.awaitTermination(timeout: Duration, timeSource: 
     }
 
 private fun Collection<ProcessHandle>.endHierarchies(
-    timeSource: TimeSource,
+    suspendParents: (Collection<ProcessHandle>) -> Unit,
     end: (Set<ProcessHandle>) -> Unit,
 ): Set<ProcessHandle> {
     if (none { it.isAlive }) return []
@@ -54,18 +62,18 @@ private fun Collection<ProcessHandle>.endHierarchies(
         if (isWindows) {
             flatMapTo(mutableSetOf()) { [it] + it.descendants().toList() }.also(end)
         } else {
-            endWhileSuspended(timeSource, end)
+            endWhileSuspended(suspendParents, end)
         }
     }
 }
 
 private fun Collection<ProcessHandle>.endWhileSuspended(
-    timeSource: TimeSource,
+    suspendParents: (Collection<ProcessHandle>) -> Unit,
     end: (Set<ProcessHandle>) -> Unit,
 ): Set<ProcessHandle> {
     val hierarchy = mutableSetOf<ProcessHandle>()
     try {
-        suspendSoNoChildCanStart(hierarchy, timeSource)
+        suspendSoNoChildCanStart(hierarchy, suspendParents)
     } finally {
         try {
             end(hierarchy)
@@ -78,16 +86,43 @@ private fun Collection<ProcessHandle>.endWhileSuspended(
 
 private fun Collection<ProcessHandle>.suspendSoNoChildCanStart(
     hierarchy: MutableSet<ProcessHandle>,
-    timeSource: TimeSource,
+    suspendParents: (Collection<ProcessHandle>) -> Unit,
 ) {
     val parents = filter { it !in hierarchy && it.state() != ProcessState.Ended }
     if (parents.isEmpty()) return
     hierarchy += parents
-    parents.trySendSignal("STOP")
-    if (!pollUntil(MaxTimeToSuspend, timeSource) { parents.none { it.state() == ProcessState.Running } }) {
-        logger.warn("Cannot suspend all of the processes ${parents.pids()}, a child they start now may keep running")
+    suspendParents(parents)
+    parents.flatMap { it.children().toList() }.suspendSoNoChildCanStart(hierarchy, suspendParents)
+}
+
+private fun Collection<ProcessHandle>.suspendOutsideTermBlocks(timeSource: TimeSource) {
+    if (isLinux) {
+        suspendUntilNoneBlocksTerm(timeSource, deadline = timeSource.markNow() + MaxTimeToSuspend)
+    } else {
+        suspendAfterFinishingChildStarts(timeSource)
     }
-    parents.flatMap { it.children().toList() }.suspendSoNoChildCanStart(hierarchy, timeSource)
+}
+
+private tailrec fun Collection<ProcessHandle>.suspendUntilNoneBlocksTerm(timeSource: TimeSource, deadline: TimeMark) {
+    suspendAll(timeSource)
+    val blockingTerm = filter { it.state() != ProcessState.Ended && it.blocksTerm() }
+    if (blockingTerm.isEmpty() || deadline.hasPassedNow()) return
+    blockingTerm.trySendSignal("CONT")
+    blockingTerm.suspendUntilNoneBlocksTerm(timeSource, deadline)
+}
+
+private fun Collection<ProcessHandle>.suspendAfterFinishingChildStarts(timeSource: TimeSource) {
+    suspendAll(timeSource)
+    trySendSignal("CONT")
+    val _ = pollUntil(MaxTimeToFinishChildStarts, timeSource) { none { it.isBusyInPs() } }
+    suspendAll(timeSource)
+}
+
+private fun Collection<ProcessHandle>.suspendAll(timeSource: TimeSource) {
+    trySendSignal("STOP")
+    if (!pollUntil(MaxTimeToSuspend, timeSource) { none { it.state() == ProcessState.Running } }) {
+        logger.warn("Cannot suspend all of the processes ${pids()}, a child they start now may keep running")
+    }
 }
 
 private fun Collection<ProcessHandle>.trySendSignal(signal: String) {
@@ -122,9 +157,26 @@ private fun ProcessHandle.state(): ProcessState {
 private fun String.isZombie(): Boolean = startsWith("Z")
 
 private fun ProcessHandle.threadStatesFromProc(): List<String> =
-    Path("/proc/${pid()}/task").listDirectoryEntries().map { thread ->
-        (thread / "stat").readText().substringAfterLast(") ")
+    threadsInProc().map { thread -> (thread / "stat").readText().substringAfterLast(") ") }
+
+private fun ProcessHandle.blocksTerm(): Boolean =
+    try {
+        threadsInProc().any { thread -> (thread / "status").blockedSignals() and TermSignal != 0uL }
+    } catch (_: IOException) {
+        false
     }
+
+private fun ProcessHandle.isBusyInPs(): Boolean =
+    try {
+        stateFromPs().firstOrNull() in BusyStatesInPs
+    } catch (_: IOException) {
+        false
+    }
+
+private fun Path.blockedSignals(): ULong =
+    readLines().first { it.startsWith("SigBlk:") }.substringAfter(':').trim().toULong(radix = 16)
+
+private fun ProcessHandle.threadsInProc(): List<Path> = Path("/proc/${pid()}/task").listDirectoryEntries()
 
 private fun ProcessHandle.stateFromPs(): String =
     ProcessBuilder("ps", "-o", "stat=", "-p", "${pid()}")
