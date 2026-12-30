@@ -7,65 +7,27 @@ package org.jetbrains.amper.cli.commands
 import com.github.ajalt.clikt.core.Context
 import com.github.ajalt.clikt.core.subcommands
 import com.github.ajalt.clikt.core.terminal
-import com.github.ajalt.mordant.markdown.Markdown
-import com.github.ajalt.mordant.terminal.info
-import com.github.ajalt.mordant.terminal.success
-import com.github.ajalt.mordant.terminal.warning
-import org.jetbrains.amper.fus.consent.ConsentState
-import org.jetbrains.amper.fus.consent.FusConsent
+
+private const val NO_STATISTICS_MESSAGE = "This build of the Kotlin Toolchain sends no usage statistics."
 
 internal class DataCollectionConsentCommand : AmperSubcommand(name = "data-collection-consent") {
 
+    override val hiddenFromHelp: Boolean = true
+
     init {
-        subcommands(
-            GiveConsentCommand(),
-            RevokeConsentCommand(),
-            ShowConsentCommand(),
-        )
+        subcommands(["give", "revoke", "show"].map(::NoStatisticsCommand))
     }
 
-    override fun help(context: Context): String = "Change your consent to usage statistics data collection"
+    override fun help(context: Context): String = NO_STATISTICS_MESSAGE
 
     override suspend fun run() = Unit
 }
 
-private class GiveConsentCommand: AmperSubcommand(name = "give") {
+private class NoStatisticsCommand(name: String) : AmperSubcommand(name) {
 
-    override fun help(context: Context): String = "Give your consent to data collection"
-
-    override fun helpEpilog(context: Context): String =
-        "Running this command is gives consent to data collection as an answer to the following question:\n\n" +
-                FusConsent.PROMPT_BANNER_MARKDOWN_1_2
+    override fun help(context: Context): String = NO_STATISTICS_MESSAGE
 
     override suspend fun run() {
-        terminal.println(Markdown(FusConsent.PROMPT_BANNER_MARKDOWN_1_2))
-        FusConsent.setState(ConsentState.Accepted)
-        terminal.println()
-        terminal.success("You have accepted these terms.")
-    }
-}
-
-private class RevokeConsentCommand: AmperSubcommand(name = "revoke") {
-
-    override fun help(context: Context): String = "Revoke your consent to data collection"
-
-    override suspend fun run() {
-        FusConsent.setState(ConsentState.Rejected)
-    }
-}
-
-private class ShowConsentCommand: AmperSubcommand(name = "show") {
-
-    override fun help(context: Context): String = "Shows the current state of your consent regarding data collection"
-
-    override suspend fun run() {
-        terminal.println(Markdown(FusConsent.PROMPT_BANNER_MARKDOWN_1_2))
-        terminal.println()
-        val state = FusConsent.detect()
-        when (state) {
-            ConsentState.Accepted -> terminal.success("You have accepted these terms.")
-            ConsentState.Rejected -> terminal.warning("You have rejected these terms.")
-            null -> terminal.info("You have not yet answered this question.")
-        }
+        terminal.println(NO_STATISTICS_MESSAGE)
     }
 }

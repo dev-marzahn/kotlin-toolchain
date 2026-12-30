@@ -6,6 +6,7 @@ package org.jetbrains.amper.cli.test.fus
 
 import org.jetbrains.amper.agentdetection.Agent
 import org.jetbrains.amper.cli.test.utils.runSlowTest
+import org.junit.jupiter.api.Disabled
 import org.junit.jupiter.api.Tag
 import kotlin.io.path.absolutePathString
 import kotlin.io.path.createDirectories
@@ -15,6 +16,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
+@Disabled("The fork sends no usage statistics")
 @Tag("cli-test-group-fus")
 class CommandFusEventsTest : AbstractFusEventsTest() {
 

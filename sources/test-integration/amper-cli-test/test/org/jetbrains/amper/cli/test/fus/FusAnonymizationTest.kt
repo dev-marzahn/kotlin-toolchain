@@ -5,6 +5,7 @@
 package org.jetbrains.amper.cli.test.fus
 
 import org.jetbrains.amper.cli.test.utils.runSlowTest
+import org.junit.jupiter.api.Disabled
 import org.junit.jupiter.api.Tag
 import kotlin.io.path.absolute
 import kotlin.io.path.invariantSeparatorsPathString
@@ -27,6 +28,7 @@ private val Sha256HexRegex = Regex("""[0-9a-f]{64}""")
  * so these tests compare the reported events with the ones that the FUS client recorded, which are the ones that
  * are effectively sent to the FUS servers.
  */
+@Disabled("The fork sends no usage statistics")
 @Tag("cli-test-group-fus")
 class FusAnonymizationTest : AbstractFusEventsTest() {
 

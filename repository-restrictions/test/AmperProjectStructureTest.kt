@@ -10,7 +10,6 @@ import org.jetbrains.amper.frontend.Fragment
 import org.jetbrains.amper.frontend.LocalModuleDependency
 import org.jetbrains.amper.frontend.MavenDependency
 import org.jetbrains.amper.frontend.Notation
-import org.jetbrains.amper.frontend.schema.ProductType
 import org.jetbrains.amper.frontend.schema.Repository.Companion.SpecialMavenLocalUrl
 import org.jetbrains.amper.test.Dirs
 import org.jetbrains.amper.test.runTestWithMdc
@@ -314,8 +313,6 @@ class AmperProjectStructureTest {
         assertTrue("mavenLocal repository must not be used for resolution") {
             readAmperProjectModel()
                 .modules
-                // plugins declare mavenLocal when the version is SNAPSHOT to resolve amper-extensibility-api.
-                .filterNot { it.type == ProductType.JVM_AMPER_PLUGIN }
                 .flatMap { it.mavenResolveRepositories }
                 .none { it.url == SpecialMavenLocalUrl }
         }

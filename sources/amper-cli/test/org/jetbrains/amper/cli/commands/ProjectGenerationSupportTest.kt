@@ -8,9 +8,13 @@ import com.github.ajalt.clikt.core.PrintMessage
 import com.github.ajalt.mordant.terminal.Terminal
 import com.github.ajalt.mordant.terminal.TerminalRecorder
 import org.jetbrains.amper.system.info.OsFamily
+import org.jetbrains.amper.wrapper.AmperWrappers
+import org.jetbrains.amper.wrapper.GitHubRelease
 import org.junit.jupiter.api.io.TempDir
+import org.slf4j.helpers.NOPLogger
 import java.nio.file.Path
 import kotlin.io.path.Path
+import kotlin.io.path.createDirectory
 import kotlin.io.path.div
 import kotlin.io.path.exists
 import kotlin.io.path.readText
@@ -52,6 +56,25 @@ class ProjectGenerationSupportTest {
         val prefix = cdPrefix(Path("/work/My App"), workingDir = Path("/work"), osFamily = OsFamily.Windows)
 
         assertEquals("cd \"My App\"; ", prefix)
+    }
+
+    @Test
+    fun `a new project pins the release that creates it`() {
+        val release = GitHubRelease("v100.0.0", macosAarch64Sha256 = "a".repeat(64), linuxX64Sha256 = "b".repeat(64))
+        val installation = (tempDir / "installation").createDirectory()
+        AmperWrappers.generate(installation, "100.0.0", amperDistTgzSha256 = "c".repeat(64), release = release)
+        val project = (tempDir / "project").createDirectory()
+
+        assertTrue(generateWrapperScripts(project, NOPLogger.NOP_LOGGER, pinningScript = installation / "kotlin"))
+
+        listOf("kotlin", "kotlin.bat").forEach { script ->
+            assertEquals((installation / script).readText(), (project / script).readText())
+        }
+    }
+
+    @Test
+    fun `a CLI that no script pins creates a project without scripts`() {
+        assertFalse(generateWrapperScripts(tempDir, NOPLogger.NOP_LOGGER, pinningScript = null))
     }
 
     @Test

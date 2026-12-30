@@ -18,6 +18,7 @@ data class AmperWrapperData private constructor(
     val version: String,
     val sha256: String,
     val path: Path,
+    val release: GitHubRelease?,
 ) {
     companion object {
         /**
@@ -45,17 +46,31 @@ data class AmperWrapperData private constructor(
             val type = WrapperType.entries.first { it.wrapperFileName == wrapperPath.name }
             val wrapperText = wrapperPath.readText()
 
+            fun requiredPin(name: String): String =
+                checkNotNull(type.findPin(name, wrapperText)) { "Missing $name in the $wrapperPath" }
+
             // If any error arises from here, that means the wrapper format has changed and things need to be adjusted.
             return AmperWrapperData(
-                version = checkNotNull(type.versionRegex.find(wrapperText)) {
-                    "Missing kotlin_cli_version in the $wrapperPath"
-                }.groupValues[1],
-                sha256 = checkNotNull(type.checkSumRegex.find(wrapperText)){
-                    "Missing kotlin_cli_sha256 in the $wrapperPath"
-                }.groupValues[1],
+                version = requiredPin("kotlin_cli_version"),
+                sha256 = requiredPin("kotlin_cli_sha256"),
                 path = wrapperPath,
+                release = type.findPin("kotlin_cli_release_tag", wrapperText)?.let { tag ->
+                    GitHubRelease(
+                        tag = tag,
+                        macosAarch64Sha256 = requiredPin("kotlin_cli_macos_aarch64_sha256"),
+                        linuxX64Sha256 = requiredPin("kotlin_cli_linux_x64_sha256"),
+                    )
+                },
             )
         }
+
+        fun parseIfWrapper(path: Path): AmperWrapperData? {
+            val isWrapper = path.isRegularFile() && WrapperType.entries.any { it.wrapperFileName == path.name }
+            return if (isWrapper) parse(path) else null
+        }
+
+        private fun WrapperType.findPin(name: String, wrapperText: String): String? =
+            "^$assignmentPrefix$name=(.+)$".toRegex(RegexOption.MULTILINE).find(wrapperText)?.groupValues[1]
 
         private fun wrapperTypeForCurrentPlatform() = when (SystemInfo.CurrentHost.family) {
             OsFamily.Windows -> WrapperType.KotlinBatch
@@ -66,20 +81,11 @@ data class AmperWrapperData private constructor(
         }
 
         private enum class WrapperType(
-            val versionRegex: Regex,
-            val checkSumRegex: Regex,
+            val assignmentPrefix: String,
             val wrapperFileName: String,
         ) {
-            KotlinBatch(
-                versionRegex = "^set kotlin_cli_version=(.*)$".toRegex(RegexOption.MULTILINE),
-                checkSumRegex = "^set kotlin_cli_sha256=(.*)$".toRegex(RegexOption.MULTILINE),
-                wrapperFileName = "kotlin.bat"
-            ),
-            KotlinSh(
-                versionRegex = "^kotlin_cli_version=(.*)$".toRegex(RegexOption.MULTILINE),
-                checkSumRegex = "^kotlin_cli_sha256=(.*)$".toRegex(RegexOption.MULTILINE),
-                wrapperFileName = "kotlin"
-            ),
+            KotlinBatch(assignmentPrefix = "set ", wrapperFileName = "kotlin.bat"),
+            KotlinSh(assignmentPrefix = "", wrapperFileName = "kotlin"),
         }
     }
 }

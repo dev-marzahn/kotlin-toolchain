@@ -17,12 +17,13 @@ No installation needed, no matter their OS.
 The **Kotlin wrapper script** is a small file (`kotlin` or `kotlin.bat`) that downloads and runs the actual Kotlin CLI 
 application[^1], and serves as an entry point for all Kotlin CLI commands.
 
-Of course, the Kotlin CLI application is only downloaded once (per version) and subsequent calls to the wrapper
+Of course, the Kotlin CLI application is only downloaded once (per release) and subsequent calls to the wrapper
 immediately delegate to it.
 
-[^1]: The Kotlin CLI is, at the moment, a JVM application. The Kotlin Toolchain distribution is therefore a bunch of JAR
-      files, and they need a Java Runtime Environment (JRE) to run. This is an implementation detail and may change in 
-      the future, so you should not rely on it.
+[^1]: On macOS with Apple Silicon and on Linux x64, the Kotlin CLI is a native executable, which hands over to the JVM for
+      the work that needs one. On other systems it is a JVM application. The Java Runtime Environment (JRE) that runs it is
+      downloaded when it is first needed. This is an implementation detail and may change in the future, so you should not
+      rely on it.
 
 ## Project-local version detection
 
@@ -30,8 +31,8 @@ The wrapper script is the source of truth for the version of the Kotlin Toolchai
 A globally installed Kotlin CLI (for instance, installed [via SDKMAN or the installer script](index.md#installation)) 
 doesn't blindly use its own version. When run, it searches the current directory and its ancestors for a project 
 (a directory with a `project.yaml` or `module.yaml` file) containing its own `kotlin` wrapper script.
-If it finds one, it reads the Kotlin Toolchain version and distribution checksum from that wrapper and uses them
-instead of its own, so the project is built with the version it declares.
+If it finds one, it reads the Kotlin Toolchain version, its release tag and the distribution checksums from that wrapper and
+uses them instead of its own, so the project is built with the version it declares.
 
 ## Concurrency
 
@@ -64,7 +65,8 @@ This location can be customized by setting the `KOTLIN_SHARED_CACHE_DIR` environ
 ## Cleaning old data
 
 If you often update the Kotlin CLI, old distribution versions pile up in the machine-wide caches over time.
-The same happens with old telemetry and downloaded tools.
+The same happens with downloaded tools and with telemetry: the trace files of commands that don't write to a project's logs,
+such as `kotlin clean`.
 
 Use `kotlin clean --old --shared` to remove such old data.
 The distributions that the current command runs from are never removed.
@@ -111,7 +113,7 @@ Each variable affects everything downloaded from its repository.
 |----------------------------------------------|--------------------------------------------------------|---------------------------------------------------------------------------------------------------|
 | `KOTLIN_DEFAULT_MAVEN_CENTRAL_URL`           | `https://repo1.maven.org/maven2`                       | Maven Central: the default dependency repository, Kotlin compiler artifacts, tooling              |
 | `KOTLIN_TOOLCHAIN_GOOGLE_REPOSITORY_URL`               | `https://maven.google.com`                             | Google Maven: the default dependency repository, Android tooling                                  |
-| `KOTLIN_TOOLCHAIN_REPOSITORY_URL`   | `https://packages.jetbrains.team/maven/p/amper/amper`        | Kotlin Toolchain artifacts: tooling, plugin dependencies |
+| `KOTLIN_TOOLCHAIN_REPOSITORY_URL`   | `https://packages.jetbrains.team/maven/p/amper/amper`        | The developer tools of [Compose Hot Reload](../user-guide/builtin-tech/compose-multiplatform.md#compose-hot-reload), together with Maven Central and Google Maven |
 | `KOTLIN_TOOLCHAIN_KT_BOOTSTRAP_REPOSITORY_URL`            | `https://packages.jetbrains.team/maven/p/kt/bootstrap` | Kotlin `-dev-` versions: compiler artifacts and Kotlin/Native distributions                       |
 | `KOTLIN_TOOLCHAIN_ANDROID_DOWNLOAD_URL_ROOT` | `https://dl.google.com`                                | Android SDK packages and system images                                                            |
 | `KOTLIN_TOOLCHAIN_JETBRAINS_DOWNLOAD_URL`                     | `https://download.jetbrains.com`                       | The JetBrains CDN: the list of JDKs available for [provisioning](../user-guide/advanced/jdk-provisioning.md) |
@@ -123,11 +125,13 @@ The Kotlin Toolchain appends the rest of the path, such as the version and file 
 
 | Environment variable                  | Default                                                       | Used for                                                     |
 |---------------------------------------|---------------------------------------------------------------|--------------------------------------------------------------|
-| `KOTLIN_CLI_DOWNLOAD_ROOT`            | `https://packages.jetbrains.team/maven/p/amper/amper`              | Kotlin wrapper scripts and distribution in `kotlin update`   |
-| `KOTLIN_TOOLCHAIN_NODE_JS_DIST_URL`             | `https://nodejs.org/dist`                                     | Node.js (artifact location: `<URL>/v$version/node-v$version-$os-$arch.$extension"`)                                                     |
-| `KOTLIN_TOOLCHAIN_PNPM_DOWNLOAD_ROOT_URL`       | `https://github.com/pnpm/pnpm/releases/download`              | pnpm (artifact location: `<URL>/v$version/pnpm-$os-$arch.$extension"`)                                                       |
+| `KOTLIN_CLI_DOWNLOAD_ROOT`            | `https://github.com/dev-marzahn/kotlin-toolchain/releases/download` | The [Kotlin Toolchain distribution](#customizing-the-kotlin-toolchain-distribution-url), and the wrapper scripts that `kotlin update` installs |
+| `KOTLIN_CLI_JRE_DOWNLOAD_ROOT`        | `https:/`                                                     | The [JRE that runs the Kotlin CLI](#customizing-the-jre-used-to-run-the-kotlin-cli) (artifact location: `<URL>/cdn.azul.com/zulu/bin/zulu$zuluVersion-ca-jre$version-${os}_$arch.$extension`) |
+| `KOTLIN_TOOLCHAIN_KOTLIN_RELEASES_DOWNLOAD_ROOT_URL` | `https://github.com/JetBrains/kotlin/releases/download` | The native Kotlin compiler, for a Kotlin version whose compiler the distribution doesn't contain (artifact location: `<URL>/v$version/kotlin-compiler-graalvm-native-image-$system-$version.$extension`) |
+| `KOTLIN_TOOLCHAIN_NODE_JS_DIST_URL`             | `https://nodejs.org/dist`                                     | Node.js (artifact location: `<URL>/v$version/node-v$version-$os-$arch.$extension`)                                                     |
+| `KOTLIN_TOOLCHAIN_PNPM_DOWNLOAD_ROOT_URL`       | `https://github.com/pnpm/pnpm/releases/download`              | pnpm (artifact location: `<URL>/v$version/pnpm-$os-$arch.$extension`)                                                       |
 | `KOTLIN_TOOLCHAIN_XCBEAUTIFY_DOWNLOAD_ROOT_URL` | `https://github.com/cpisciotta/xcbeautify/releases/download`  | xcbeautify (iOS builds. artifact location: `<URL>/$version/xcbeautify-$version-$arch-apple-macosx.zip`)                                      |
-| `KOTLIN_TOOLCHAIN_JAEGER_DOWNLOAD_ROOT_URL`     | `https://github.com/jaegertracing/jaeger/releases/download`   | Jaeger (`kotlin tool jaeger`, artifact location: `<URL>v$version/jaeger-$version-$os-$arch.tar.gz`)                                |
+| `KOTLIN_TOOLCHAIN_JAEGER_DOWNLOAD_ROOT_URL`     | `https://github.com/jaegertracing/jaeger/releases/download`   | Jaeger (`kotlin tool jaeger`, artifact location: `<URL>/v$version/jaeger-$version-$os-$arch.tar.gz`)                                |
 
 The `--repository` option of `kotlin update` takes precedence over `KOTLIN_CLI_DOWNLOAD_ROOT`.
 
@@ -137,8 +141,7 @@ A mirror specified by an environment variable must keep the layout of the origin
 
 !!! danger "Use at your own risk"
 
-    While the Kotlin CLI currently is a JVM application, this may change in the future and all the functionality below will break
-    without notice (for instance, we could publish the Kotlin CLI as a GraalVM native image).
+    How the Kotlin CLI runs is an implementation detail, so the functionality below can change or break without notice.
 
     Moreover, using these customization features is generally not recommended and may break the Kotlin Toolchain in unexpected ways, 
     including the Kotlin Toolchain update mechanism.
@@ -146,6 +149,7 @@ A mirror specified by an environment variable must keep the layout of the origin
 ### Customizing the Kotlin CLI's own JVM options
 
 To add JVM options to the JVM running the Kotlin CLI, use the `KOTLIN_CLI_JAVA_OPTIONS` environment variable.
+If it is set, the CLI runs on the JVM even if the distribution contains it as a native executable.
 
 ### Customizing the JRE used to run the Kotlin CLI
 
@@ -154,15 +158,29 @@ Customizing this variable prevents the auto-provisioning of a JRE by the Kotlin 
 to provide a valid JRE. The requirements for the JRE are subject to change without notice and are not documented at the
 moment.
 
-You can look inside the wrapper scripts to see which JRE is provisioned.
+You can look inside `bin/launcher.sh` in the distribution to see which JRE is provisioned.
 
 ### Customizing the Kotlin Toolchain distribution URL
 
-The Kotlin Toolchain distribution is downloaded from a Maven repository by fetching the following URL:
+The wrapper script downloads the Kotlin Toolchain distribution by fetching the following URL:
 ```
-$KOTLIN_CLI_DOWNLOAD_ROOT/org/jetbrains/kotlin/kotlin-cli/${version}/kotlin-cli-${version}-dist.tgz
+$KOTLIN_CLI_DOWNLOAD_ROOT/${tag}/kotlin-cli-${version}-${system}.tgz
 ```
-By default, `$KOTLIN_CLI_DOWNLOAD_ROOT` is `https://packages.jetbrains.team/maven/p/amper/amper`.
-Changing this variable allows you to use your own Maven repository to host the Kotlin Toolchain distribution.
+
+- `$KOTLIN_CLI_DOWNLOAD_ROOT` is `https://github.com/dev-marzahn/kotlin-toolchain/releases/download` by default, GitHub's
+  address for the files of this fork's releases. Set the variable to download from a server of your own.
+- `${tag}` and `${version}` are in the wrapper script. The tag of version `100.0.0` is `v100.0.0`, that of the nightly is
+  `nightly`.
+- `${system}` is `macos-aarch64` on macOS with Apple Silicon, `linux-x64` on Linux x64, and `jvm` everywhere else.
+
+Wherever the file comes from, the script runs it only if it has the checksum that the script contains.
+
+`kotlin update` downloads the scripts `kotlin` and `kotlin.bat` from the folder of the release's tag. Those of the newest
+stable release are in the folder `latest`. If the URL ends in `/download`, they are in `latest/download` next to that
+folder instead, as on GitHub.
+
+The wrapper scripts of a version that JetBrains published contain no tag. If a project has such scripts, a globally
+installed `kotlin` of this fork builds it only if `KOTLIN_CLI_DOWNLOAD_ROOT` is set to the Maven repository that has the
+version.
 
 This is, again, not recommended — please use with care.

@@ -8,6 +8,9 @@ This is a fork of [JetBrains' Kotlin Toolchain](https://github.com/JetBrains/kot
 - It can ship the CLI and the Kotlin, Java and Kotlin/Native compilers as native executables. The CLI hands over to the
   JVM for the work that needs one.
 - Its native compiler recompiles only the Kotlin files that a change affects.
+- Its [`update` command](docs/src/cli/index.md#updating-the-kotlin-toolchain-to-a-newer-version) looks for versions among
+  the fork's releases, not those of JetBrains.
+- It sends no usage statistics and doesn't ask about them.
 
 The fork's work is on the `no-gradle` branch: start from it and open pull requests against it. `main` is JetBrains' own
 branch and takes no changes of the fork.
@@ -32,7 +35,8 @@ The result is in `build/tasks/_amper-cli_buildUnpacked@amper-distribution/dist` 
 
 The distribution contains three native executables: `kotlin-cli`, `kotlin-compiler` (Kotlin/JVM and Java) and
 `konan-compiler` (Kotlin/Native). They are built for macOS on Apple Silicon and for Linux x64, each on a machine of that
-kind. They aren't offered for download.
+kind. If the [fork's releases page](https://github.com/dev-marzahn/kotlin-toolchain/releases) has no archive with them for
+your system, build them yourself.
 
 Building them needs:
 
@@ -59,17 +63,64 @@ which only Oracle GraalVM supports. When you update the bundled Kotlin version, 
 
 ### Using a build in another project
 
-Run `bin/launcher.sh` of either result from the project's folder, with the arguments you would give to `./kotlin`, and
-set `KOTLIN_CLI_WRAPPER_PATH` to its absolute path:
+Run `bin/launcher.sh` of either result from the project's folder, with the arguments you would give to `./kotlin`:
 
 ```bash
-launcher=/path/to/kotlin-toolchain/build/tasks/_amper-cli_buildUnpacked@amper-distribution/dist/bin/launcher.sh
-KOTLIN_CLI_WRAPPER_PATH="$launcher" "$launcher" build
+/path/to/kotlin-toolchain/build/tasks/_amper-cli_buildUnpacked@amper-distribution/dist/bin/launcher.sh build
 ```
 
-`./kotlin` sets this variable itself, the launcher doesn't. Without it, iOS app builds and `update` can fail: Xcode
-calls the toolchain back through that path, and `update` compares it with the scripts it replaces. If an iOS app has no
-`module.xcodeproj`, the build generates one that contains the path to the launcher, so don't commit that one.
+If an iOS app has no `module.xcodeproj`, the build generates one that contains the path to the launcher, so don't commit
+that one. A project created with `init` or `new` through the launcher gets no `kotlin` and `kotlin.bat`.
+
+### The archives and scripts of a version
+
+A project's `kotlin` and `kotlin.bat` name one version of the toolchain. They download its archive for the machine they
+run on and check the archive's checksum. A version has three archives:
+
+| Archive | For | Command |
+| --- | --- | --- |
+| `kotlin-cli-<version>-macos-aarch64.tgz` | macOS on Apple Silicon, with the native executables | `packNativeArchive`, on such a Mac |
+| `kotlin-cli-<version>-linux-x64.tgz` | Linux x64, with the native executables | `packNativeArchive`, on such a machine |
+| `kotlin-cli-<version>-jvm.tgz` | every other system, runs on the JVM | `packJvmArchive`, on any machine |
+
+`KOTLIN_TOOLCHAIN_VERSION` sets the version, which looks like `100.0.0` or `100.0.0+5.abc1234`. `packNativeArchive` needs
+what [the native executables](#with-the-native-executables) need:
+
+```bash
+export KOTLIN_TOOLCHAIN_VERSION=100.0.0
+./kotlin do packJvmArchive
+GRAALVM_HOME=/path/to/graalvm ./kotlin do packNativeArchive
+```
+
+Each command writes its archive to `build/tasks/_amper-cli_<command>@amper-distribution`. The scripts contain the
+checksums of all three archives, and `generateReleaseScripts` fails if one is missing. `packNativeArchive` makes only the
+archive of the system it runs on, so run it on both kinds of machine and copy the three archives to one folder.
+
+To try a version without the archive of the other system, put a copy of the JVM archive under the missing name. Then use
+the scripts only on systems whose archive is real.
+
+Generate the scripts with the same version, and with the tag that is part of the address they download from:
+
+```bash
+export KOTLIN_TOOLCHAIN_VERSION=100.0.0
+export KOTLIN_TOOLCHAIN_RELEASE_TAG=v100.0.0
+export KOTLIN_TOOLCHAIN_ARCHIVES_DIR=/path/to/releases/v100.0.0
+./kotlin do generateReleaseScripts
+```
+
+`kotlin` and `kotlin.bat` are then in `build/tasks/_amper-cli_generateReleaseScripts@amper-distribution`. The address they
+download from is `https://github.com/dev-marzahn/kotlin-toolchain/releases/download/<tag>`. To use archives that aren't
+there, serve the folder that contains the folder named like the tag:
+
+```bash
+python3 -m http.server 8099 --bind 127.0.0.1 --directory /path/to/releases
+```
+
+Then copy both scripts into a project and run this from its folder:
+
+```bash
+KOTLIN_CLI_DOWNLOAD_ROOT=http://127.0.0.1:8099 ./kotlin build
+```
 
 ## Checking a change
 

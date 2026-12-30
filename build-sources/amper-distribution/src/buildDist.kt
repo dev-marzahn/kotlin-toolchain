@@ -47,7 +47,7 @@ fun buildDist(
     )
 }
 
-private fun Path.tarGzTo(archivePath: Path) {
+internal fun Path.tarGzTo(archivePath: Path) {
     TarArchiveOutputStream(GZIPOutputStream(archivePath.outputStream().buffered())).use { tarStream ->
         walk().filter { it.isRegularFile() }.forEach { file ->
             tarStream.writeFile(file, file.relativeTo(this).pathString)
