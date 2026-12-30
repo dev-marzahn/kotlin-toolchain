@@ -9,8 +9,9 @@ import org.jetbrains.amper.engine.Compilation
 import org.jetbrains.amper.engine.CompilationTaskName
 import org.jetbrains.amper.engine.ExecutionPool
 import org.jetbrains.amper.engine.Task
+import org.jetbrains.amper.engine.TaskDependency
 import org.jetbrains.amper.engine.TaskGraphExecutionContext
-import org.jetbrains.amper.engine.requireSingleDependency
+import org.jetbrains.amper.engine.result
 import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.frontend.dr.resolver.ModuleDependencies.Companion.toRepository
 import org.jetbrains.amper.incrementalcache.IncrementalCache
@@ -25,12 +26,13 @@ internal class ProvideAndroidLintTask(
     private val mavenResolver: CliReportingMavenResolver,
     private val incrementalCache: IncrementalCache,
     private val androidSdkHome: Path,
+    private val compilerRuntime: TaskDependency<ProvideKotlinCompilerRuntimeTask.Result>,
 ) : Task<ProvideAndroidLintTask.Result> {
     override val executionPool: ExecutionPool
         get() = ExecutionPool.IoIntensive
 
     context(executionContext: TaskGraphExecutionContext)
-    override suspend fun run(dependenciesResult: List<TaskResult>): Result {
+    override suspend fun run(): Result {
         val version = module.androidMainFragment().settings.android.lint.version
         val repositories = module.mavenResolveRepositories.map { it.toRepository() }.distinct()
         val classpath = incrementalCache.execute(
@@ -46,8 +48,7 @@ internal class ProvideAndroidLintTask(
                 resolveSourceMoniker = "Android Lint $version",
             ).toIncrementalCacheResult()
         }.outputFiles
-        val jdk = dependenciesResult.requireSingleDependency<ProvideKotlinCompilerRuntimeTask.Result>().jdk
-        return Result(AndroidLint(version, classpath, jdk.homeDir, androidSdkHome))
+        return Result(AndroidLint(version, classpath, compilerRuntime.result.jdk.homeDir, androidSdkHome))
     }
 
     class Result(val lint: AndroidLint) : TaskResult

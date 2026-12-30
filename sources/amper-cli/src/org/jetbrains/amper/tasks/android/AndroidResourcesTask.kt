@@ -26,12 +26,15 @@ import org.jetbrains.amper.engine.Compilation
 import org.jetbrains.amper.engine.CompilationTaskName
 import org.jetbrains.amper.engine.ExecutionPool
 import org.jetbrains.amper.engine.Task
+import org.jetbrains.amper.engine.TaskDependency
 import org.jetbrains.amper.engine.TaskGraphExecutionContext
+import org.jetbrains.amper.engine.result
 import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.frontend.schema.effectiveNamespace
 import org.jetbrains.amper.incrementalcache.IncrementalCache
 import org.jetbrains.amper.tasks.ClasspathElementType
 import org.jetbrains.amper.tasks.ClasspathProvider
+import org.jetbrains.amper.tasks.ResolveExternalDependenciesTask
 import org.jetbrains.amper.tasks.TaskOutputRoot
 import org.jetbrains.amper.tasks.TaskResult
 import org.jetbrains.amper.util.BuildType
@@ -51,6 +54,9 @@ internal class AndroidResourcesTask(
     private val incrementalCache: IncrementalCache,
     private val userCacheRoot: AmperUserCacheRoot,
     private val taskOutputRoot: TaskOutputRoot,
+    private val buildTools: TaskDependency<GetAndroidPlatformFileFromPackageTask.Result>,
+    private val platformJar: TaskDependency<GetAndroidPlatformJarTask.Result>,
+    private val externalDependencies: TaskDependency<ResolveExternalDependenciesTask.Result>,
 ) : Task<AndroidResourcesTask.Result> {
     override val executionPool: ExecutionPool
         get() = ExecutionPool.CpuIntensive
@@ -59,9 +65,10 @@ internal class AndroidResourcesTask(
         get() = (taskOutputRoot.path / "google-services-res").takeIf { app.googleServicesConfiguration.exists() }
 
     context(executionContext: TaskGraphExecutionContext)
-    override suspend fun run(dependenciesResult: List<TaskResult>): Result {
-        val androidJar = dependenciesResult.androidJar()
-        val buildTools = dependenciesResult.androidBuildTools()
+    override suspend fun run(): Result {
+        val androidJar = platformJar.result.androidJar
+        val buildTools = buildTools.result.packageDirectory
+        val resolvedDependencies = externalDependencies.result
         val linkedResources = LinkedResources(taskOutputRoot.path)
         val rClasses = taskOutputRoot.path / "R.jar"
         val mergedManifest = taskOutputRoot.path / "AndroidManifest.xml"
@@ -74,13 +81,13 @@ internal class AndroidResourcesTask(
                 "modules" to androidModuleDependencies.joinToString { it.requirementsForCache() },
                 "deviceTestManifest" to app.deviceTestManifest.orEmpty(),
             ),
-            inputFiles = dependenciesResult.externalLibraryArchives() +
+            inputFiles = resolvedDependencies.libraryArchives +
                     listOf(androidJar, app.googleServicesConfiguration) +
                     app.foldersByDecreasingPriority.flatMap { [it.manifest, it.androidResources] },
         ) {
             taskOutputRoot.path.deleteRecursively()
             taskOutputRoot.path.createDirectories()
-            val aars = dependenciesResult.externalAndroidLibraries().aars
+            val aars = resolvedDependencies.androidLibraries().aars
             reportingPackagingErrors {
                 checkRequirements(aars)
                 mergeManifests(aars, mergedManifest, manifestOrigins)

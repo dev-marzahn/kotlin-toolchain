@@ -11,8 +11,9 @@ import org.jetbrains.amper.engine.BuildVariantAware
 import org.jetbrains.amper.engine.Compilation
 import org.jetbrains.amper.engine.CompilationTaskName
 import org.jetbrains.amper.engine.ExecutionPool
+import org.jetbrains.amper.engine.TaskDependency
 import org.jetbrains.amper.engine.TaskGraphExecutionContext
-import org.jetbrains.amper.engine.requireSingleDependency
+import org.jetbrains.amper.engine.result
 import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.frontend.Platform
 import org.jetbrains.amper.incrementalcache.IncrementalCache
@@ -27,6 +28,8 @@ internal class AndroidApkTask(
     private val app: AndroidApp,
     private val incrementalCache: IncrementalCache,
     private val taskOutputRoot: TaskOutputRoot,
+    private val code: TaskDependency<AndroidAppCodeProvider>,
+    private val staticContent: TaskDependency<AndroidStaticContentTask.Result>,
 ) : BuildTask<AndroidApkTask.Result>, BuildVariantAware {
     override val module: AmperModule
         get() = app.module
@@ -40,9 +43,9 @@ internal class AndroidApkTask(
         get() = ExecutionPool.CpuIntensive
 
     context(executionContext: TaskGraphExecutionContext)
-    override suspend fun run(dependenciesResult: List<TaskResult>): Result {
+    override suspend fun run(): Result {
         val apk = taskOutputRoot.path / "${module.userReadableName}-${variant.name}.apk"
-        val contents = dependenciesResult.appContents()
+        val contents = appContents(code.result.code, staticContent.result)
 
         incrementalCache.execute(
             key = taskName.id.value,
@@ -55,10 +58,10 @@ internal class AndroidApkTask(
             IncrementalCache.ExecutionResult([apk])
         }
         checkNativeLibAbiConsistency(module, [apk])
-        return Result(module, apk)
+        return Result(apk)
     }
 
-    class Result(val module: AmperModule, val apk: Path) : TaskResult
+    class Result(val apk: Path) : TaskResult
 
     class Name(compilation: Compilation) : CompilationTaskName<Result>(
         compilation = compilation,
@@ -67,14 +70,11 @@ internal class AndroidApkTask(
     )
 }
 
-private fun List<TaskResult>.appContents(): AppContents {
-    val code = requireSingleDependency<AndroidAppCodeProvider>().code
-    return AppContents(
-        linkedResources = code.linkedResources,
-        dexArchives = code.dexArchives,
-        staticContent = requireSingleDependency<AndroidStaticContentTask.Result>().content,
-        javaResources = code.javaResources,
-    )
-}
+private fun appContents(code: AndroidAppCode, staticContent: AndroidStaticContentTask.Result) = AppContents(
+    linkedResources = code.linkedResources,
+    dexArchives = code.dexArchives,
+    staticContent = staticContent.content,
+    javaResources = code.javaResources,
+)
 
 internal fun AppContents.files(): List<Path> = dexArchives + listOf(linkedResources, staticContent, javaResources)

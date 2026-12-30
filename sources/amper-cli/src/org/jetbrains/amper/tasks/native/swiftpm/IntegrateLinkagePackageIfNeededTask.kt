@@ -7,20 +7,22 @@ package org.jetbrains.amper.tasks.native.swiftpm
 import com.github.ajalt.mordant.terminal.Terminal
 import org.jetbrains.amper.engine.ExecutionPool
 import org.jetbrains.amper.engine.ModuleTaskName
+import org.jetbrains.amper.engine.TaskDependency
 import org.jetbrains.amper.engine.TaskGraphExecutionContext
+import org.jetbrains.amper.engine.result
 import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.tasks.EmptyTaskResult
-import org.jetbrains.amper.tasks.TaskResult
 import org.jetbrains.amper.tasks.artifacts.ArtifactTaskBase
-import org.jetbrains.amper.tasks.ios.xcodeEnvironment
+import org.jetbrains.amper.tasks.ios.XcodeEnvironmentTask
 import org.jetbrains.amper.tasks.ios.xcodeProjectPath
 
 /**
  * This task runs only if the build happens under Xcode build
  */
-class IntegrateLinkagePackageIfNeededTask(
+class IntegrateLinkagePackageIfNeededTask internal constructor(
     val module: AmperModule,
     private val terminal: Terminal,
+    private val xcodeEnvironmentDependency: TaskDependency<XcodeEnvironmentTask.Result>,
 ) : ArtifactTaskBase<EmptyTaskResult>() {
     override val taskName: Name = Name(module)
 
@@ -31,8 +33,8 @@ class IntegrateLinkagePackageIfNeededTask(
     private val generatedPackage by generatedPackage<XcodeWiredSwiftPMImportPackage>(module)
 
     context(executionContext: TaskGraphExecutionContext)
-    override suspend fun run(dependenciesResult: List<TaskResult>): EmptyTaskResult = context(
-        dependenciesResult.xcodeEnvironment(),
+    override suspend fun run(): EmptyTaskResult = context(
+        xcodeEnvironmentDependency.result.environment,
     ) {
         checkAndIntegrateXcodeProjectWithSwiftPMPackageIfNeeded(
             swiftPMDependenciesArtifact,

@@ -172,11 +172,11 @@ class TaskExecutor(
 
     private fun List<ExecutionResult>.partitionDependencyResults(): DependencyResults {
         // we don't use the stdlib's partition() here because we want to be type-safe and avoid casts
-        val successful = mutableListOf<TaskResult>()
+        val successful = mutableMapOf<TaskId, TaskResult>()
         val unsuccessful = mutableSetOf<ExecutionResult.Unsuccessful>()
         forEach {
             when (it) {
-                is ExecutionResult.Success -> successful.add(it.result)
+                is ExecutionResult.Success -> successful[it.taskId] = it.result
                 is ExecutionResult.Unsuccessful -> unsuccessful.add(it)
             }
         }
@@ -184,7 +184,7 @@ class TaskExecutor(
     }
 
     private data class DependencyResults(
-        val successful: List<TaskResult>,
+        val successful: Map<TaskId, TaskResult>,
         val unsuccessful: Set<ExecutionResult.Unsuccessful>,
     )
 
@@ -194,7 +194,7 @@ class TaskExecutor(
     context(_: BuildEventSink, _: TaskGraphExecutionUtils)
     private suspend fun runSingleTaskSafely(
         taskId: TaskId,
-        dependencyResults: List<TaskResult>,
+        dependencyResults: Map<TaskId, TaskResult>,
     ): ExecutionResult = try {
         val taskResult = runSingleTask(taskId, dependencyResults)
         ExecutionResult.Success(taskId, taskResult)
@@ -216,7 +216,7 @@ class TaskExecutor(
     context(_: BuildEventSink, executionUtils: TaskGraphExecutionUtils)
     private suspend fun runSingleTask(
         taskId: TaskId,
-        dependencyResults: List<TaskResult>,
+        dependencyResults: Map<TaskId, TaskResult>,
     ): TaskResult {
         val task = graph.nameToTask[taskId] ?: error("Unable to find task by name: ${taskId.value}")
         return withTaskSemaphore(task) {
@@ -228,12 +228,12 @@ class TaskExecutor(
                     val mdcWithTaskName = MDCContext(MDC.getCopyOfContextMap() + ("amper-task-name" to taskId.value))
                     withContext(tasksDispatcher + mdcWithTaskName + CoroutineName("task:${taskId.value}")) {
                         task.run(
-                            dependenciesResult = dependencyResults,
                             executionContext = TaskGraphExecutionContext(
                                 // TODO: Introduce a scoped event-based problem reporter?
                                 problemReporter = problemReporter,
                                 eventSink = contextOf<OperationEventSink>(),
                                 executionUtils = executionUtils,
+                                dependencyResultProvider = MapDependencyResultProvider(dependencyResults),
                             ),
                         )
                     }

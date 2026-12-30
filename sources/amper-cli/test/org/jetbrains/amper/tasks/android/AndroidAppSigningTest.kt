@@ -1,5 +1,7 @@
 package org.jetbrains.amper.tasks.android
 
+import org.jetbrains.amper.engine.Compilation
+import org.jetbrains.amper.engine.ProvidedDependencies
 import org.jetbrains.amper.keystore.KeystoreGenerator
 import org.jetbrains.amper.test.runTestWithMdc
 import org.junit.jupiter.api.io.TempDir
@@ -44,9 +46,15 @@ class AndroidAppSigningTest {
             javaResources = tempDir / "java-resources.zip",
             linkedResources = tempDir / "resources.zip",
         )
-        return with(testExecutionContext()) {
-            run([AndroidDexTask.Result(code), AndroidStaticContentTask.Result(tempDir / "static-content.zip")]).apk
+        val compilation = Compilation(module, platform, isTest = false, variant)
+        val dependencies = ProvidedDependencies().apply {
+            val _ = provide(AndroidDexTask.Name(compilation), AndroidDexTask.Result(code))
+            val _ = provide(
+                AndroidStaticContentTask.Name(compilation),
+                AndroidStaticContentTask.Result(tempDir / "static-content.zip"),
+            )
         }
+        return with(testExecutionContext(dependencies.results)) { run() }.apk
     }
 
     private fun signerOf(apk: Path): String = ZipFile(apk.toFile()).use { zip ->

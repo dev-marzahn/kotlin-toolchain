@@ -5,6 +5,7 @@
 package org.jetbrains.amper.engine
 
 import org.jetbrains.amper.frontend.TaskId
+import org.jetbrains.amper.tasks.TaskResult
 import org.jetbrains.amper.tasks.artifacts.api.Artifact
 import org.jetbrains.amper.tasks.artifacts.api.ArtifactSelector
 import org.jetbrains.amper.tasks.artifacts.api.ArtifactTask
@@ -16,24 +17,24 @@ class TaskGraphBuilder {
     private val dependencies = mutableMapOf<TaskId, Set<TaskId>>()
     private val builtinArtifacts = mutableListOf<Artifact>()
 
-    fun registerTask(task: Task<*>, dependsOn: List<TaskName<*>> = emptyList()) =
-        registerTaskImpl(task, dependsOn.map { it.id })
-
-    private fun registerTaskImpl(task: Task<*>, dependsOn: List<TaskId> = emptyList()) {
-        if (taskRegistry.contains(task.id)) {
-            error("Task '${task.id}' already exists")
+    /**
+     * Registers the task that [create] returns, and returns its name.
+     *
+     * The task gets the results of its dependencies through the [TaskDependency]s that [create] obtains with
+     * [TaskDependencyBuilder.dependOn]. Each of them adds a dependency edge.
+     *
+     * @throws IllegalStateException if a task with the same name is already registered.
+     */
+    fun <R : TaskResult> registerTask(create: TaskDependencyBuilder.() -> Task<R>): TaskName<R> {
+        val dependencyBuilder = DependencyBuilderImpl()
+        val task = dependencyBuilder.use {
+            create(it)
         }
-        taskRegistry[task.id] = task
-
-        for (dependsOnTaskName in dependsOn) {
-            registerDependency(task.id, dependsOnTaskName)
+        check(taskRegistry.put(task.id, task) == null) {
+            "Task '${task.id.value}' already exists"
         }
-    }
-
-    fun registerTask(task: Task<*>, dependsOn: TaskName<*>) = registerTaskImpl(task = task, dependsOn = listOf(dependsOn.id))
-
-    private fun registerDependency(taskName: TaskId, dependsOn: TaskId) {
-        dependencies[taskName] = dependencies.getOrDefault(taskName, emptySet()) + dependsOn
+        dependencies[task.id] = dependencyBuilder.createdDependencies.toSet()
+        return task.taskName
     }
 
     /**
@@ -88,12 +89,40 @@ class TaskGraphBuilder {
                 }
             }
             artifactTask.injectConsumes(resolvedConsumes)
-            taskDependencies.forEach {
-                registerDependency(
-                    taskName = artifactTask.id,
-                    dependsOn = it.id,
-                )
-            }
+            dependencies[artifactTask.id] = dependencies[artifactTask.id].orEmpty() + taskDependencies.map { it.id }
         }
     }
 }
+
+/**
+ * The [DependencyResultProvider] of the running task, which provides the [results] of its typed dependencies.
+ */
+internal class MapDependencyResultProvider(
+    private val results: Map<TaskId, TaskResult>,
+) : DependencyResultProvider {
+    override fun <R : TaskResult> resultOf(dependency: TaskDependency<R>): R {
+        require(dependency is TaskDependencyImpl<R>) { "Unknown dependency type" }
+        val result = results[dependency.name.id] ?: error("Unknown dependency ${dependency.name}")
+        @Suppress("UNCHECKED_CAST")
+        return result as R
+    }
+}
+
+internal class DependencyBuilderImpl : TaskDependencyBuilder, AutoCloseable {
+    private var closed = false
+    val createdDependencies: MutableSet<TaskId> = []
+
+    override fun <R : TaskResult> dependOn(name: TaskName<R>): TaskDependency<R> {
+        check(!closed) {
+            "Dependencies can only be created while a task is being registered"
+        }
+        createdDependencies += name.id
+        return TaskDependencyImpl(name)
+    }
+
+    override fun close() {
+        closed = true
+    }
+}
+
+private class TaskDependencyImpl<R : TaskResult>(val name: TaskName<R>) : TaskDependency<R>

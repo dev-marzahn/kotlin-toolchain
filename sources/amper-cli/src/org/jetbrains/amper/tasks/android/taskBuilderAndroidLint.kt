@@ -18,39 +18,40 @@ internal fun ProjectTasksBuilder.setupAndroidLintTasks() {
     val processSlots = Semaphore(MAX_LINT_PROCESSES)
     val lintedModules = allModules().alsoPlatforms(Platform.ANDROID).filterModuleType { it != ProductType.ANDROID_TEST }
     lintedModules.withEach {
-        tasks.registerTask(
-            task = ProvideAndroidLintTask(
+        tasks.registerTask {
+            ProvideAndroidLintTask(
                 taskName = ProvideAndroidLintTask.Name(Compilation(module, platform)),
                 module = module,
                 mavenResolver = mavenResolver,
                 incrementalCache = context.incrementalCache,
                 androidSdkHome = context.androidHomeRoot.path,
-            ),
-            dependsOn = ProvideKotlinCompilerRuntimeTask.Name,
-        )
+                compilerRuntime = dependOn(ProvideKotlinCompilerRuntimeTask.Name),
+            )
+        }
     }
     lintedModules.alsoAndroidVariants().withEach {
         val compilation = Compilation(module, platform, isTest = false, variant)
         val taskName = AndroidLintTask.Name(compilation)
         val app = module.androidVariants.find { it.name == variant.name }?.let { AndroidApp(module, it) }
         val classpaths = AndroidLintClasspaths(moduleDependencies, mavenResolver)
-        tasks.registerTask(
-            task = AndroidLintTask(
+        tasks.registerTask {
+            AndroidLintTask(
                 taskName = taskName,
                 variant = variant,
-                target = if (app == null) LintedAndroidLibrary(module) else LintedAndroidApp(app),
+                target = if (app == null) {
+                    LintedAndroidLibrary(module)
+                } else {
+                    LintedAndroidApp(app, resources = dependOn(AndroidResourcesTask.Name(compilation)))
+                },
                 classpaths = classpaths,
                 buildOutputRoot = context.buildOutputRoot,
                 taskOutputRoot = context.getTaskOutputPath(taskName),
                 processSlots = processSlots,
-            ),
-            dependsOn = buildList {
-                add(ProvideAndroidLintTask.Name(Compilation(module, platform)))
-                add(GetAndroidPlatformJarTask.Name(Compilation(module, platform)))
-                add(JvmCompileTask.Name(compilation))
-                if (app != null) add(AndroidResourcesTask.Name(compilation))
-                addAll(classpaths.modules.map { dependencyJarTaskNameFor(it, platform, buildType) })
-            },
-        )
+                lintDependency = dependOn(ProvideAndroidLintTask.Name(Compilation(module, platform))),
+                platformJar = dependOn(GetAndroidPlatformJarTask.Name(Compilation(module, platform))),
+                compile = dependOn(JvmCompileTask.Name(compilation)),
+                moduleJars = classpaths.modules.map { dependOn(dependencyJarTaskNameFor(it, platform, buildType)) },
+            )
+        }
     }
 }

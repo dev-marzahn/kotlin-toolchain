@@ -4,15 +4,14 @@ import org.apache.maven.artifact.versioning.ComparableVersion
 import org.jetbrains.amper.ProcessRunner
 import org.jetbrains.amper.cli.UserReadableError
 import org.jetbrains.amper.engine.Compilation
-import org.jetbrains.amper.engine.DefaultTaskGraphExecutionUtils
-import org.jetbrains.amper.engine.TaskGraphExecutionContext
-import org.jetbrains.amper.events.sink.NoopEventSink
+import org.jetbrains.amper.engine.ProvidedDependencies
 import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.frontend.Platform
 import org.jetbrains.amper.frontend.aomBuilder.readProjectModel
 import org.jetbrains.amper.frontend.project.AmperProjectContext
 import org.jetbrains.amper.problems.reporting.NoopProblemReporter
 import org.jetbrains.amper.tasks.AllRunSettings
+import org.jetbrains.amper.tasks.android.testExecutionContext
 import org.jetbrains.amper.tasks.native.NativeLinkTask
 import org.jetbrains.amper.test.MacOnly
 import org.jetbrains.amper.test.runTestWithMdc
@@ -38,6 +37,7 @@ class IosKotlinTestTaskTest {
     fun `a missing simulator is reported as an error the user can fix`() = runTestWithMdc {
         val module = readIosModule()
         val platform = Platform.IOS_SIMULATOR_ARM64
+        val dependencies = ProvidedDependencies()
         val task = IosKotlinTestTask(
             taskName = IosKotlinTestTask.Name(Compilation(module, platform)),
             module = module,
@@ -45,14 +45,19 @@ class IosKotlinTestTaskTest {
             platform = platform,
             buildType = BuildType.Debug,
             processRunner = ProcessRunner(telemetryDir = tempDir),
+            linkedTestBinaryDependency = dependencies.provide(
+                NativeLinkTask.Name.Link(Compilation(module, platform, isTest = true, BuildType.Debug)),
+                NativeLinkTask.Result(linkedBinary = tempDir / "test.kexe"),
+            ),
+            xcodeEnvironmentDependency = dependencies.provide(
+                XcodeEnvironmentTask.Name,
+                XcodeEnvironmentTask.Result(xcodeWithoutSimulators()),
+            ),
         )
-        val dependencies = listOf(
-            NativeLinkTask.Result(linkedBinary = tempDir / "test.kexe"),
-            XcodeEnvironmentTask.Result(xcodeWithoutSimulators()),
-        )
-        val context = TaskGraphExecutionContext(NoopProblemReporter, NoopEventSink, DefaultTaskGraphExecutionUtils())
 
-        val error = assertFailsWith<UserReadableError> { with(context) { task.run(dependencies) } }
+        val error = assertFailsWith<UserReadableError> {
+            with(testExecutionContext(dependencies.results)) { task.run() }
+        }
 
         assertEquals(
             "No iOS simulator is available to run the tests of module 'shared': " +

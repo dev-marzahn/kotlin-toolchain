@@ -6,12 +6,12 @@ package org.jetbrains.amper.tasks
 
 import org.jetbrains.amper.engine.Compilation
 import org.jetbrains.amper.engine.CompilationTaskName
+import org.jetbrains.amper.engine.TaskGraphExecutionContext
 import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.frontend.Platform
 import org.jetbrains.amper.incrementalcache.IncrementalCache
 import org.jetbrains.amper.jar.JarConfig
 import org.jetbrains.amper.jar.ZipInput
-import org.jetbrains.amper.problems.reporting.ProblemReporter
 import org.jetbrains.amper.tasks.artifacts.KotlinJavaSourceDirArtifact
 import org.jetbrains.amper.tasks.artifacts.Selectors
 import org.jetbrains.amper.tasks.artifacts.api.Quantifier
@@ -42,8 +42,8 @@ class SourcesJarTask(
         quantifier = Quantifier.AnyOrNone,
     ).usableIn(BuildVariant.Release)
 
-    context(_: ProblemReporter)
-    override suspend fun assembleInputDirs(dependenciesResult: List<TaskResult>): List<ZipInput> {
+    context(_: TaskGraphExecutionContext)
+    override suspend fun assembleInputDirs(): List<ZipInput> {
         val generatedRootsByFragment = generatedSourceDirs.groupBy { it.fragment }
         return module.fragments
             .asSequence()

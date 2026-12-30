@@ -9,7 +9,6 @@ import org.jetbrains.amper.engine.TaskGraphExecutionContext
 import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.frontend.schema.ProductType
 import org.jetbrains.amper.tasks.EmptyTaskResult
-import org.jetbrains.amper.tasks.TaskResult
 import org.slf4j.LoggerFactory
 
 internal class AndroidVariantCheckTask(
@@ -20,7 +19,7 @@ internal class AndroidVariantCheckTask(
         get() = ExecutionPool.IoIntensive
 
     context(executionContext: TaskGraphExecutionContext)
-    override suspend fun run(dependenciesResult: List<TaskResult>): EmptyTaskResult {
+    override suspend fun run(): EmptyTaskResult {
         refuseUnsupportedParts()
         warnAboutUnknownVariants()
         return EmptyTaskResult

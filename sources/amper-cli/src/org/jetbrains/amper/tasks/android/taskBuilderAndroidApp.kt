@@ -7,6 +7,7 @@ package org.jetbrains.amper.tasks.android
 import com.android.prefs.AndroidLocationsSingleton
 import org.jetbrains.amper.dependency.resolution.ResolutionScope
 import org.jetbrains.amper.engine.Compilation
+import org.jetbrains.amper.engine.TaskDependencyBuilder
 import org.jetbrains.amper.engine.TaskName
 import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.frontend.Platform
@@ -16,7 +17,7 @@ import org.jetbrains.amper.tasks.ProjectTasksBuilder
 import org.jetbrains.amper.tasks.ProjectTasksBuilder.Companion.getTaskOutputPath
 import org.jetbrains.amper.tasks.ResolveExternalDependenciesTask
 import org.jetbrains.amper.tasks.compose.isComposeEnabledFor
-import org.jetbrains.amper.tasks.dependencyCompilationTaskNameFor
+import org.jetbrains.amper.tasks.dependencyCompileTaskNameFor
 import org.jetbrains.amper.tasks.jvm.JvmCompileTask
 import org.jetbrains.amper.tasks.modulesInScope
 import org.jetbrains.amper.util.BuildType
@@ -26,27 +27,27 @@ import org.jetbrains.amper.util.apkVariants
 internal fun ProjectTasksBuilder.setupAndroidAppTasks() {
     allModules().alsoPlatforms(Platform.ANDROID)
         .filterModuleType { it.isLibrary() }
-        .withEach { tasks.registerTask(AndroidLibraryContentCheckTask(checkLibraryContentTask(module), module)) }
+        .withEach { tasks.registerTask { AndroidLibraryContentCheckTask(checkLibraryContentTask(module), module) } }
 
     allModules().alsoPlatforms(Platform.ANDROID)
         .filterModuleType { it != ProductType.KMP_LIB }
         .withEach {
             if (module.androidMainFragment().settings.android.desugaring.enabled) registerDesugaredLibraryTask(module)
-            tasks.registerTask(AndroidVariantCheckTask(checkVariantsTask(module), module))
+            tasks.registerTask { AndroidVariantCheckTask(checkVariantsTask(module), module) }
             module.apkVariants.forEach { androidVariant ->
                 val app = AndroidApp(module, androidVariant)
                 val inVariant = inAndroidVariant(app.variant)
                 val dependencies = inVariant.runtimeDependencies()
-                tasks.registerTask(
-                    task = AndroidForbiddenDependenciesTask(
+                tasks.registerTask {
+                    val _ = dependOn(dependencies.externalDependenciesTask)
+                    AndroidForbiddenDependenciesTask(
                         taskName = AndroidForbiddenDependenciesTask.Name(app.compilation),
                         variant = androidVariant,
                         moduleDependencies = inVariant.moduleDependencies,
                         userCacheRoot = context.userCacheRoot,
                         incrementalCache = context.incrementalCache,
-                    ),
-                    dependsOn = [dependencies.externalDependenciesTask],
-                )
+                    )
+                }
                 registerAndroidAppTasks(app, dependencies)
             }
         }
@@ -60,14 +61,14 @@ private fun ModuleSequenceCtx.runtimeDependencies() = RuntimeDependencies(
 )
 
 private fun ProjectTasksBuilder.registerDesugaredLibraryTask(module: AmperModule) {
-    tasks.registerTask(
+    tasks.registerTask {
         ResolveDesugaredLibraryTask(
             taskName = ResolveDesugaredLibraryTask.Name(Compilation(module, Platform.ANDROID)),
             module = module,
             userCacheRoot = context.userCacheRoot,
             incrementalCache = context.incrementalCache,
         )
-    )
+    }
 }
 
 private fun ProjectTasksBuilder.registerAndroidAppTasks(app: AndroidApp, dependencies: RuntimeDependencies) {
@@ -87,22 +88,21 @@ private fun ProjectTasksBuilder.registerAndroidAppTasks(app: AndroidApp, depende
 private fun ProjectTasksBuilder.registerPrepareTask(app: AndroidApp, dependencies: RuntimeDependencies) {
     val taskName = AndroidResourcesTask.Name(app.compilation)
     val androidModules = dependencies.modules.filter { Platform.ANDROID in it.leafPlatforms }
-    tasks.registerTask(
-        task = AndroidResourcesTask(
+    tasks.registerTask {
+        val _ = dependOn(checkVariantsTask(app.module))
+        androidModules.filter { it.type.isLibrary() }.forEach { val _ = dependOn(checkLibraryContentTask(it)) }
+        AndroidResourcesTask(
             taskName = taskName,
             app = app,
             androidModuleDependencies = androidModules,
             incrementalCache = context.incrementalCache,
             userCacheRoot = context.userCacheRoot,
             taskOutputRoot = context.getTaskOutputPath(taskName),
-        ),
-        dependsOn = [
-            app.buildToolsTask(),
-            app.platformTask(),
-            dependencies.externalDependenciesTask,
-            checkVariantsTask(app.module),
-        ] + androidModules.filter { it.type.isLibrary() }.map(::checkLibraryContentTask),
-    )
+            buildTools = dependOn(app.buildToolsTask()),
+            platformJar = dependOn(app.platformTask()),
+            externalDependencies = dependOn(dependencies.externalDependenciesTask),
+        )
+    }
 }
 
 private fun checkLibraryContentTask(library: AmperModule) =
@@ -114,91 +114,112 @@ private fun checkVariantsTask(module: AmperModule) =
 private fun ProjectTasksBuilder.registerStaticContentTask(app: AndroidApp, dependencies: RuntimeDependencies) {
     val taskName = AndroidStaticContentTask.Name(app.compilation)
     val composeModules = (dependencies.modules + app.module).filter { Platform.ANDROID in it.leafPlatforms && isComposeEnabledFor(it) }
-    tasks.registerTask(
-        task = AndroidStaticContentTask(taskName, app, context.incrementalCache, context.getTaskOutputPath(taskName)),
-        dependsOn = composeModules.map {
-            AndroidComposeResourcesTask.Name(it.androidMainFragment())
-        } + dependencies.externalDependenciesTask,
-    )
+    tasks.registerTask {
+        AndroidStaticContentTask(
+            taskName = taskName,
+            app = app,
+            incrementalCache = context.incrementalCache,
+            taskOutputRoot = context.getTaskOutputPath(taskName),
+            externalDependencies = dependOn(dependencies.externalDependenciesTask),
+            generatedAssetsProviders = composeModules.map {
+                dependOn(AndroidComposeResourcesTask.Name(it.androidMainFragment()))
+            },
+        )
+    }
 }
 
 private fun ProjectTasksBuilder.registerDexTask(app: AndroidApp, dependencies: RuntimeDependencies) {
     val taskName = AndroidDexTask.Name(app.compilation)
-    tasks.registerTask(
-        task = AndroidDexTask(
+    tasks.registerTask {
+        AndroidDexTask(
             taskName = taskName,
             app = app,
             incrementalCache = context.incrementalCache,
             userCacheRoot = context.userCacheRoot,
             taskOutputRoot = context.getTaskOutputPath(taskName),
-        ),
-        dependsOn = app.codeDependencies(dependencies),
-    )
+            dependencies = codeDependencies(app, dependencies),
+        )
+    }
 }
 
 private fun ProjectTasksBuilder.registerShrinkTask(app: AndroidApp, dependencies: RuntimeDependencies) {
     val taskName = AndroidShrinkTask.Name(app.compilation)
-    tasks.registerTask(
-        task = AndroidShrinkTask(taskName, app, context.incrementalCache, context.getTaskOutputPath(taskName)),
-        dependsOn = app.codeDependencies(dependencies) + app.buildToolsTask(),
-    )
+    tasks.registerTask {
+        AndroidShrinkTask(
+            taskName = taskName,
+            app = app,
+            incrementalCache = context.incrementalCache,
+            taskOutputRoot = context.getTaskOutputPath(taskName),
+            dependencies = codeDependencies(app, dependencies),
+            buildTools = dependOn(app.buildToolsTask()),
+        )
+    }
 }
 
 private fun ProjectTasksBuilder.registerBuildTask(app: AndroidApp) {
     val taskName = AndroidApkTask.Name(app.compilation)
-    tasks.registerTask(
-        task = AndroidApkTask(taskName, app, context.incrementalCache, context.getTaskOutputPath(taskName)),
-        dependsOn = app.packagingDependencies(),
-    )
+    tasks.registerTask {
+        val _ = dependOn(AndroidForbiddenDependenciesTask.Name(app.compilation))
+        AndroidApkTask(
+            taskName = taskName,
+            app = app,
+            incrementalCache = context.incrementalCache,
+            taskOutputRoot = context.getTaskOutputPath(taskName),
+            code = dependOn(app.codeTaskName()),
+            staticContent = dependOn(AndroidStaticContentTask.Name(app.compilation)),
+        )
+    }
 }
 
 private fun ProjectTasksBuilder.registerRunTask(app: AndroidApp) {
     val usesDefaultSystemImage = runSettings.deviceId == null
-    tasks.registerTask(
-        task = AndroidRunTask(
+    tasks.registerTask {
+        if (usesDefaultSystemImage) {
+            val _ = dependOn(GetAndroidPlatformFileFromPackageTask.InstallSystemImageTaskName(Compilation(app.module, Platform.ANDROID)))
+        }
+        val _ = dependOn(GetAndroidPlatformFileFromPackageTask.InstallCmdlineToolsTaskName)
+        val _ = dependOn(GetAndroidPlatformFileFromPackageTask.InstallPlatformToolsTaskName)
+        AndroidRunTask(
             taskName = AndroidRunTask.Name(app.compilation),
             app = app,
             runSettings = runSettings,
             androidSdkPath = context.androidHomeRoot.path,
             avdPath = AndroidLocationsSingleton.avdLocation,
-        ),
-        dependsOn = buildList {
-            if (usesDefaultSystemImage) {
-                add(GetAndroidPlatformFileFromPackageTask.InstallSystemImageTaskName(Compilation(app.module, Platform.ANDROID)))
-            }
-            add(GetAndroidPlatformFileFromPackageTask.InstallCmdlineToolsTaskName)
-            add(GetAndroidPlatformFileFromPackageTask.InstallPlatformToolsTaskName)
-            add(GetAndroidPlatformFileFromPackageTask.InstallEmulatorTaskName)
-            add(AndroidResourcesTask.Name(app.compilation))
-            add(AndroidApkTask.Name(app.compilation))
-        },
-    )
+            emulator = dependOn(GetAndroidPlatformFileFromPackageTask.InstallEmulatorTaskName),
+            resources = dependOn(AndroidResourcesTask.Name(app.compilation)),
+            androidBuild = dependOn(AndroidApkTask.Name(app.compilation)),
+        )
+    }
 }
 
 private fun ProjectTasksBuilder.registerBundleTask(app: AndroidApp) {
     val taskName = app.bundleTaskName()
-    tasks.registerTask(
-        task = AndroidAppBundleTask(taskName, app, context.incrementalCache, context.getTaskOutputPath(taskName)),
-        dependsOn = app.packagingDependencies(),
-    )
-}
-
-private fun AndroidApp.packagingDependencies(): List<TaskName<*>> = [
-    AndroidForbiddenDependenciesTask.Name(compilation),
-    codeTaskName(),
-    AndroidStaticContentTask.Name(compilation),
-]
-
-private fun AndroidApp.codeDependencies(dependencies: RuntimeDependencies): List<TaskName<*>> = buildList {
-    add(AndroidResourcesTask.Name(compilation))
-    add(platformTask())
-    add(dependencies.externalDependenciesTask)
-    add(JvmCompileTask.Name(compilation))
-    addAll(dependencies.modules.map { dependencyCompilationTaskNameFor(it, Platform.ANDROID, variant) })
-    if (settings.desugaring.enabled) {
-        add(ResolveDesugaredLibraryTask.Name(Compilation(module, Platform.ANDROID)))
+    tasks.registerTask {
+        val _ = dependOn(AndroidForbiddenDependenciesTask.Name(app.compilation))
+        AndroidAppBundleTask(
+            taskName = taskName,
+            app = app,
+            incrementalCache = context.incrementalCache,
+            taskOutputRoot = context.getTaskOutputPath(taskName),
+            shrunkCode = dependOn(AndroidShrinkTask.Name(app.compilation)),
+            staticContent = dependOn(AndroidStaticContentTask.Name(app.compilation)),
+        )
     }
 }
+
+private fun TaskDependencyBuilder.codeDependencies(app: AndroidApp, dependencies: RuntimeDependencies) = AndroidCodeDependencies(
+    resources = dependOn(AndroidResourcesTask.Name(app.compilation)),
+    platformJar = dependOn(app.platformTask()),
+    externalDependencies = dependOn(dependencies.externalDependenciesTask),
+    modules = [dependOn(JvmCompileTask.Name(app.compilation))] + dependencies.modules.map {
+        dependOn(dependencyCompileTaskNameFor(it, Platform.ANDROID, app.variant.buildType))
+    },
+    desugaredLibrary = if (app.settings.desugaring.enabled) {
+        dependOn(ResolveDesugaredLibraryTask.Name(Compilation(app.module, Platform.ANDROID)))
+    } else {
+        null
+    },
+)
 
 private fun AndroidApp.codeTaskName(): TaskName<AndroidAppCodeProvider> = when (variant.buildType) {
     BuildType.Debug -> AndroidDexTask.Name(compilation)

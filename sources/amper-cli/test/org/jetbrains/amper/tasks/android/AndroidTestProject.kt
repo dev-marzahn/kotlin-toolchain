@@ -5,6 +5,7 @@ import org.jetbrains.amper.cli.AmperBackend
 import org.jetbrains.amper.cli.context.ProjectCliContext
 import org.jetbrains.amper.core.AmperUserCacheRoot
 import org.jetbrains.amper.engine.DefaultTaskGraphExecutionUtils
+import org.jetbrains.amper.engine.MapDependencyResultProvider
 import org.jetbrains.amper.engine.Task
 import org.jetbrains.amper.engine.TaskGraph
 import org.jetbrains.amper.engine.TaskGraphExecutionContext
@@ -18,6 +19,7 @@ import org.jetbrains.amper.frontend.project.AmperProjectContext
 import org.jetbrains.amper.problems.reporting.CollectingProblemReporter
 import org.jetbrains.amper.problems.reporting.NoopProblemReporter
 import org.jetbrains.amper.tasks.AllRunSettings
+import org.jetbrains.amper.tasks.TaskResult
 import org.jetbrains.amper.test.Dirs
 import org.jetbrains.amper.test.logs.LogFileExtension
 import org.slf4j.MDC
@@ -68,8 +70,15 @@ internal class AndroidTestProject(private val rootDir: Path) {
     }
 }
 
-internal fun testExecutionContext(eventSink: OperationEventSink = NoopEventSink) =
-    TaskGraphExecutionContext(NoopProblemReporter, eventSink, DefaultTaskGraphExecutionUtils())
+internal fun testExecutionContext(
+    dependencyResults: Map<TaskId, TaskResult> = emptyMap(),
+    eventSink: OperationEventSink = NoopEventSink,
+) = TaskGraphExecutionContext(
+    problemReporter = NoopProblemReporter,
+    eventSink = eventSink,
+    executionUtils = DefaultTaskGraphExecutionUtils(),
+    dependencyResultProvider = MapDependencyResultProvider(dependencyResults),
+)
 
 internal inline fun <reified T : Task<*>> loggedWarnings(): List<String> =
     Path(MDC.get(LogFileExtension.MDC_TEST_LOG_FILE_KEY)).readLines()

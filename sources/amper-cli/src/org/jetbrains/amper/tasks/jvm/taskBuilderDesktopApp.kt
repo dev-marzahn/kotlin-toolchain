@@ -36,26 +36,32 @@ private fun ProjectTasksBuilder.registerDmgTasks(
     val mainJarTaskName = jarTaskName(module)
 
     val classpathTaskName = DesktopAppClasspathTaskName(Compilation(module, Platform.JVM))
-    tasks.registerTask(
-        JvmRuntimeClasspathTask(taskName = classpathTaskName, module = module, isTest = false),
-        dependsOn = buildList {
-            add(mainJarTaskName)
-            addAll(dependencyModules.map(::jarTaskName))
-            add(ResolveExternalDependenciesTask.Name(Compilation(module, Platform.JVM)))
-        },
-    )
+    tasks.registerTask {
+        JvmRuntimeClasspathTask(
+            taskName = classpathTaskName,
+            module = module,
+            isTest = false,
+            classpathElements = buildList {
+                add(dependOn(mainJarTaskName))
+                dependencyModules.forEach { add(dependOn(jarTaskName(it))) }
+                add(dependOn(ResolveExternalDependenciesTask.Name(Compilation(module, Platform.JVM))))
+            },
+        )
+    }
 
     val dmgTaskName = DmgTask.Name(Compilation(module, Platform.JVM))
-    tasks.registerTask(
+    tasks.registerTask {
         DmgTask(
             taskName = dmgTaskName,
             module = module,
             desktopApp = desktopApp,
             taskOutputRoot = context.getTaskOutputPath(dmgTaskName),
             incrementalCache = context.incrementalCache,
-        ),
-        dependsOn = [mainJarTaskName, classpathTaskName, ProvideJdkTask.Name(module.jdkSettings)],
-    )
+            mainJar = dependOn(mainJarTaskName),
+            runtimeClasspath = dependOn(classpathTaskName),
+            jdkDependency = dependOn(ProvideJdkTask.Name(module.jdkSettings)),
+        )
+    }
 }
 
 private fun jarTaskName(module: AmperModule) =

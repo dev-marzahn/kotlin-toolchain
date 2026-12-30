@@ -26,14 +26,14 @@ internal fun compilationTaskNameFor(
     module: AmperModule,
     platform: Platform,
     isTest: Boolean,
-    variant: BuildVariant,
-): TaskName<*> = when {
+    buildType: BuildType,
+): TaskName<TaskResult> = when {
     platform.isDescendantOf(Platform.ANDROID) -> JvmCompileTask.Name(
         Compilation(
             module = module,
             platform = platform,
             isTest = isTest,
-            variant = variant,
+            buildType = buildType,
         )
     )
 
@@ -42,7 +42,7 @@ internal fun compilationTaskNameFor(
             module = module,
             platform = platform,
             isTest = isTest,
-            buildType = variant.buildType,
+            buildType = buildType,
         )
     )
 
@@ -57,30 +57,19 @@ internal fun compilationTaskNameFor(
     else -> error("Unsupported platform for compilation: $platform")
 }
 
-internal fun dependencyCompilationTaskNameFor(
-    dependency: AmperModule,
-    platform: Platform,
-    variant: BuildVariant,
-): TaskName<*> = compilationTaskNameFor(
-    module = dependency,
-    platform = dependency.platformProvidedFor(platform),
-    isTest = false,
-    variant = BuildVariant(variant.buildType),
-)
+internal fun dependencyCompileTaskNameFor(dependency: AmperModule, platform: Platform, buildType: BuildType) =
+    JvmCompileTask.Name(jvmCompilationOf(dependency, platform, buildType))
 
-internal fun dependencyJarTaskNameFor(
-    dependency: AmperModule,
-    platform: Platform,
-    buildType: BuildType,
-): JvmClassesJarTask.Name {
-    val providedPlatform = dependency.platformProvidedFor(platform)
-    return JvmClassesJarTask.Name(
-        Compilation(
-            module = dependency,
-            platform = providedPlatform,
-            isTest = false,
-            variant = if (providedPlatform == Platform.ANDROID) BuildVariant(buildType) else null,
-        )
+internal fun dependencyJarTaskNameFor(dependency: AmperModule, platform: Platform, buildType: BuildType) =
+    JvmClassesJarTask.Name(jvmCompilationOf(dependency, platform, buildType))
+
+private fun jvmCompilationOf(dependency: AmperModule, dependentPlatform: Platform, buildType: BuildType): Compilation {
+    val platform = dependency.platformProvidedFor(dependentPlatform)
+    return Compilation(
+        module = dependency,
+        platform = platform,
+        isTest = false,
+        variant = if (platform == Platform.ANDROID) BuildVariant(buildType) else null,
     )
 }
 

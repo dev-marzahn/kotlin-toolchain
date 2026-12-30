@@ -2,10 +2,11 @@ package org.jetbrains.amper.tasks.android
 
 import org.jetbrains.amper.android.lint.LintModuleType
 import org.jetbrains.amper.android.packaging.writeLibraryManifest
-import org.jetbrains.amper.engine.requireSingleDependency
+import org.jetbrains.amper.engine.TaskDependency
+import org.jetbrains.amper.engine.TaskGraphExecutionContext
+import org.jetbrains.amper.engine.result
 import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.frontend.schema.effectiveNamespace
-import org.jetbrains.amper.tasks.TaskResult
 import java.nio.file.Path
 import kotlin.io.path.div
 
@@ -16,7 +17,8 @@ internal sealed interface AndroidLintTarget {
     val folders: List<AndroidModuleFolders>
     val shrinkerRules: List<Path>
 
-    fun generate(dependenciesResult: List<TaskResult>, directory: Path): Generated
+    context(_: TaskGraphExecutionContext)
+    fun generate(directory: Path): Generated
 
     class Generated(
         val mergedManifest: Path,
@@ -26,15 +28,19 @@ internal sealed interface AndroidLintTarget {
     )
 }
 
-internal class LintedAndroidApp(private val app: AndroidApp) : AndroidLintTarget {
+internal class LintedAndroidApp(
+    private val app: AndroidApp,
+    private val resources: TaskDependency<AndroidResourcesTask.Result>,
+) : AndroidLintTarget {
     override val module: AmperModule = app.module
     override val type = LintModuleType.Application
     override val applicationId: String get() = app.identity.applicationId
     override val folders: List<AndroidModuleFolders> = app.foldersByDecreasingPriority.asReversed()
     override val shrinkerRules: List<Path> = listOf(app.keepRules)
 
-    override fun generate(dependenciesResult: List<TaskResult>, directory: Path): AndroidLintTarget.Generated {
-        val prepared = dependenciesResult.requireSingleDependency<AndroidResourcesTask.Result>()
+    context(_: TaskGraphExecutionContext)
+    override fun generate(directory: Path): AndroidLintTarget.Generated {
+        val prepared = resources.result
         return AndroidLintTarget.Generated(
             mergedManifest = prepared.mergedManifest,
             manifestOrigins = prepared.manifestOrigins,
@@ -52,7 +58,8 @@ internal class LintedAndroidLibrary(override val module: AmperModule) : AndroidL
     override val folders: List<AndroidModuleFolders> = []
     override val shrinkerRules: List<Path> = []
 
-    override fun generate(dependenciesResult: List<TaskResult>, directory: Path): AndroidLintTarget.Generated {
+    context(_: TaskGraphExecutionContext)
+    override fun generate(directory: Path): AndroidLintTarget.Generated {
         val manifest = directory / "AndroidManifest.xml"
         writeLibraryManifest(settings.effectiveNamespace(module), settings.minSdk.versionNumber, manifest)
         return AndroidLintTarget.Generated(mergedManifest = manifest, manifestOrigins = null)

@@ -9,7 +9,9 @@ import org.jetbrains.amper.engine.Compilation
 import org.jetbrains.amper.engine.CompilationTaskName
 import org.jetbrains.amper.engine.ExecutionPool
 import org.jetbrains.amper.engine.Task
+import org.jetbrains.amper.engine.TaskDependency
 import org.jetbrains.amper.engine.TaskGraphExecutionContext
+import org.jetbrains.amper.engine.result
 import org.jetbrains.amper.incrementalcache.IncrementalCache
 import org.jetbrains.amper.tasks.ClasspathElementType
 import org.jetbrains.amper.tasks.ClasspathProvider
@@ -21,6 +23,7 @@ import java.nio.file.Path
 internal class TransformAarExternalDependenciesTask(
     override val taskName: Name,
     private val incrementalCache: IncrementalCache,
+    private val externalDependencies: TaskDependency<ResolveExternalDependenciesTask.Result>,
 ) : Task<TransformAarExternalDependenciesTask.Result> {
 
     override val executionPool: ExecutionPool
@@ -29,11 +32,8 @@ internal class TransformAarExternalDependenciesTask(
     private val logger = LoggerFactory.getLogger(javaClass)
 
     context(executionContext: TaskGraphExecutionContext)
-    override suspend fun run(dependenciesResult: List<TaskResult>): Result {
-        val resolvedAndroidDependencies = dependenciesResult
-            .filterIsInstance<ResolveExternalDependenciesTask.Result>()
-            .map { it.compileClasspath + it.runtimeClasspath }
-            .flatten()
+    override suspend fun run(): Result {
+        val resolvedAndroidDependencies = externalDependencies.result.let { it.compileClasspath + it.runtimeClasspath }
 
         val executionResult = incrementalCache.execute(
             key = taskName.id.value,

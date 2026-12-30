@@ -19,7 +19,9 @@ import org.jetbrains.amper.dependency.resolution.MavenLocalRepository
 import org.jetbrains.amper.engine.ExecutionPool
 import org.jetbrains.amper.engine.ModuleTaskName
 import org.jetbrains.amper.engine.PublishTask
+import org.jetbrains.amper.engine.TaskDependency
 import org.jetbrains.amper.engine.TaskGraphExecutionContext
+import org.jetbrains.amper.engine.result
 import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.frontend.PublicationRepository
 import org.jetbrains.amper.frontend.aomBuilder.readCredentials
@@ -67,6 +69,7 @@ class MavenPublishTask(
     val targetRepository: PublicationRepository,
     private val incrementalCache: IncrementalCache,
     private val terminal: Terminal,
+    private val publishablesDependency: TaskDependency<MavenPublishablesResult>,
 ) : PublishTask<MavenPublishTask.Result> {
     override val executionPool: ExecutionPool
         get() = ExecutionPool.IoIntensive
@@ -81,15 +84,14 @@ class MavenPublishTask(
         get() = targetRepository.isMavenLocal
 
     context(executionContext: TaskGraphExecutionContext)
-    override suspend fun run(dependenciesResult: List<TaskResult>): Result {
+    override suspend fun run(): Result {
         // The 'publish' command checks this upfront to fail fast, but this task can also be run directly.
         if (!publishesToLocalRepository) {
             module.checkNoPublishedLocalSwiftPackages(targetRepositoryId)
         }
 
         val localRepositoryPath = mavenLocalRepository.repository
-        val artifacts = dependenciesResult.filterIsInstance<MavenPublishablesResult>()
-            .flatMap { it.publishables }
+        val artifacts = publishablesDependency.result.publishables
             // todo (AB) : [AMPER-719] Check if we could disable checksums generation in Eclise Aether library
             //  and reuse what is already calculated by PrepareMavenPublishablesTask.
             .filterNot { it.isChecksum } // the Eclise Aether library generates checksums on its own

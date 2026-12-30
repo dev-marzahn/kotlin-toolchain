@@ -24,7 +24,6 @@ import org.jetbrains.amper.frontend.dr.resolver.ModuleDependencies
 import org.jetbrains.amper.incrementalcache.IncrementalCache
 import org.jetbrains.amper.problems.reporting.ProblemReporter
 import org.jetbrains.amper.tasks.EmptyTaskResult
-import org.jetbrains.amper.tasks.TaskResult
 import org.jetbrains.amper.tasks.artifacts.ArtifactTaskBase
 import org.jetbrains.amper.tasks.artifacts.JvmResourcesDirArtifact
 import org.jetbrains.amper.tasks.artifacts.KotlinJavaSourceDirArtifact
@@ -76,14 +75,12 @@ open class BeforeMavenPhaseTask(
     override val taskName get() = parameters.taskName
 
     context(_: ProblemReporter)
-    open suspend fun PhaseTaskParameters.configureSharedMavenProject(dependenciesResult: List<TaskResult>) =
+    open suspend fun PhaseTaskParameters.configureSharedMavenProject() =
         Unit
 
     context(executionContext: TaskGraphExecutionContext)
-    override suspend fun run(
-        dependenciesResult: List<TaskResult>,
-    ): EmptyTaskResult {
-        parameters.configureSharedMavenProject(dependenciesResult)
+    override suspend fun run(): EmptyTaskResult {
+        parameters.configureSharedMavenProject()
         return EmptyTaskResult
     }
 
@@ -110,7 +107,7 @@ class GeneratedSourcesMavenPhaseTask(parameters: PhaseTaskParameters) : BeforeMa
     )
 
     context(_: ProblemReporter)
-    override suspend fun PhaseTaskParameters.configureSharedMavenProject(dependenciesResult: List<TaskResult>) =
+    override suspend fun PhaseTaskParameters.configureSharedMavenProject() =
         if (!isTest) sharedMavenProject.addCompileSourceRoots(additionalSourceDirs.map { it.path })
         else sharedMavenProject.addTestCompileSourceRoots(additionalSourceDirs.map { it.path })
 }
@@ -129,7 +126,7 @@ class AdditionalResourcesAwareMavenPhaseTask(parameters: PhaseTaskParameters) : 
     )
 
     context(_: ProblemReporter)
-    override suspend fun PhaseTaskParameters.configureSharedMavenProject(dependenciesResult: List<TaskResult>) =
+    override suspend fun PhaseTaskParameters.configureSharedMavenProject() =
         if (!isTest) sharedMavenProject.addResources(additionalResourceDirs.map { it.path })
         else sharedMavenProject.addTestResources(additionalResourceDirs.map { it.path })
 }
@@ -148,9 +145,7 @@ class ClassesAwareMavenPhaseTask(parameters: PhaseTaskParameters) : BeforeMavenP
     )
 
     context(_: ProblemReporter)
-    override suspend fun PhaseTaskParameters.configureSharedMavenProject(
-        dependenciesResult: List<TaskResult>,
-    ) {
+    override suspend fun PhaseTaskParameters.configureSharedMavenProject() {
         val allClasses = compiledJvmClassesDirs.map { it.kotlinCompilerOutputRoot } + 
                     compiledJvmClassesDirs.map { it.javaCompilerOutputRoot }
         val build = sharedMavenProject.build
@@ -259,7 +254,7 @@ class InitialMavenPhaseTask(parameters: PhaseTaskParameters) : BeforeMavenPhaseT
         }
 
     context(_: ProblemReporter)
-    override suspend fun PhaseTaskParameters.configureSharedMavenProject(dependenciesResult: List<TaskResult>) {
+    override suspend fun PhaseTaskParameters.configureSharedMavenProject() {
         val classesArtifacts = moduleDependenciesClasses
             .flatMap { it.toArtifacts(if (it.isTest) MavenArtifact.SCOPE_TEST else MavenArtifact.SCOPE_RUNTIME) }
             .toSet()

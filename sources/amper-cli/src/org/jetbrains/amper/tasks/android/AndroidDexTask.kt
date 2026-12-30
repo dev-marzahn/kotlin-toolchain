@@ -13,7 +13,7 @@ import org.jetbrains.amper.engine.CompilationTaskName
 import org.jetbrains.amper.engine.ExecutionPool
 import org.jetbrains.amper.engine.Task
 import org.jetbrains.amper.engine.TaskGraphExecutionContext
-import org.jetbrains.amper.engine.requireSingleDependency
+import org.jetbrains.amper.engine.result
 import org.jetbrains.amper.incrementalcache.IncrementalCache
 import org.jetbrains.amper.tasks.TaskOutputRoot
 import org.jetbrains.amper.tasks.TaskResult
@@ -40,16 +40,17 @@ internal class AndroidDexTask(
     private val incrementalCache: IncrementalCache,
     private val userCacheRoot: AmperUserCacheRoot,
     private val taskOutputRoot: TaskOutputRoot,
+    private val dependencies: AndroidCodeDependencies,
 ) : Task<AndroidDexTask.Result> {
     override val executionPool: ExecutionPool
         get() = ExecutionPool.CpuIntensive
 
     context(executionContext: TaskGraphExecutionContext)
-    override suspend fun run(dependenciesResult: List<TaskResult>): Result = reportingPackagingErrors {
-        val prepared = dependenciesResult.requireSingleDependency<AndroidResourcesTask.Result>()
-        val modules = dependenciesResult.compiledModules()
-        val target = app.dexTarget(dependenciesResult.androidJar(), dependenciesResult.desugaredLibrary())
-        val libraries = dependenciesResult.externalAndroidLibraries()
+    override suspend fun run(): Result = reportingPackagingErrors {
+        val prepared = dependencies.resources.result
+        val modules = dependencies.modules.map { it.result }
+        val target = app.dexTarget(dependencies.platformJar.result.androidJar, dependencies.desugaredLibrary?.result?.library)
+        val libraries = dependencies.externalDependencies.result.androidLibraries()
         val classpath = libraries.classesJars + modules.flatMap { it.classesOutputRoots } + listOf(prepared.rClasses)
 
         coroutineScope {

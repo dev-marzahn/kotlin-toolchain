@@ -25,7 +25,6 @@ import org.jetbrains.amper.frontend.dr.resolver.mavenCoordinates
 import org.jetbrains.amper.incrementalcache.IncrementalCache
 import org.jetbrains.amper.problems.reporting.ProblemReporter
 import org.jetbrains.amper.tasks.EmptyTaskResult
-import org.jetbrains.amper.tasks.TaskResult
 import org.jetbrains.amper.tasks.doResolveExternalDependencies
 
 internal class AndroidForbiddenDependenciesTask(
@@ -41,7 +40,7 @@ internal class AndroidForbiddenDependenciesTask(
     private val mavenResolver = CliReportingMavenResolver(userCacheRoot, incrementalCache)
 
     context(executionContext: TaskGraphExecutionContext)
-    override suspend fun run(dependenciesResult: List<TaskResult>): EmptyTaskResult {
+    override suspend fun run(): EmptyTaskResult {
         if (variant.forbiddenDependencies.isNotEmpty()) refuseForbiddenDependencies()
         return EmptyTaskResult
     }

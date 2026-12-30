@@ -12,14 +12,14 @@ import org.jetbrains.amper.engine.Compilation
 import org.jetbrains.amper.engine.CompilationTaskName
 import org.jetbrains.amper.engine.ExecutionPool
 import org.jetbrains.amper.engine.PackageTask
+import org.jetbrains.amper.engine.TaskDependency
 import org.jetbrains.amper.engine.TaskGraphExecutionContext
-import org.jetbrains.amper.engine.requireSingleDependency
+import org.jetbrains.amper.engine.result
 import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.frontend.Platform
 import org.jetbrains.amper.incrementalcache.IncrementalCache
 import org.jetbrains.amper.tasks.PackageTaskResult
 import org.jetbrains.amper.tasks.TaskOutputRoot
-import org.jetbrains.amper.tasks.TaskResult
 import org.jetbrains.amper.util.BuildVariant
 import java.nio.file.Path
 import kotlin.io.path.div
@@ -29,6 +29,8 @@ internal class AndroidAppBundleTask(
     private val app: AndroidApp,
     private val incrementalCache: IncrementalCache,
     private val taskOutputRoot: TaskOutputRoot,
+    private val shrunkCode: TaskDependency<AndroidShrinkTask.Result>,
+    private val staticContent: TaskDependency<AndroidStaticContentTask.Result>,
 ) : PackageTask<AndroidAppBundleTask.Result>, BuildVariantAware {
     override val module: AmperModule
         get() = app.module
@@ -42,13 +44,13 @@ internal class AndroidAppBundleTask(
         get() = ExecutionPool.CpuIntensive
 
     context(executionContext: TaskGraphExecutionContext)
-    override suspend fun run(dependenciesResult: List<TaskResult>): Result {
+    override suspend fun run(): Result {
         val bundle = taskOutputRoot.path / "${module.userReadableName}-${variant.name}.aab"
-        val shrunk = dependenciesResult.requireSingleDependency<AndroidShrinkTask.Result>()
+        val shrunk = shrunkCode.result
         val contents = AppContents(
             linkedResources = shrunk.protoResources,
             dexArchives = shrunk.code.dexArchives,
-            staticContent = dependenciesResult.requireSingleDependency<AndroidStaticContentTask.Result>().content,
+            staticContent = staticContent.result.content,
             javaResources = shrunk.code.javaResources,
         )
 

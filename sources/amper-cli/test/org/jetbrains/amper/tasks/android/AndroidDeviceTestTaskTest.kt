@@ -4,6 +4,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import org.jetbrains.amper.cli.UserReadableError
 import org.jetbrains.amper.cli.context.AmperBuildOutputRoot
+import org.jetbrains.amper.engine.ProvidedDependencies
 import org.jetbrains.amper.events.OperationScopedEvent
 import org.jetbrains.amper.events.sink.NoopEventSink
 import org.jetbrains.amper.events.sink.OperationEventSink
@@ -110,22 +111,26 @@ class AndroidDeviceTestTaskTest {
     ) {
         val walk = walkModule()
         val testApp = AndroidApp(walk, walk.apkVariants.single())
+        val dependencies = ProvidedDependencies()
         val task = AndroidDeviceTestTask(
             taskName = AndroidDeviceTestTask.Name(testApp.compilation),
-            testApp = testApp,
+            testApp = AndroidDeviceTestTask.BuiltApp(
+                app = testApp,
+                build = dependencies.provide(
+                    AndroidApkTask.Name(testApp.compilation),
+                    AndroidApkTask.Result(tempDir / "walk.apk"),
+                ),
+            ),
             testedApp = null,
             runSettings = AllRunSettings(),
             buildOutputRoot = AmperBuildOutputRoot((tempDir / "build").createDirectories()),
             oneRunAtATime = Mutex(),
+            platformTools = dependencies.provide(
+                GetAndroidPlatformFileFromPackageTask.InstallPlatformToolsTaskName,
+                GetAndroidPlatformFileFromPackageTask.Result([fakePlatformTools(devices, instrumentation)]),
+            ),
         )
-        val _ = context(testExecutionContext(eventSink)) {
-            task.run(
-                [
-                    AndroidApkTask.Result(walk, tempDir / "walk.apk"),
-                    GetAndroidPlatformFileFromPackageTask.Result([fakePlatformTools(devices, instrumentation)]),
-                ],
-            )
-        }
+        val _ = context(testExecutionContext(dependencies.results, eventSink)) { task.run() }
     }
 
     private suspend fun walkModule() = AndroidTestProject(tempDir).run {

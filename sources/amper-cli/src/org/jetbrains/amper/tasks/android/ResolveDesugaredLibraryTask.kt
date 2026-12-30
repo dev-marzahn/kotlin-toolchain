@@ -33,7 +33,7 @@ internal class ResolveDesugaredLibraryTask(
         get() = ExecutionPool.IoIntensive
 
     context(executionContext: TaskGraphExecutionContext)
-    override suspend fun run(dependenciesResult: List<TaskResult>): Result {
+    override suspend fun run(): Result {
         val coordinates = module.androidMainFragment().settings.android.desugaring.desugarJdkLibsCoordinates
         val repositories = module.mavenResolveRepositories.map { it.toRepository() }.distinct()
         val jars = incrementalCache.execute(

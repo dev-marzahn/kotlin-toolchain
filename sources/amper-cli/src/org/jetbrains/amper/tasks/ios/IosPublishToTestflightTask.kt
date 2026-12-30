@@ -11,8 +11,9 @@ import org.jetbrains.amper.engine.Compilation
 import org.jetbrains.amper.engine.CompilationTaskName
 import org.jetbrains.amper.engine.ExecutionPool
 import org.jetbrains.amper.engine.PublishTask
+import org.jetbrains.amper.engine.TaskDependency
 import org.jetbrains.amper.engine.TaskGraphExecutionContext
-import org.jetbrains.amper.engine.requireSingleDependency
+import org.jetbrains.amper.engine.result
 import org.jetbrains.amper.tasks.IosPublishSettings
 import org.jetbrains.amper.tasks.TaskOutputRoot
 import org.jetbrains.amper.tasks.TaskResult
@@ -27,6 +28,8 @@ internal class IosPublishToTestflightTask(
     private val userCacheRoot: AmperUserCacheRoot,
     private val processRunner: ProcessRunner,
     private val terminal: Terminal,
+    private val archiveDependency: TaskDependency<IosArchiveTask.Result>,
+    private val xcodeEnvironmentDependency: TaskDependency<XcodeEnvironmentTask.Result>,
 ) : PublishTask<IosPublishToTestflightTask.Result> {
 
     override val executionPool: ExecutionPool
@@ -36,11 +39,11 @@ internal class IosPublishToTestflightTask(
     override val targetRepositoryId get() = "testflight"
     override val publishesToLocalRepository get() = false
     context(executionContext: TaskGraphExecutionContext)
-    override suspend fun run(dependenciesResult: List<TaskResult>): Result = context(
+    override suspend fun run(): Result = context(
         executionContext.eventSink,
-        dependenciesResult.xcodeEnvironment(),
+        xcodeEnvironmentDependency.result.environment,
     ) {
-        val archive = dependenciesResult.requireSingleDependency<IosArchiveTask.Result>()
+        val archive = archiveDependency.result
         val workingDir = taskOutputPath.path.createDirectories()
         val archiveInfoPlistPath = archive.archivePath / "Info.plist"
         val identifiersBefore = distributionIdentifiers(readXcarchiveDistributions(archiveInfoPlistPath))

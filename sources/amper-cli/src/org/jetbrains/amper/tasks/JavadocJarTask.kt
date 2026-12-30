@@ -6,13 +6,13 @@ package org.jetbrains.amper.tasks
 
 import org.jetbrains.amper.engine.Compilation
 import org.jetbrains.amper.engine.CompilationTaskName
+import org.jetbrains.amper.engine.TaskGraphExecutionContext
 import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.frontend.Platform
 import org.jetbrains.amper.incrementalcache.IncrementalCache
 import org.jetbrains.amper.incrementalcache.executeForFiles
 import org.jetbrains.amper.jar.JarConfig
 import org.jetbrains.amper.jar.ZipInput
-import org.jetbrains.amper.problems.reporting.ProblemReporter
 import java.nio.file.Path
 import kotlin.io.path.Path
 import kotlin.io.path.createDirectories
@@ -31,8 +31,8 @@ class JavadocJarTask(
     private val incrementalCache: IncrementalCache,
 ) : AbstractJarTask<JavadocJarTask.Result>(taskName, incrementalCache) {
 
-    context(_: ProblemReporter)
-    override suspend fun assembleInputDirs(dependenciesResult: List<TaskResult>): List<ZipInput> {
+    context(_: TaskGraphExecutionContext)
+    override suspend fun assembleInputDirs(): List<ZipInput> {
         // TODO give the option to provide real Javadocs by calling Dokka
         val contentsDir = taskOutputRoot.path / "contents"
         incrementalCache.executeForFiles(

@@ -7,7 +7,6 @@ import org.jetbrains.amper.engine.Task
 import org.jetbrains.amper.engine.TaskGraphExecutionContext
 import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.tasks.EmptyTaskResult
-import org.jetbrains.amper.tasks.TaskResult
 import org.slf4j.LoggerFactory
 import java.nio.file.Path
 import javax.xml.stream.XMLInputFactory
@@ -29,7 +28,7 @@ internal class AndroidLibraryContentCheckTask(
         get() = ExecutionPool.IoIntensive
 
     context(executionContext: TaskGraphExecutionContext)
-    override suspend fun run(dependenciesResult: List<TaskResult>): EmptyTaskResult {
+    override suspend fun run(): EmptyTaskResult {
         library.foldersOfAndroidPlatform().forEach(::warnAboutLeftOutContent)
         return EmptyTaskResult
     }

@@ -5,9 +5,14 @@ import org.jetbrains.amper.android.sdk.provisioning.AndroidSdkProvider
 import org.jetbrains.amper.android.sdk.provisioning.AndroidSdkResult
 import org.jetbrains.amper.android.tools.manifest.findMainLauncherActivity
 import org.jetbrains.amper.core.AmperUserCacheRoot
+import org.jetbrains.amper.engine.Compilation
+import org.jetbrains.amper.engine.ProvidedDependencies
 import org.jetbrains.amper.events.sink.NoopEventSink
+import org.jetbrains.amper.frontend.Platform
 import org.jetbrains.amper.incrementalcache.IncrementalCache
+import org.jetbrains.amper.maven.publish.PublicationCoordinatesOverrides
 import org.jetbrains.amper.problems.reporting.NoopProblemReporter
+import org.jetbrains.amper.tasks.ResolveExternalDependenciesTask
 import org.jetbrains.amper.test.Dirs
 import org.jetbrains.amper.test.android.AndroidTools
 import org.jetbrains.amper.test.processes.checkExitCodeIsZero
@@ -118,7 +123,9 @@ class AndroidResourcesTaskTest {
     private suspend fun googleServicesStringsForLint(prepared: AndroidResourcesTask.Result): List<String> {
         val module = AndroidTestProject(tempDir).modules().single()
         val app = AndroidApp(module, module.androidVariants.single { it.name == "smoke" })
-        return LintedAndroidApp(app).generate([prepared], directory = tempDir / "lint").resources
+        val dependencies = ProvidedDependencies()
+        val target = LintedAndroidApp(app, dependencies.provide(AndroidResourcesTask.Name(app.compilation), prepared))
+        return with(testExecutionContext(dependencies.results)) { target.generate(directory = tempDir / "lint") }.resources
             .flatMap { (it / "values/values.xml").readLines() }
             .map { it.trim() }
             .filter { it.startsWith("<string ") }
@@ -148,7 +155,8 @@ class AndroidResourcesTaskTest {
         val task = project.backend().taskGraph.tasks
             .filterIsInstance<AndroidResourcesTask>()
             .single { it.taskName.id.value == taskName }
-        val settings = project.modules().first().androidMainFragment().settings.android
+        val module = project.modules().single { taskName.startsWith(":${it.userReadableName}:") }
+        val settings = module.androidMainFragment().settings.android
         val compileSdk = settings.compileSdk
         val sdk = AndroidSdkProvider(
             userCacheRoot = AmperUserCacheRoot(Dirs.userCacheRoot),
@@ -163,14 +171,19 @@ class AndroidResourcesTaskTest {
             ),
         )
         val buildTools = sdk.locationOf(AndroidSdkPackageRequest.BuildTools(settings.buildToolsVersion))
-        return with(testExecutionContext()) {
-            task.run(
-                [
-                    GetAndroidPlatformJarTask.Result([platform / "android.jar"]),
-                    GetAndroidPlatformFileFromPackageTask.Result([buildTools]),
-                ],
+        val compilation = Compilation(module, Platform.ANDROID)
+        val dependencies = ProvidedDependencies().apply {
+            val _ = provide(GetAndroidPlatformJarTask.Name(compilation), GetAndroidPlatformJarTask.Result([platform / "android.jar"]))
+            val _ = provide(
+                GetAndroidPlatformFileFromPackageTask.InstallBuildToolsTaskName(compilation),
+                GetAndroidPlatformFileFromPackageTask.Result([buildTools]),
+            )
+            val _ = provide(
+                ResolveExternalDependenciesTask.Name(compilation),
+                ResolveExternalDependenciesTask.Result([], [], PublicationCoordinatesOverrides()),
             )
         }
+        return with(testExecutionContext(dependencies.results)) { task.run() }
     }
 
     private suspend fun AndroidSdkProvider.locationOf(request: AndroidSdkPackageRequest): Path =

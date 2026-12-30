@@ -13,7 +13,6 @@ import org.jetbrains.amper.frontend.plugins.TaskFromPluginDescription
 import org.jetbrains.amper.frontend.plugins.generated.ShadowSourcesKind
 import org.jetbrains.amper.stdlib.collections.joinToString
 import org.jetbrains.amper.tasks.EmptyTaskResult
-import org.jetbrains.amper.tasks.TaskResult
 import org.jetbrains.amper.tasks.artifacts.ArtifactTaskBase
 import org.jetbrains.amper.tasks.artifacts.JvmResourcesDirArtifact
 import org.jetbrains.amper.tasks.artifacts.KotlinJavaSourceDirArtifact
@@ -53,9 +52,7 @@ internal class ModuleSourcesResolveTask(
     ).usableIn(BuildVariant.Debug)
 
     context(executionContext: TaskGraphExecutionContext)
-    override suspend fun run(
-        dependenciesResult: List<TaskResult>
-    ): EmptyTaskResult {
+    override suspend fun run(): EmptyTaskResult {
         request.node.sourceDirectories = buildList {
             fragmentsForSources.forEach {
                 when(request.node.kind) {
