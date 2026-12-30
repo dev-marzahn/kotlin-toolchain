@@ -16,11 +16,17 @@ on:
       - '!build-sources/*/test/**'
       - '!sources/*/test/**'
       - '!sources/*/*/test/**'
+      - sources/test-integration/amper-cli-test/test/**/*.kt
+      - sources/test-integration/amper-wrapper-test/test/**/*.kt
       - '!**/*.md'
       - kotlin
       - libs.versions.toml
       - project.yaml
   workflow_dispatch:
+    inputs:
+      test-classes:
+        description: Test classes of amper-cli-test and amper-wrapper-test to run, separated by spaces
+        type: string
 
 concurrency:
   group: native-linux-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
@@ -37,6 +43,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
+          fetch-depth: 2
           persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
         with:
@@ -56,5 +63,10 @@ jobs:
           sudo chmod 600 /mnt/native-image.swap
           sudo mkswap /mnt/native-image.swap
           sudo swapon /mnt/native-image.swap
-      - name: Build and check the native executables
-        run: bun fork/native/build-and-check.ts
+      - name: Build and check the native executables, and run the changed or named integration tests
+        env:
+          TEST_CLASSES: ${{ inputs.test-classes }}
+          PULL_REQUEST_BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
+        run: >-
+          bun fork/native/build-and-check.ts --end-after 105 --test-classes "$TEST_CLASSES"
+          ${PULL_REQUEST_BASE:+--tests-changed-since "$PULL_REQUEST_BASE"}

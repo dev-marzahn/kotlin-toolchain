@@ -1,7 +1,7 @@
 import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 
 type ScriptRun = { exitCode: number; stdout: string; stderr: string };
 type RunningScript = { interrupt: () => void; finished: Promise<ScriptRun> };
@@ -89,7 +89,7 @@ export class Sandbox implements Disposable {
 
   startScript(script: string, ...args: string[]): RunningScript {
     const preload = this.options.preload.flatMap((file) => ["--preload", join(import.meta.dir, file)]);
-    const child = Bun.spawn(["bun", ...preload, join(import.meta.dir, script), ...args], {
+    const child = Bun.spawn(["bun", ...preload, resolve(import.meta.dir, script), ...args], {
       env: { ...process.env, TMPDIR: this.temporaryDirectory, GITHUB_STEP_SUMMARY: this.jobSummary },
       stdout: "pipe",
       stderr: "pipe",
