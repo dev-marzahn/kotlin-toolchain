@@ -6,6 +6,8 @@ import org.jetbrains.amper.desktop.packaging.DesktopPackagingException
 import org.jetbrains.amper.desktop.packaging.macos.MacosSettings
 import org.jetbrains.amper.incrementalcache.IncrementalCache
 import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.condition.DisabledOnOs
+import org.junit.jupiter.api.condition.OS
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 import kotlin.io.path.Path
@@ -68,6 +70,7 @@ class DmgCacheTest {
     }
 
     @Test
+    @RequiresLinkCreation
     fun `is made again after a change behind a linked folder among the app resources`() {
         val linkedFile = file("elsewhere/linked.txt")
         val _ = (directory / "resources/common/linked").createSymbolicLinkPointingTo(linkedFile.parent)
@@ -79,6 +82,7 @@ class DmgCacheTest {
     }
 
     @Test
+    @RequiresLinkCreation
     fun `is made again after a link among the app resources is renamed`() {
         val link = (directory / "resources/common/old.txt").createSymbolicLinkPointingTo(file("elsewhere/linked.txt"))
         val _ = isMade()
@@ -89,6 +93,7 @@ class DmgCacheTest {
     }
 
     @Test
+    @RequiresLinkCreation
     fun `is made again after a link to another app resource is added`() {
         val _ = (directory / "resources/common/link.txt")
             .createSymbolicLinkPointingTo(directory / "resources/common/notice.txt")
@@ -106,6 +111,7 @@ class DmgCacheTest {
     }
 
     @Test
+    @RequiresLinkCreation
     fun `is not made again after an editor locks an app resource with a link to nowhere`() {
         val _ = (directory / "resources/common/.#notice.txt").createSymbolicLinkPointingTo(Path("someone@host.123"))
 
@@ -113,6 +119,7 @@ class DmgCacheTest {
     }
 
     @Test
+    @RequiresLinkCreation
     fun `is refused when an app resource is a link to a missing file`() {
         val link = (directory / "resources/common/settings.txt").createSymbolicLinkPointingTo(Path("missing.txt"))
 
@@ -122,6 +129,7 @@ class DmgCacheTest {
     }
 
     @Test
+    @RequiresLinkCreation
     fun `is made again after a change to a JDK that is found through a link`() {
         val release = jdkHome / "release"
         jdkHome = (directory / "current-jdk").createSymbolicLinkPointingTo(jdkHome)
@@ -166,3 +174,6 @@ class DmgCacheTest {
 
     private fun file(path: String): Path = (directory / path).createParentDirectories().apply { writeText(path) }
 }
+
+@DisabledOnOs(OS.WINDOWS, disabledReason = "Creating symlinks requires privileges on Windows")
+private annotation class RequiresLinkCreation

@@ -115,7 +115,7 @@ class Repository : SchemaNode() {
 
     class Credentials : SchemaNode() {
 
-        @SchemaDoc("A relative path to a file with the credentials. Currently, only `*.property` files are supported")
+        @SchemaDoc("A relative path to a file with the credentials, in the Java properties format")
         val file by value<Path>()
 
         @SchemaDoc("A key in the file that holds the username")
