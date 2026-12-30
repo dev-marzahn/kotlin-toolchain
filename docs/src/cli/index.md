@@ -51,6 +51,27 @@ Here are the most commonly used commands:
 
     Then build and run the application using `kotlin run`.
 
+## Choosing a variant
+
+The `build`, `run`, `test` and `package` commands take the name of a variant with `-v` (or `--variant`): `debug`,
+`release`, or one that you [added to an Android application](../user-guide/product-types/android-app.md#variants).
+Without `-v`, `package` uses `release` and the others use `debug`. For `build` and `package`, you can repeat the option:
+
+```shell
+kotlin build -v debug -v smoke
+```
+
+Only the Android application that adds a variant has it. Modules of other product types have at most `debug` and
+`release`:
+
+- If no selected module has the added variant, the command fails and lists the variants you can choose from.
+- If only some selected modules have it, the command warns about those that have only other variants. It skips their tasks
+  for these variants, unless a selected task needs them. For example, `package -v smoke` skips the executable JAR of a JVM
+  application, but `-v smoke` compiles the Android libraries that the application depends on for `debug` or `release`,
+  whichever `smoke` goes back to.
+- Tasks that don't depend on a variant, such as compiling and testing for the JVM, run in every selected module.
+  If the command runs only such tasks, it ignores `-v debug` or `-v release` with a warning.
+
 
 ## Tab-completion
 
