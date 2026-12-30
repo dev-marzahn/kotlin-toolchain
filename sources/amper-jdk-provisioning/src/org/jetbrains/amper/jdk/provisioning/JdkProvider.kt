@@ -13,6 +13,7 @@ import org.jetbrains.amper.core.UsedInIdePlugin
 import org.jetbrains.amper.events.sink.OperationEventSink
 import org.jetbrains.amper.frontend.schema.JdkSelectionMode
 import org.jetbrains.amper.frontend.schema.JdkSettings
+import org.jetbrains.amper.frontend.schema.JvmDistribution
 import org.jetbrains.amper.incrementalcache.IncrementalCache
 import org.jetbrains.amper.incrementalcache.ResultWithSerializable
 import org.jetbrains.amper.incrementalcache.execute
@@ -220,20 +221,30 @@ private sealed interface MatchResult {
     data class Unknown(val error: String) : MatchResult
 }
 
-private fun ReleaseInfo.match(criteria: JdkProvisioningCriteria): MatchResult {
-    if (criteria.majorVersion != majorJavaVersion) {
-        return MatchResult.Mismatch(ProvisioningBundle.message("java.home.unusable.criterion.mismatch.major.version", criteria.majorVersion, majorJavaVersion))
-    }
+private fun ReleaseInfo.match(criteria: JdkProvisioningCriteria): MatchResult =
+    majorVersionMismatch(criteria.majorVersion)
+        ?: distributionMismatch(criteria.distributions)
+        ?: licenseMismatch(criteria.acknowledgedLicenses)
+        ?: MatchResult.Match
 
-    val expectedDistributions = criteria.distributions ?: return MatchResult.Match // null means all distributions are accepted
-    if (detectedDistribution == null) {
-        return MatchResult.Unknown(ProvisioningBundle.message("java.home.unusable.unknown.distribution", implementor, releaseFile))
+private fun ReleaseInfo.majorVersionMismatch(expectedMajorVersion: Int): MatchResult? {
+    if (majorJavaVersion == expectedMajorVersion) {
+        return null
     }
-    if (detectedDistribution !in expectedDistributions) {
-        return MatchResult.Mismatch(ProvisioningBundle.message("java.home.unusable.criterion.mismatch.distribution", expectedDistributions.map { it.schemaValue }, detectedDistribution.schemaValue))
+    return MatchResult.Mismatch(ProvisioningBundle.message("java.home.unusable.criterion.mismatch.major.version", expectedMajorVersion, majorJavaVersion))
+}
+
+private fun ReleaseInfo.distributionMismatch(expectedDistributions: List<JvmDistribution>?): MatchResult? = when {
+    expectedDistributions == null -> null
+    detectedDistribution == null ->
+        MatchResult.Unknown(ProvisioningBundle.message("java.home.unusable.unknown.distribution", implementor, releaseFile))
+    detectedDistribution in expectedDistributions -> null
+    else -> MatchResult.Mismatch(ProvisioningBundle.message("java.home.unusable.criterion.mismatch.distribution", expectedDistributions.map { it.schemaValue }, detectedDistribution.schemaValue))
+}
+
+private fun ReleaseInfo.licenseMismatch(acknowledgedLicenses: List<JvmDistribution>): MatchResult? {
+    if (detectedDistribution == null || !detectedDistribution.requiresLicense || detectedDistribution in acknowledgedLicenses) {
+        return null
     }
-    if (detectedDistribution.requiresLicense && detectedDistribution !in criteria.acknowledgedLicenses) {
-        return MatchResult.Mismatch(ProvisioningBundle.message("java.home.unusable.criterion.mismatch.license.non.acknowledged", detectedDistribution.schemaValue))
-    }
-    return MatchResult.Match
+    return MatchResult.Mismatch(ProvisioningBundle.message("java.home.unusable.criterion.mismatch.license.non.acknowledged", detectedDistribution.schemaValue))
 }
