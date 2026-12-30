@@ -143,11 +143,6 @@ private val modulesWithJavaScript = [
 private val otherApacheModulesWithCodeOfOthers = [
     LicensedModules(
         [Apache2],
-        ["org.jetbrains.intellij.deps:async-profiler"],
-        ["Its dbghelp.dll and symsrv.dll for Windows: (c) Microsoft Corporation. All rights reserved."],
-    ),
-    LicensedModules(
-        [Apache2],
         ["org.eclipse.jetty:jetty-util"],
         [
             "Its UnixCrypt: Copyright 1996 Aki Yoshida, modified April 2001 by Iris Van den Broeke, Daniel Deville. " +
