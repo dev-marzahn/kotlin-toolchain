@@ -60,7 +60,6 @@ export class Sandbox implements Disposable {
   private readonly directory = mkdtempSync(join(tmpdir(), "benchmark-test-"));
   private readonly started = join(this.directory, "started");
   readonly temporaryDirectory = join(this.directory, "tmp");
-  readonly jobSummary = join(this.directory, "job-summary");
 
   constructor(private readonly options: { preload: string[] } = { preload: [] }) {
     mkdirSync(this.temporaryDirectory);
@@ -90,7 +89,7 @@ export class Sandbox implements Disposable {
   startScript(script: string, ...args: string[]): RunningScript {
     const preload = this.options.preload.flatMap((file) => ["--preload", join(import.meta.dir, file)]);
     const child = Bun.spawn(["bun", ...preload, join(import.meta.dir, script), ...args], {
-      env: { ...process.env, TMPDIR: this.temporaryDirectory, GITHUB_STEP_SUMMARY: this.jobSummary },
+      env: { ...process.env, TMPDIR: this.temporaryDirectory },
       stdout: "pipe",
       stderr: "pipe",
     });

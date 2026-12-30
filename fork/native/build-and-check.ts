@@ -1,4 +1,4 @@
-import { appendFileSync, statfsSync } from "node:fs";
+import { statfsSync } from "node:fs";
 import { exitWith, findLauncher, parseCommandLine } from "../benchmark/commandLine";
 import { checks } from "./checks";
 import { buildDistribution, builtLauncher, missingExecutables } from "./distribution";
@@ -40,7 +40,7 @@ for (const [name, check] of selected) {
   if (launcher) await run(name, (report) => check(launcher, report));
   else summarize(name, "not run", []);
 }
-printSummary();
+console.log(`\n${summary.join("\n")}`);
 process.exit(allPassed ? 0 : 1);
 
 async function buildLauncher(): Promise<string | undefined> {
@@ -77,10 +77,4 @@ function summarize(step: string, result: Result, details: string[]): void {
 function freeDiskGigabytes(): number {
   const { bavail, bsize } = statfsSync(import.meta.dir);
   return Math.round((bavail * bsize) / 1024 ** 3);
-}
-
-function printSummary(): void {
-  console.log(`\n${summary.join("\n")}`);
-  const jobSummary = process.env.GITHUB_STEP_SUMMARY;
-  if (jobSummary) appendFileSync(jobSummary, summary.map((line) => `- ${line}\n`).join(""));
 }
