@@ -1,48 +1,77 @@
 export type Process = { pid: number; parent: number; group: number; residentKilobytes: number; cpuSeconds: number };
 
+const checkOnly = 0;
+type GroupSignal = "SIGSTOP" | "SIGKILL" | typeof checkOnly;
+
 const mostStopRounds = 100;
 
 export class ProcessTree {
-  private members: Pick<Process, "pid" | "group">[] = [];
+  private pids = new Set<number>();
+  private groups = new Set<number>();
   private readonly stopped = new Set<number>();
 
-  constructor(private readonly listProcesses: () => Process[] = listLiveProcesses) {}
+  constructor(
+    private readonly listProcesses: () => Process[] = listLiveProcesses,
+    private readonly signalGroup: (group: number, signal: GroupSignal) => boolean = signalLiveGroup,
+  ) {}
 
   add(groupLeader: number): void {
-    this.members.push({ pid: groupLeader, group: groupLeader });
+    this.pids.add(groupLeader);
+    this.groups.add(groupLeader);
   }
 
-  refresh(): Process[] {
-    const processes = this.listProcesses();
-    const pids = new Set(this.members.map(({ pid }) => pid));
-    const groups = new Set(this.members.map(({ group }) => group));
-    let found: Process[] = [];
-    let foundBefore: number;
-    do {
-      foundBefore = found.length;
-      found = processes.filter(({ pid, parent, group }) => pids.has(pid) || pids.has(parent) || groups.has(group));
-      for (const { pid, group } of found) {
-        pids.add(pid);
-        groups.add(group);
-      }
-    } while (found.length > foundBefore);
-    this.members = found;
-    return found;
+  freeze(): Process[] {
+    const frozenGroups = new Set<number>();
+    try {
+      let running: Process[];
+      do {
+        for (const group of this.groups) {
+          this.signalGroup(group, "SIGSTOP");
+          frozenGroups.add(group);
+        }
+        running = this.refresh();
+      } while (!this.groups.isSubsetOf(frozenGroups));
+      return running;
+    } catch (error) {
+      for (const group of frozenGroups) this.signalGroup(group, "SIGKILL");
+      throw error;
+    }
   }
 
   stop(): void {
-    let running = this.refresh();
-    for (let round = 0; running.length > 0 && round < mostStopRounds; round++) {
+    for (let round = 0; round < mostStopRounds; round++) {
+      const running = this.freeze();
+      for (const group of this.groups) this.signalGroup(group, "SIGKILL");
+      if (running.length === 0) {
+        this.groups.clear();
+        return;
+      }
       for (const { pid } of running) this.stopped.add(pid);
-      new Set(running.map(({ group }) => group)).forEach(killGroup);
-      running = this.refresh();
     }
-    if (running.length === 0) return;
-    throw new Error(`Processes of a build are still running: ${running.map(({ pid }) => pid).join(", ")}`);
+    throw new Error(`Processes of a build are still running: ${[...this.pids].join(", ")}`);
   }
 
   hasStopped(pid: number): boolean {
     return this.stopped.has(pid);
+  }
+
+  refresh(): Process[] {
+    const processes = this.listProcesses();
+    let found: Process[] = [];
+    let foundBefore: number;
+    do {
+      foundBefore = found.length;
+      found = processes.filter(
+        ({ pid, parent, group }) => this.pids.has(pid) || this.pids.has(parent) || this.groups.has(group),
+      );
+      for (const { pid, group } of found) {
+        this.pids.add(pid);
+        this.groups.add(group);
+      }
+    } while (found.length > foundBefore);
+    this.pids = new Set(found.map(({ pid }) => pid));
+    this.groups = new Set([...this.groups].filter((group) => this.signalGroup(group, checkOnly)));
+    return found;
   }
 }
 
@@ -71,11 +100,13 @@ function secondsFrom(clock: string): number {
   return clock.split(":").reduce((total, part) => total * 60 + Number(part), 0);
 }
 
-function killGroup(group: number): void {
+function signalLiveGroup(group: number, signal: GroupSignal): boolean {
   try {
-    process.kill(-group, "SIGKILL");
+    process.kill(-group, signal);
+    return true;
   } catch (error) {
     if (!hasEnded(error)) throw error;
+    return false;
   }
 }
 

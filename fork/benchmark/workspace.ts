@@ -57,7 +57,7 @@ export class Workspace implements Disposable {
   }
 
   stopLeftRunning(): Process[] {
-    const leftRunning = this.processes.refresh();
+    const leftRunning = this.processes.freeze();
     for (const { pid } of leftRunning) console.error(`Left running: ${pid} ${commandLineOf(pid)}`);
     this.processes.stop();
     return leftRunning;

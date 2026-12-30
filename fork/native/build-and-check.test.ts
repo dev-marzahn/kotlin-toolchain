@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { chmodSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { fakeToolchains, Sandbox } from "../benchmark/fakeKotlin";
 import { executablesOf } from "./distribution";
@@ -29,8 +29,7 @@ async function runChecks(toolchain: string, ...checks: string[]) {
   using sandbox = new Sandbox();
   const launcher = sandbox.install(toolchain);
   addExecutables(launcher);
-  const run = await sandbox.startScript("../native/build-and-check.ts", "--launcher", launcher, ...checks).finished;
-  return { ...run, jobSummary: readFileSync(sandbox.jobSummary, "utf8") };
+  return await sandbox.startScript("../native/build-and-check.ts", "--launcher", launcher, ...checks).finished;
 }
 
 test("a check that needs the JVM fails with the reason, and the next check still runs", async () => {
@@ -53,16 +52,16 @@ test("a failed test run is not reported as a failed build", async () => {
   expect(run.stderr).toStartWith("kotlin test failed with exit code 1\nA test failed\n");
 });
 
-test("the job summary shows the time and the memory of a measured build", async () => {
+test("the summary shows the time and the memory of a measured build", async () => {
   const run = await runChecks("exit 0", "edit");
   expect(run.exitCode).toBe(0);
-  expect(run.jobSummary).toMatch(/^- edit passed, .* s in total, .* peak .* GB/m);
+  expect(run.stdout).toMatch(/^edit passed, .* s in total, .* peak .* GB/m);
 });
 
-test("the job summary shows the time and the memory of a build that left a process running", async () => {
+test("the summary shows the time and the memory of a build that left a process running", async () => {
   const run = await runChecks(fakeToolchains.leavesAProcess, "edit");
   expect(run.exitCode).toBe(1);
-  expect(run.jobSummary).toMatch(/^- edit failed, .* s in total, .* peak .* GB, .* 1 left running/m);
+  expect(run.stdout).toMatch(/^edit failed, .* s in total, .* peak .* GB, .* 1 left running/m);
 });
 
 test("a distribution that would run on the JVM is refused", async () => {
