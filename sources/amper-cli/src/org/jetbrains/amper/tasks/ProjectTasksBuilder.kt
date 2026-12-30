@@ -18,6 +18,7 @@ import org.jetbrains.amper.frontend.dr.resolver.ModuleDependencies
 import org.jetbrains.amper.frontend.isParentOf
 import org.jetbrains.amper.frontend.project.getTaskOutputRoot
 import org.jetbrains.amper.frontend.schema.ProductType
+import org.jetbrains.amper.tasks.android.setupAndroidLintTasks
 import org.jetbrains.amper.tasks.android.setupAndroidTasks
 import org.jetbrains.amper.tasks.compose.setupComposeTasks
 import org.jetbrains.amper.tasks.custom.setupTasksFromPlugins
@@ -91,6 +92,7 @@ class ProjectTasksBuilder(
         setupJvmTasks(moduleDependenciesMap)
         setupMavenCompatibilityTasks()
         setupAndroidTasks()
+        setupAndroidLintTasks()
         setupNativeTasks(moduleDependenciesMap)
         setupSwiftPMTasks()
         setupWasmJsTasks(moduleDependenciesMap)

@@ -1,0 +1,5 @@
+settings:
+  android:
+    lint:
+      config: lint.xml
+      disable: [ ChromeOsAbiSupport ]

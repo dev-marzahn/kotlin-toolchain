@@ -1,11 +1,10 @@
 package org.jetbrains.amper.cli.test.android
 
 import org.jetbrains.amper.cli.test.CliTestBase
+import org.jetbrains.amper.cli.test.utils.noJvmToFallBackTo
 import org.jetbrains.amper.cli.test.utils.runSlowTest
-import org.jetbrains.amper.test.JavaHomeMode
 import org.junit.jupiter.api.Tag
 import java.nio.file.Path
-import kotlin.io.path.div
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -22,7 +21,7 @@ class AndroidDeviceTestsTest : CliTestBase() {
         val result = runCli(
             testProject("android/device-tests"),
             "build", "-m", "walk", "-m", "greeting-tests",
-            amperJavaHomeMode = JavaHomeMode.Custom(tempRoot / "no-jvm"),
+            amperJavaHomeMode = noJvmToFallBackTo,
             configureAndroidHome = true,
         )
 

@@ -3180,14 +3180,8 @@ class BuildGraphTest : BaseDRTest() {
         assertTheOnlyNonInfoMessage<PlatformsAreNotSupported>(root, severity = Severity.ERROR, transitively = true)
     }
 
-    /**
-     * The JVM variants of `org.apache.groovy:groovy:5.0.2` declare the legacy `org.codehaus.groovy:groovy` capability
-     * in addition to their own one, and such variants are rejected.
-     * The reported diagnostic should name unsupported capabilities as the reason
-     * instead of claiming that there is no variant for the platform.
-     */
     @Test
-    fun `org_apache_groovy groovy 5_0_2`(testInfo: TestInfo) = runDrTest {
+    fun `org_jetbrains_kotlin kotlin-test-testng 2_3_0`(testInfo: TestInfo) = runDrTest {
         val root = doTest(
             testInfo,
             platform = setOf(ResolutionPlatform.JVM),
@@ -3196,10 +3190,16 @@ class BuildGraphTest : BaseDRTest() {
 
         assertTheOnlyNonInfoMessage(root, DependencyResolutionDiagnostics.UnsupportedCapabilities, transitively = true)
         assertEquals(
-            "The library org.apache.groovy:groovy:5.0.2 cannot be used for jvm: " +
+            "The library org.jetbrains.kotlin:kotlin-test-testng:2.3.0 cannot be used for jvm: " +
                     "its matching variants declare capabilities, which is not supported yet (KTC-5532)",
             root.children.single().messages.single { it.severity == Severity.ERROR }.message,
         )
+    }
+
+    @Test
+    fun `org_apache_groovy groovy 5_0_2`(testInfo: TestInfo) = runDrTest {
+        val root = doTestByFile(testInfo, platform = [ResolutionPlatform.JVM])
+        downloadAndAssertFiles(testInfo, root)
     }
 
     /**

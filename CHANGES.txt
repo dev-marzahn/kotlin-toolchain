@@ -5,6 +5,7 @@ It is not made or endorsed by JetBrains or the Kotlin Foundation.
 
 What was changed:
 - It builds Android apps without Gradle, also in variants of the app's own.
+- It checks Android apps with Android Lint.
 - It runs tests on an Android device or emulator, of an app or of a library.
 - It packages desktop apps as a DMG for macOS.
 - It can ship the CLI and the Kotlin, Java and Kotlin/Native compilers as

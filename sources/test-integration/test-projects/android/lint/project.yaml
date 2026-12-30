@@ -1,0 +1,4 @@
+modules:
+  - app
+  - common
+  - debug-tools
