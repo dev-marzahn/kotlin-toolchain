@@ -136,6 +136,11 @@ plugins:
       classpath: [ //sources/amper-konan-compiler ]
       configurationDir: ../amper-konan-compiler/native-image
 
+tasks:
+  buildKonanCompiler@amper-distribution:
+    dependsOn:
+      - :amper-cli:buildNativeCompiler@amper-distribution
+
 settings:
   kotlin:
     serialization: enabled

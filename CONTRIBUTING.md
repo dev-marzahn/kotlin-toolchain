@@ -1,8 +1,10 @@
 # Contributing to this fork
 
-This is a fork of [JetBrains' Kotlin Toolchain](https://github.com/JetBrains/kotlin-toolchain). It differs in three ways:
+This is a fork of [JetBrains' Kotlin Toolchain](https://github.com/JetBrains/kotlin-toolchain). It differs in these ways:
 
-- It builds Android apps without Gradle.
+- It builds Android apps without Gradle, also in
+  [variants of the app's own](docs/src/user-guide/product-types/android-app.md#variants).
+- It packages desktop apps as a [DMG for macOS](docs/src/user-guide/product-types/jvm-app.md#dmg-for-macos).
 - It can ship the CLI and the Kotlin, Java and Kotlin/Native compilers as native executables. The CLI hands over to the
   JVM for the work that needs one.
 - Its native compiler recompiles only the Kotlin files that a change affects.
@@ -29,15 +31,23 @@ The result is in `build/tasks/_amper-cli_buildUnpacked@amper-distribution/dist` 
 ### With the native executables
 
 The distribution contains three native executables: `kotlin-cli`, `kotlin-compiler` (Kotlin/JVM and Java) and
-`konan-compiler` (Kotlin/Native). Building them needs Oracle GraalVM 25 or newer, the
-[prerequisites of its `native-image`](https://www.graalvm.org/latest/reference-manual/native-image/#prerequisites) and
-about 20 GB of free memory:
+`konan-compiler` (Kotlin/Native). They are built for macOS on Apple Silicon and for Linux x64, each on a machine of that
+kind. They aren't offered for download.
+
+Building them needs:
+
+- Oracle GraalVM 25 or newer;
+- the C toolchain that its `native-image` links with: on macOS the Xcode command line tools (`xcode-select --install`),
+  on Ubuntu the packages `build-essential` and `zlib1g-dev`, on other Linux distributions the
+  [prerequisites that GraalVM lists](https://www.graalvm.org/latest/reference-manual/native-image/#prerequisites);
+- about 15 GB of free memory. GitHub's Linux runner, which has 16 GB in total, gets 8 GB of swap for it.
 
 ```bash
 GRAALVM_HOME=/path/to/graalvm ./kotlin do buildNativeDistribution
 ```
 
-The result is in `build/tasks/_amper-cli_buildNative@amper-distribution/dist`.
+The result is in `build/tasks/_amper-cli_buildNative@amper-distribution/dist`. To check it too, use the command under
+[Checking the native executables](#checking-the-native-executables) instead.
 
 The `native-image` folder of `amper-cli`, `amper-native-compiler` and `amper-konan-compiler` holds the reachability
 metadata of each executable. If that folder contains a `profile.iprof.gz`, it is used for profile-guided optimization,
@@ -80,7 +90,7 @@ The check leaves out:
 
 - the integration tests in `sources/test-integration` and every test tagged `slow`;
 - the tests of modules that only depend on a changed one;
-- the native executables;
+- the native executables, which have [their own command](#checking-the-native-executables);
 - the comparison and the benchmark below.
 
 Run what your change needs of these yourself: `./kotlin test -m <module> --include-classes <class>` runs one test class,
@@ -89,6 +99,43 @@ distribution with the native executables, so they need what that build needs.
 
 GitHub runs the same command on every pull request to `no-gradle`, which can't be merged until it passes. A second
 required check limits the number of changed lines; the `oversize` label lifts that limit.
+
+### Checking the native executables
+
+One command builds the distribution with the native executables and checks it on the machine it runs on. It needs what
+[the build](#with-the-native-executables) needs, and what
+[the scripts that compare and measure builds](#comparing-and-measuring-builds) need:
+
+```bash
+GRAALVM_HOME=/path/to/graalvm bun fork/native/build-and-check.ts
+```
+
+After the build it runs these checks:
+
+| Check | What it does |
+| --- | --- |
+| `glibc` | names the glibc version that the executables need; runs only on Linux |
+| `apps` | builds a desktop and an Android app and runs their tests |
+| `kotlin-native` | builds a Kotlin/Native app for the machine's system and runs it |
+| `incremental` | compares [incremental output against clean builds](#incremental-output-against-clean-builds) |
+| `clean`, `edit`, `test` | [measure a build](#one-build) or a test run of a larger test project |
+
+The checks set `KOTLIN_CLI_RUNTIME=native`. With it, a build that needs the JVM for the CLI or for the Kotlin/JVM, Java or
+Kotlin/Native compiler fails and says why, instead of using the JVM. Other compilers and code generators, such as those
+for Kotlin/JS, Kotlin/Wasm and Kotlin metadata, and KSP, run on the JVM without failing the build. Every check but
+`glibc` and `incremental` also fails if a process is left running.
+
+A failed check doesn't stop the others, but if the build fails, none runs. The command ends with one line per step and
+exits with 1 if any failed. To run only some checks, name them. To check a distribution that is already built, pass its
+launcher:
+
+```bash
+bun fork/native/build-and-check.ts --launcher build/tasks/_amper-cli_buildNative@amper-distribution/dist/bin/launcher.sh apps kotlin-native
+```
+
+GitHub runs the whole command on Linux x64, on every push to `no-gradle` and on each pull request to it that changes
+the sources of the executables, their build or the scripts of the command. You can also start the workflow "Native
+executables on Linux" by hand. It isn't a required check: a pull request can be merged while it runs or after it failed.
 
 ## Comparing and measuring builds
 
@@ -121,6 +168,9 @@ This prints the time, CPU time and peak memory of a clean build, and how many pr
 the distribution without the native executables, pass its launcher instead.
 
 The line ends with the machine's load before the build. Compare only measurements taken under a similar load.
+
+If a build fails or leaves a process running, the script exits with 1. It prints the command line of each process left
+running and stops it.
 
 ### Several builds at once
 

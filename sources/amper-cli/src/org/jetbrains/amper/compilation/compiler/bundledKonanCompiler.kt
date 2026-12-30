@@ -1,5 +1,6 @@
 package org.jetbrains.amper.compilation.compiler
 
+import org.jetbrains.amper.cli.runtime.fallBackToJvmCompiler
 import org.jetbrains.amper.frontend.schema.KotlinVersion
 import org.jetbrains.amper.jdk.provisioning.Jdk
 import org.jetbrains.amper.kotlin.native.KonanDistribution
@@ -22,9 +23,18 @@ internal fun findBundledKonanCommand(
     jdk: Jdk,
     toolArguments: List<String>,
 ): List<String>? {
-    if (KotlinVersion(konanDistribution.kotlinVersion) != bundledKotlinVersion) return null
-    if (!toolArguments.all(::usesOnlyBundledPlugins)) return null
-    val executable = findBundledExecutable("konan-compiler") ?: return null
+    val requestedVersion = konanDistribution.kotlinVersion
+    if (KotlinVersion(requestedVersion) != bundledKotlinVersion) {
+        return fallBackToJvmCompiler(
+            "the bundled Kotlin/Native compiler has version ${bundledKotlinVersion.notation}, not $requestedVersion"
+        )
+    }
+    val unsupportedOption = toolArguments.find { !usesOnlyBundledPlugins(it) }
+    if (unsupportedOption != null) {
+        return fallBackToJvmCompiler("the bundled Kotlin/Native compiler doesn't support the option $unsupportedOption")
+    }
+    val executable = findBundledExecutable("konan-compiler")
+        ?: return fallBackToJvmCompiler("the distribution contains no konan-compiler")
     val konanHome = konanDistribution.homeDir.pathString
     return [
         executable.pathString,

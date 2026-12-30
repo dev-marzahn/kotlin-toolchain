@@ -1,0 +1,92 @@
+package org.jetbrains.amper.cli.test.infra
+
+import org.jetbrains.amper.cli.test.CliTestBase
+import org.jetbrains.amper.cli.test.utils.assertStderrContains
+import org.jetbrains.amper.cli.test.utils.runSlowTest
+import org.junit.jupiter.api.Tag
+import java.nio.file.Path
+import kotlin.io.path.createParentDirectories
+import kotlin.io.path.div
+import kotlin.io.path.writeText
+import kotlin.test.Test
+
+@Tag("cli-test-group-infra")
+class NativeRuntimeTest : CliTestBase() {
+
+    @Test
+    fun `a CLI that may not use the JVM refuses a project with plugins`() = runSlowTest {
+        assertRefusesTheJvm(
+            projectDir = testProject("extensibility/custom-commands"),
+            command = ["do", "my-plugin:uploadPictures"],
+            reason = "the project uses plugins",
+        )
+    }
+
+    @Test
+    fun `a CLI that may not use the JVM refuses javac options that load classes`() = runSlowTest {
+        assertRefusesTheJvm(
+            projectDir = newJavaProject(javaSetting = """freeCompilerArgs: [ "-proc:none" ]"""),
+            command = ["build"],
+            reason = "the bundled Java compiler doesn't support the option -proc:none",
+        )
+    }
+
+    @Test
+    fun `a CLI that may not use the JVM refuses the incremental compilation of Java`() = runSlowTest {
+        assertRefusesTheJvm(
+            projectDir = newJavaProject(javaSetting = "compileIncrementally: true"),
+            command = ["build"],
+            reason = "the incremental Java compiler runs on it",
+        )
+    }
+
+    @Test
+    fun `a CLI that may not use the JVM refuses unknown plugins of the native compiler`() = runSlowTest {
+        val projectDir = newProject(
+            module = """
+                product:
+                  type: kmp/lib
+                  platforms: [ macosArm64, linuxX64 ]
+                settings:
+                  kotlin:
+                    freeCompilerArgs: [ "-Xplugin=unknown-plugin.jar" ]
+            """.trimIndent(),
+            sourceFile = "Greeting.kt",
+            source = "fun greeting() = \"Hello\"",
+        )
+        assertRefusesTheJvm(
+            projectDir = projectDir,
+            command = ["build"],
+            reason = "the bundled Kotlin/Native compiler doesn't support the option -Xplugin=unknown-plugin.jar",
+        )
+    }
+
+    private suspend fun assertRefusesTheJvm(projectDir: Path, command: List<String>, reason: String) {
+        val result = runCli(
+            projectDir = projectDir,
+            *command.toTypedArray(),
+            configureEnvironment = { put("KOTLIN_CLI_RUNTIME", "native") },
+            expectedExitCode = 1,
+            assertEmptyStdErr = false,
+        )
+        result.assertStderrContains("KOTLIN_CLI_RUNTIME=native forbids the JVM, which is needed: $reason")
+    }
+
+    private fun newJavaProject(javaSetting: String): Path = newProject(
+        module = """
+            product: jvm/app
+            settings:
+              java:
+                $javaSetting
+        """.trimIndent(),
+        sourceFile = "Main.java",
+        source = "class Main { public static void main(String[] args) {} }",
+    )
+
+    private fun newProject(module: String, sourceFile: String, source: String): Path {
+        val projectDir = newEmptyProjectDir(setupWrappers = true)
+        (projectDir / "module.yaml").writeText(module)
+        (projectDir / "src" / sourceFile).createParentDirectories().writeText(source)
+        return projectDir
+    }
+}

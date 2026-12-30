@@ -39,6 +39,9 @@ internal fun NativeImage.build(executable: Path) {
     }
 }
 
+private val memoryOptionsFor16GigabyteMachines =
+    listOf("-J-Xmx12g", "-J-XX:MaxNewSize=1g", "-J-XX:+UseCompactObjectHeaders")
+
 private fun runNativeImage(command: List<String>) {
     val exitCode = ProcessBuilder(command).inheritIO().start().waitFor()
     check(exitCode == 0) { "native-image failed with exit code $exitCode" }
@@ -55,6 +58,7 @@ private fun NativeImage.command(executable: Path, vararg profileOptions: String)
     add("--enable-native-access=ALL-UNNAMED")
     add("--enable-url-protocols=http,https")
     add("-J--sun-misc-unsafe-memory-access=allow")
+    addAll(memoryOptionsFor16GigabyteMachines)
     addAll(profileOptions)
     addAll(options)
     add("-cp")

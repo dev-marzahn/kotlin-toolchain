@@ -45,7 +45,7 @@ class TaskExecutor(
 ) {
     class ExecutionPlan(
         val totalTasksCount: Int,
-        val needsJvmRuntime: Boolean,
+        val firstTaskNeedingJvmRuntime: TaskId?,
     )
 
     // TODO Should be configurable
@@ -93,7 +93,7 @@ class TaskExecutor(
             .setAttribute("root-tasks", tasksToRun.joinToString { it.value })
             .use {
                 val executionPlan = buildExecutionPlan(tasksToRun)
-                if (executionPlan.needsJvmRuntime) requireJvmRuntime("some of the tasks load code at run time")
+                executionPlan.firstTaskNeedingJvmRuntime?.let { requireJvmRuntime("${it.value} loads code at run time") }
                 val hookManager = DefaultTaskGraphExecutionUtils()
                 buildEventScope(
                     totalTaskCount = executionPlan.totalTasksCount,
@@ -249,7 +249,7 @@ class TaskExecutor(
         ).onEach(::assertTaskIsKnown).toList()
         return ExecutionPlan(
             totalTasksCount = taskIds.size,
-            needsJvmRuntime = taskIds.any { graph.nameToTask.getValue(it).needsJvmRuntime },
+            firstTaskNeedingJvmRuntime = taskIds.find { graph.nameToTask.getValue(it).needsJvmRuntime },
         )
     }
 
