@@ -24,9 +24,9 @@ set kotlin_cli_linux_x64_sha256={{KOTLIN_TOOLCHAIN_LINUX_X64_SHA256}}
 set "KOTLIN_CLI_PINNING_SCRIPT=%~f0"
 
 @rem /!\ Careful: this needs to stay aligned with the other wrapper and with AmperUserCacheRoot
-if not defined KOTLIN_CLI_BOOTSTRAP_CACHE_DIR set KOTLIN_CLI_BOOTSTRAP_CACHE_DIR=%LOCALAPPDATA%\JetBrains\Kotlin\cli
+if not defined KOTLIN_CLI_BOOTSTRAP_CACHE_DIR set "KOTLIN_CLI_BOOTSTRAP_CACHE_DIR=%LOCALAPPDATA%\JetBrains\Kotlin\cli"
 @rem remove trailing \ if present
-if [%KOTLIN_CLI_BOOTSTRAP_CACHE_DIR:~-1%] EQU [\] set KOTLIN_CLI_BOOTSTRAP_CACHE_DIR=%KOTLIN_CLI_BOOTSTRAP_CACHE_DIR:~0,-1%
+if [%KOTLIN_CLI_BOOTSTRAP_CACHE_DIR:~-1%] EQU [\] set "KOTLIN_CLI_BOOTSTRAP_CACHE_DIR=%KOTLIN_CLI_BOOTSTRAP_CACHE_DIR:~0,-1%"
 
 goto :after_function_declarations
 
@@ -36,8 +36,8 @@ REM ********** Download and extract any zip or .tar.gz archive **********
 setlocal
 
 set moniker=%~1
-set url=%~2
-set target_dir=%~3
+set "url=%~2"
+set "target_dir=%~3"
 set sha=%~4
 set sha_size=%~5
 set show_banner_on_cache_miss=%~6
@@ -45,7 +45,7 @@ set advice_if_missing=%~7
 
 setlocal enableDelayedExpansion
 
-set flag_file=%target_dir%\.flag
+set "flag_file=%target_dir%\.flag"
 if exist "%flag_file%" (
     set /p current_flag=<"%flag_file%"
     if "!current_flag!" == "%sha%" exit /b
@@ -90,14 +90,14 @@ $ErrorActionPreference = 'Stop'; ^
  ^
 $temp_file = $null; ^
 $createdNew = $false; ^
-$lock = New-Object System.Threading.Mutex($true, ('Global\kotlin-cli-bootstrap.' + '%target_dir%'.GetHashCode().ToString()), [ref]$createdNew); ^
+$lock = New-Object System.Threading.Mutex($true, ('Global\kotlin-cli-bootstrap.' + $env:target_dir.GetHashCode().ToString()), [ref]$createdNew); ^
 if (-not $createdNew) { ^
     Write-Host 'Another Kotlin CLI instance is bootstrapping. Waiting for our turn...'; ^
     [void]$lock.WaitOne(); ^
 } ^
  ^
 try { ^
-    if ((Get-Content '%flag_file%' -ErrorAction Ignore) -ne '%sha%') { ^
+    if ((Get-Content $env:flag_file -ErrorAction Ignore) -ne '%sha%') { ^
         if (('%show_banner_on_cache_miss%' -eq 'true') -and [string]::IsNullOrEmpty('%KOTLIN_CLI_NO_WELCOME_BANNER%')) { ^
             Write-Host \"$env:welcome_banner\"; ^
             Write-Host ''; ^
@@ -105,17 +105,17 @@ try { ^
             Write-Host 'Please give us a few seconds now, subsequent runs will be faster.'; ^
             Write-Host ''; ^
         } ^
-        $temp_file = '%KOTLIN_CLI_BOOTSTRAP_CACHE_DIR%\' + [System.IO.Path]::GetRandomFileName(); ^
+        $temp_file = $env:KOTLIN_CLI_BOOTSTRAP_CACHE_DIR + '\' + [System.IO.Path]::GetRandomFileName(); ^
         [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; ^
         Write-Host 'Downloading %moniker%...'; ^
-        [void](New-Item '%KOTLIN_CLI_BOOTSTRAP_CACHE_DIR%' -ItemType Directory -Force); ^
+        [void](New-Item $env:KOTLIN_CLI_BOOTSTRAP_CACHE_DIR -ItemType Directory -Force); ^
         if (Get-Command curl.exe -errorAction SilentlyContinue) { ^
-            $status = curl.exe -L --silent --show-error --fail --write-out '%%{http_code}' --output $temp_file '%url%'; ^
+            $status = curl.exe -L --silent --show-error --fail --write-out '%%{http_code}' --output $temp_file $env:url; ^
             $downloaded = $LASTEXITCODE -eq 0; ^
             $missing = $status -eq '404'; ^
         } else { ^
             try { ^
-                (New-Object Net.WebClient).DownloadFile('%url%', $temp_file); ^
+                (New-Object Net.WebClient).DownloadFile($env:url, $temp_file); ^
                 $downloaded = $true; ^
             } catch [Net.WebException] { ^
                 [Console]::Error.WriteLine($_.Exception.Message); ^
@@ -125,9 +125,9 @@ try { ^
         } ^
         if (-not $downloaded) { ^
             if ($missing) { ^
-                [Console]::Error.WriteLine('ERROR: %moniker% is not available: %url% does not exist. %advice_if_missing%'); ^
+                [Console]::Error.WriteLine('ERROR: %moniker% is not available: ' + $env:url + ' does not exist. %advice_if_missing%'); ^
             } else { ^
-                [Console]::Error.WriteLine('ERROR: Could not download %moniker% from %url%'); ^
+                [Console]::Error.WriteLine('ERROR: Could not download %moniker% from ' + $env:url); ^
             } ^
             exit 1; ^
         } ^
@@ -135,31 +135,31 @@ try { ^
         $actualSha = (Get-FileHash -Algorithm SHA%sha_size% -Path $temp_file).Hash.ToString(); ^
         if ($actualSha -ne '%sha%') { ^
             $writeErr = if ($Host.Name -eq 'ConsoleHost') { [Console]::Error.WriteLine } else { $host.ui.WriteErrorLine } ^
-            $writeErr.Invoke(\"ERROR: Checksum mismatch for $temp_file (downloaded from %url%): expected checksum %sha% but got $actualSha\"); ^
+            $writeErr.Invoke(\"ERROR: Checksum mismatch for $temp_file (downloaded from $env:url): expected checksum %sha% but got $actualSha\"); ^
             exit 1; ^
         } ^
  ^
-        if (Test-Path '%target_dir%') { ^
-            Remove-Item '%target_dir%' -Recurse; ^
+        if (Test-Path $env:target_dir) { ^
+            Remove-Item $env:target_dir -Recurse; ^
         } ^
         try { ^
             if ($temp_file -like '*.zip') { ^
                 Add-Type -A 'System.IO.Compression.FileSystem'; ^
-                [IO.Compression.ZipFile]::ExtractToDirectory($temp_file, '%target_dir%'); ^
+                [IO.Compression.ZipFile]::ExtractToDirectory($temp_file, $env:target_dir); ^
             } else { ^
-                [void](New-Item '%target_dir%' -ItemType Directory -Force); ^
-                tar -xzf $temp_file -C '%target_dir%'; ^
+                [void](New-Item $env:target_dir -ItemType Directory -Force); ^
+                %SystemRoot%\system32\tar.exe -xzf $temp_file -C $env:target_dir; ^
                 if ($LASTEXITCODE -ne 0) { ^
                     throw \"tar failed to extract %moniker% (exit code $LASTEXITCODE)\"; ^
                 } ^
             } ^
         } catch { ^
-            Remove-Item '%flag_file%' -Force -ErrorAction Ignore; ^
-            Remove-Item '%target_dir%' -Recurse -Force -ErrorAction Ignore; ^
+            Remove-Item $env:flag_file -Force -ErrorAction Ignore; ^
+            Remove-Item $env:target_dir -Recurse -Force -ErrorAction Ignore; ^
             throw; ^
         } ^
  ^
-        Set-Content '%flag_file%' -Value '%sha%'; ^
+        Set-Content $env:flag_file -Value '%sha%'; ^
         Write-Host 'Download complete.'; ^
         Write-Host ''; ^
     } ^
@@ -204,14 +204,14 @@ if exist "%wrapper_candidate%" (
         set "wrapper_script=%wrapper_candidate%"
         exit /b 0
     )
-    echo WARNING: Found wrapper script '%wrapper_candidate%', but no project.yaml or module.yaml near it. Skipping. >&2
+    for %%P in ("%wrapper_candidate%") do echo WARNING: Found wrapper script '%%~P', but no project.yaml or module.yaml near it. Skipping. >&2
     @rem Continue the search
     goto :find_next_parent
 )
 
 if exist "%project_dir%\project.yaml" (
     @rem Found project.yaml but no wrapper alongside it
-    echo WARNING: Found a project.yaml in '%project_dir%', but the wrapper script is missing; using Kotlin Toolchain v%kotlin_cli_version%. >&2
+    for %%P in ("%project_dir%") do echo WARNING: Found a project.yaml in '%%~P', but the wrapper script is missing; using Kotlin Toolchain v%kotlin_cli_version%. >&2
     exit /b 1
 )
 
@@ -238,11 +238,11 @@ for /f "tokens=2 delims==" %%A in ('findstr /r /c:"^set kotlin_cli_sha256=[0-9a-
 )
 
 if not defined parsed_kotlin_cli_version (
-    echo ERROR: Suspicious local wrapper script: failed to detect the distribution version in '%wrapper_script%' >&2
+    for %%P in ("%wrapper_script%") do echo ERROR: Suspicious local wrapper script: failed to detect the distribution version in '%%~P' >&2
     exit /b 1
 )
 if not defined parsed_kotlin_cli_sha256 (
-    echo ERROR: Suspicious local wrapper script: failed to detect the distribution checksum in '%wrapper_script%' >&2
+    for %%P in ("%wrapper_script%") do echo ERROR: Suspicious local wrapper script: failed to detect the distribution checksum in '%%~P' >&2
     exit /b 1
 )
 
@@ -279,28 +279,28 @@ if not defined KOTLIN_CLI_DOWNLOAD_ROOT (
     goto fail
 )
 set kotlin_cli_dist_name=kotlin-cli-%kotlin_cli_version%
-set kotlin_cli_url=%KOTLIN_CLI_DOWNLOAD_ROOT%/org/jetbrains/kotlin/kotlin-cli/%kotlin_cli_version%/%kotlin_cli_dist_name%-dist.tgz
+set "kotlin_cli_url=%KOTLIN_CLI_DOWNLOAD_ROOT%/org/jetbrains/kotlin/kotlin-cli/%kotlin_cli_version%/%kotlin_cli_dist_name%-dist.tgz"
 goto :provision_distribution
 
 :select_release_archive
 set release_root=https://github.com/dev-marzahn/kotlin-toolchain/releases/download
-if defined KOTLIN_CLI_DOWNLOAD_ROOT set release_root=%KOTLIN_CLI_DOWNLOAD_ROOT%
+if defined KOTLIN_CLI_DOWNLOAD_ROOT set "release_root=%KOTLIN_CLI_DOWNLOAD_ROOT%"
 set kotlin_cli_dist_name={{KOTLIN_TOOLCHAIN_RELEASE_ARCHIVE_PREFIX}}-%kotlin_cli_version%-jvm
-set kotlin_cli_url=%release_root%/%kotlin_cli_release_tag%/%kotlin_cli_dist_name%.tgz
+set "kotlin_cli_url=%release_root%/%kotlin_cli_release_tag%/%kotlin_cli_dist_name%.tgz"
 
 :provision_distribution
-set kotlin_cli_target_dir=%KOTLIN_CLI_BOOTSTRAP_CACHE_DIR%\%kotlin_cli_dist_name%-%kotlin_cli_sha256:~0,12%
+set "kotlin_cli_target_dir=%KOTLIN_CLI_BOOTSTRAP_CACHE_DIR%\%kotlin_cli_dist_name%-%kotlin_cli_sha256:~0,12%"
 set way_to_update=To update, replace the scripts kotlin and kotlin.bat with those of a version from https://github.com/dev-marzahn/kotlin-toolchain/releases. A canary or nightly is only there until the next one.
-call :download_and_extract "Kotlin Toolchain distribution v%kotlin_cli_version%" "%kotlin_cli_url%" "%kotlin_cli_target_dir%" "%kotlin_cli_sha256%" "256" "true" "%way_to_update%"
+call :download_and_extract "Kotlin Toolchain distribution v%kotlin_cli_version%" "%%kotlin_cli_url%%" "%kotlin_cli_target_dir%" "%kotlin_cli_sha256%" "256" "true" "%way_to_update%"
 if errorlevel 1 goto fail
 
 REM ********** Launch the Kotlin CLI **********
 
 rem Determine the correct busybox binary based on architecture
 if "%PROCESSOR_ARCHITECTURE%"=="ARM64" (
-    set busybox_exe=%kotlin_cli_target_dir%\bin\busybox64a.exe
+    set "busybox_exe=%kotlin_cli_target_dir%\bin\busybox64a.exe"
 ) else if "%PROCESSOR_ARCHITECTURE%"=="AMD64" (
-    set busybox_exe=%kotlin_cli_target_dir%\bin\busybox64u.exe
+    set "busybox_exe=%kotlin_cli_target_dir%\bin\busybox64u.exe"
 ) else (
     echo Unsupported architecture %PROCESSOR_ARCHITECTURE% >&2
     goto fail
