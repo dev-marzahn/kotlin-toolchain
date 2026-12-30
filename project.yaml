@@ -42,6 +42,7 @@ modules:
   - sources/analytics/amper-fus-analytics
   - sources/analytics/amper-fus-metadata-bundler
   - sources/analytics/amper-fus-schema-generator
+  - sources/android-integration/amper-android-lint-test
   - sources/android-integration/amper-android-sdk-provisioning
   - sources/core
   - sources/core-intellij
@@ -63,6 +64,7 @@ modules:
   - sources/java-incremental-compilation/jvm-inc-builder
   - sources/libraries/agent-detection
   - sources/libraries/android-emulator-manager
+  - sources/libraries/android-lint
   - sources/libraries/android-packaging
   - sources/libraries/apple-ffm
   - sources/libraries/apple-simulator-manager

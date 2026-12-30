@@ -2,4 +2,4 @@ product: jvm/lib
 
 # Variants of the library declare several capabilities
 dependencies:
-  - org.apache.groovy:groovy:5.0.3
+  - at.yawk.lz4:lz4-java:1.10.1
