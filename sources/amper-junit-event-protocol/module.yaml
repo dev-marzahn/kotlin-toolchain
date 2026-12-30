@@ -1,6 +1,6 @@
 product: jvm/lib
 
-description: Dependency-free protocol used for passing JUnit events to the CLI.
+description: Dependency-free protocol used for passing JUnit events to the CLI, and the CLI's test selection to JUnit.
 
 apply:
   - //sources/common.module-template.yaml

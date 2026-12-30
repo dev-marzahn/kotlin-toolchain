@@ -32,6 +32,25 @@ class NativeTestOptionsTest {
     }
 
     @Test
+    fun `a test in a class nested two deep is included by its dotted name`() {
+        assertEquals(
+            listOf("--ktest_logger=teamcity", "--ktest_filter=com.example.A.B.C.test"),
+            nativeArgsWithFilters(TestFilter.includeTest("com.example.A/B/C.test")),
+        )
+    }
+
+    @Test
+    fun `a test in a class nested two deep is included next to a class pattern`() {
+        assertEquals(
+            listOf("--ktest_logger=teamcity", "--ktest_filter=com.example.A.B.C.test:com.example.other.*.*"),
+            nativeArgsWithFilters(
+                TestFilter.includeTest("com.example.A/B/C.test"),
+                TestFilter.includeOrExcludeSuite(pattern = "com.example.other.*", mode = FilterMode.Include),
+            ),
+        )
+    }
+
+    @Test
     fun `tag filters are not translated to ktest_filter`() {
         assertEquals(
             listOf("--ktest_logger=teamcity"),
