@@ -8,13 +8,16 @@ import org.jetbrains.amper.android.packaging.AndroidAppIdentity
 import org.jetbrains.amper.android.packaging.DesugaredLibrary
 import org.jetbrains.amper.android.packaging.DexTarget
 import org.jetbrains.amper.android.packaging.JavaResourceRules
+import org.jetbrains.amper.android.packaging.deviceTestManifest
 import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.frontend.AndroidVariant
 import org.jetbrains.amper.frontend.LeafFragment
 import org.jetbrains.amper.frontend.Platform
 import org.jetbrains.amper.frontend.api.toStableJsonLikeString
 import org.jetbrains.amper.frontend.schema.AndroidSettings
+import org.jetbrains.amper.frontend.schema.ProductType
 import org.jetbrains.amper.frontend.schema.effectiveNamespace
+import org.jetbrains.amper.frontend.schema.testApplicationId
 import org.jetbrains.amper.util.BuildType
 import org.jetbrains.amper.util.BuildVariant
 import org.jetbrains.amper.util.buildVariant
@@ -30,16 +33,22 @@ internal class AndroidApp(val module: AmperModule, androidVariant: AndroidVarian
     val settings: AndroidSettings = fragment.settings.android
 
     val folders: AndroidAppFolders = AndroidAppFolders(moduleDir)
-    val variantFolders: AndroidAppFolders = AndroidAppFolders.ofVariant(moduleDir, variant.name)
+    val variantFolders: AndroidAppFolders? = module.foldersOfVariant(variant, isTest = false)
+    val foldersByDecreasingPriority: List<AndroidAppFolders> = listOfNotNull(variantFolders, folders)
     val keepRules: Path = moduleDir / "proguard-rules.pro"
     val googleServicesConfiguration: Path = moduleDir / "google-services.json"
+
+    val deviceTestManifest: String?
+        get() = if (module.type == ProductType.ANDROID_TEST) {
+            deviceTestManifest(module.androidApplicationId(), module.testedApp?.androidApplicationId())
+        } else {
+            null
+        }
 
     val identity: AndroidAppIdentity
         get() = AndroidAppIdentity(
             namespace = settings.effectiveNamespace(module),
-            applicationId = checkNotNull(settings.applicationId) {
-                "Application ID must have been specified for the module ${module.userReadableName} and verified by the frontend"
-            },
+            applicationId = module.androidApplicationId(),
             versionCode = settings.versionCode,
             versionName = settings.versionName,
             minSdk = settings.minSdk.versionNumber,
@@ -70,3 +79,11 @@ internal class AndroidApp(val module: AmperModule, androidVariant: AndroidVarian
 
 internal fun AmperModule.androidMainFragment(): LeafFragment =
     leafFragments.single { !it.isTest && Platform.ANDROID in it.platforms }
+
+private fun AmperModule.androidApplicationId(): String {
+    val settings = androidMainFragment().settings.android
+    if (type == ProductType.ANDROID_TEST) return settings.testApplicationId(this)
+    return checkNotNull(settings.applicationId) {
+        "Application ID must have been specified for the module $userReadableName and verified by the frontend"
+    }
+}

@@ -1,0 +1,9 @@
+product: android/test
+
+dependencies:
+  - ../android-library
+
+settings:
+  android:
+    applicationId: com.example.library.tests
+    namespace: com.example.library.walk

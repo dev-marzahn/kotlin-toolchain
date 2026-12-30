@@ -53,6 +53,8 @@ import org.jetbrains.amper.tasks.PackageSettings
 import org.jetbrains.amper.tasks.ProjectTasksBuilder
 import org.jetbrains.amper.tasks.PublishSettings
 import org.jetbrains.amper.tasks.TaskResult
+import org.jetbrains.amper.tasks.android.AndroidDeviceTestTask
+import org.jetbrains.amper.tasks.android.withoutUnselectedDeviceTests
 import org.jetbrains.amper.tasks.compose.GenerateResClassTask
 import org.jetbrains.amper.tasks.compose.GenerateResourceAccessorsTask
 import org.jetbrains.amper.tasks.compose.isComposeEnabledFor
@@ -64,6 +66,7 @@ import org.jetbrains.amper.tasks.ios.IosTaskType
 import org.jetbrains.amper.tasks.ios.XcodeBuildSettingsResolution
 import org.jetbrains.amper.tasks.jvm.JvmCompileTask
 import org.jetbrains.amper.tasks.jvm.JvmHotRunTask
+import org.jetbrains.amper.tasks.jvm.JvmTestTask
 import org.jetbrains.amper.tasks.native.swiftpm.checkNoPublishedLocalSwiftPackages
 import org.jetbrains.amper.telemetry.spanBuilder
 import org.jetbrains.amper.telemetry.useWithoutCoroutines
@@ -437,15 +440,20 @@ class AmperBackend(
         if (includedTestTasks.isEmpty()) {
             userReadableError("No test tasks were found for specified include filters")
         }
-        if (runSettings.userJvmArgs.isNotEmpty() &&
-            includedTestTasks.none { it.platform in setOf(Platform.JVM, Platform.ANDROID) }
-        ) {
+        if (runSettings.userJvmArgs.isNotEmpty() && includedTestTasks.none { it is JvmTestTask }) {
             logger.warn("The $UserJvmArgsOption option has no effect when running only non-JVM tests")
         }
 
-        val testTasks = includedTestTasks.filter { it.module.userReadableName !in excludeModules }
-        if (testTasks.isEmpty()) {
+        val notExcludedTestTasks = includedTestTasks.filter { it.module.userReadableName !in excludeModules }
+        if (notExcludedTestTasks.isEmpty()) {
             userReadableError("No test tasks were found after applying exclude filters")
+        }
+        val testTasks = notExcludedTestTasks.withoutUnselectedDeviceTests(includeModules)
+        if (testTasks.isEmpty()) {
+            userReadableError("There are no tests to run besides the device tests")
+        }
+        if (runSettings.deviceId != null && testTasks.none { it is AndroidDeviceTestTask }) {
+            logger.warn("The --device-id option has no effect when running no device tests")
         }
 
         // TODO select platforms and modules to test up front in the command, and move the FUS event there
@@ -502,7 +510,7 @@ class AmperBackend(
                     }.filterByVariantAndReport(
                         explicit = null,
                         default = BuildVariant.Debug,
-                    ).map { it.id }
+                    ).withoutUnselectedDeviceTests(modules).map { it.id }
             }
         }.toSet()
 

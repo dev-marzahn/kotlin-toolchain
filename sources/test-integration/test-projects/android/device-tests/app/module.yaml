@@ -1,0 +1,13 @@
+product: android/app
+
+dependencies:
+  - ../greeting
+
+settings:
+  android:
+    applicationId: com.example.greeter
+
+variants:
+  smoke:
+    basedOn: release
+    signing: debug

@@ -1,0 +1,1 @@
+product: <![Error] Nothing runs the sources in `test`, because the tests of an `android/test` module are in `src`. Move them to `src`.!>android/test<!>

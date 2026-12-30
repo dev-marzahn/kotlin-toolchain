@@ -194,6 +194,27 @@ class AndroidVariantTasksTest {
         )
     }
 
+    @Test
+    fun `dependencies of device tests are shown for the requested variant of the tested app`() = runTestWithMdc {
+        writeProject()
+        val project = AndroidTestProject(tempDir)
+        project.write("project.yaml", "modules: [ app, library, processor, walk ]")
+        project.write(
+            "walk/module.yaml",
+            """
+            product: android/test
+            testedApp: ../app
+            settings:
+              android:
+                namespace: com.example.walk
+            """,
+        )
+        val deviceTests = project.modules().filter { it.type == ProductType.ANDROID_TEST }
+
+        assertEquals(mapOf("walk" to "smoke"), deviceTests.namesOfVariantsToShow(requested = "smoke"))
+        assertEquals([], loggedWarnings())
+    }
+
     private fun List<AmperModule>.namesOfVariantsToShow(requested: String?): Map<String, String?> =
         variantsToShow(requested).entries.associate { [module, variant] -> module.userReadableName to variant?.name }
 

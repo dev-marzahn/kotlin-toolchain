@@ -16,7 +16,9 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 import kotlin.io.path.div
 import kotlin.io.path.pathString
+import kotlin.io.path.readText
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.time.Duration.Companion.minutes
@@ -63,12 +65,28 @@ class AndroidPrepareTaskTest {
         assertEquals(["fromSmoke"], itemsOfLabelStyle(prepareSmoke().linkedResources.archive))
     }
 
-    private suspend fun prepareSmoke(): AndroidPrepareTask.Result {
+    @Test
+    fun `device tests without a manifest of their own see the tested app also after its application ID changed`() =
+        runTestWithMdc(timeout = 10.minutes) {
+            writeProject()
+            writeDeviceTests()
+            val before = prepare(":walk:prepareAndroidSmoke").mergedManifest.readText()
+            writeApp(applicationId = "com.example.renamed")
+            val after = prepare(":walk:prepareAndroidSmoke").mergedManifest.readText()
+
+            assertContains(before, """<package android:name="com.example.smoke" />""")
+            assertContains(after, """<package android:name="com.example.renamed" />""")
+            assertContains(after, """android:targetPackage="com.example.walk"""")
+        }
+
+    private suspend fun prepareSmoke(): AndroidPrepareTask.Result = prepare(":app:prepareAndroidSmoke")
+
+    private suspend fun prepare(taskName: String): AndroidPrepareTask.Result {
         val project = AndroidTestProject(tempDir)
         val task = project.backend().taskGraph.tasks
             .filterIsInstance<AndroidPrepareTask>()
-            .single { it.taskName.id.value.endsWith("Smoke") }
-        val settings = project.modules().single().androidMainFragment().settings.android
+            .single { it.taskName.id.value == taskName }
+        val settings = project.modules().first().androidMainFragment().settings.android
         val compileSdk = settings.compileSdk
         val sdk = AndroidSdkProvider(
             userCacheRoot = AmperUserCacheRoot(Dirs.userCacheRoot),
@@ -127,26 +145,42 @@ class AndroidPrepareTaskTest {
     )
 
     private fun writeProject() {
-        val project = AndroidTestProject(tempDir)
-        project.write("project.yaml", "modules: [ app ]")
-        project.write(
-            "app/module.yaml",
-            """
-            product: android/app
-            settings:
-              android:
-                applicationId: com.example.smoke
-                namespace: com.example.app
-            variants:
-              smoke:
-                basedOn: debug
-            """,
-        )
+        AndroidTestProject(tempDir).write("project.yaml", "modules: [ app ]")
+        writeApp(applicationId = "com.example.smoke")
         writeManifest(
             "src",
             """
             <activity android:name=".First" android:exported="true">$LAUNCHER_FILTER</activity>
             <activity android:name=".Second" android:exported="true">$LAUNCHER_FILTER</activity>
+            """,
+        )
+    }
+
+    private fun writeApp(applicationId: String) = AndroidTestProject(tempDir).write(
+        "app/module.yaml",
+        """
+        product: android/app
+        settings:
+          android:
+            applicationId: $applicationId
+            namespace: com.example.app
+        variants:
+          smoke:
+            basedOn: debug
+        """,
+    )
+
+    private fun writeDeviceTests() {
+        val project = AndroidTestProject(tempDir)
+        project.write("project.yaml", "modules: [ app, walk ]")
+        project.write(
+            "walk/module.yaml",
+            """
+            product: android/test
+            testedApp: ../app
+            settings:
+              android:
+                namespace: com.example.walk
             """,
         )
     }

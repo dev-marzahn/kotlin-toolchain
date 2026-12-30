@@ -4,7 +4,6 @@
 
 package org.jetbrains.amper.frontend.schema
 
-import kotlinx.coroutines.runBlocking
 import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.frontend.AndroidSigning
 import org.jetbrains.amper.frontend.AndroidVariant
@@ -12,9 +11,8 @@ import org.jetbrains.amper.frontend.LocalModuleDependency
 import org.jetbrains.amper.frontend.MavenDependency
 import org.jetbrains.amper.frontend.Model
 import org.jetbrains.amper.frontend.Notation
-import org.jetbrains.amper.frontend.aomBuilder.doReadProjectModel
 import org.jetbrains.amper.frontend.helpers.FrontendTestCaseBase
-import org.jetbrains.amper.frontend.helpers.readProjectContextWithTestFrontendResolver
+import org.jetbrains.amper.frontend.helpers.readTestProjectModel
 import org.jetbrains.amper.problems.reporting.CollectingProblemReporter
 import org.jetbrains.amper.problems.reporting.Level
 import org.jetbrains.amper.util.BuildType
@@ -102,10 +100,7 @@ internal class AndroidVariantsTest : FrontendTestCaseBase(Path("testResources") 
 
     private fun readVariantsProject(): Model {
         val problemReporter = CollectingProblemReporter()
-        val model = context(problemReporter) {
-            val context = readProjectContextWithTestFrontendResolver(base.resolve("variants").absolute())
-            runBlocking { context.doReadProjectModel(pluginData = [], mavenPluginXmls = []) }
-        }
+        val model = context(problemReporter) { readTestProjectModel((base / "variants").absolute()) }
         assertEquals([], problemReporter.problems.filter { it.level == Level.Error }.map { it.message })
         return model
     }

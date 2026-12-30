@@ -7,13 +7,14 @@ import org.jetbrains.amper.frontend.schema.ProductType
 import org.jetbrains.amper.util.BuildType
 import org.jetbrains.amper.util.BuildVariant
 import org.jetbrains.amper.util.androidBuildVariants
+import org.jetbrains.amper.util.apkVariants
 import org.jetbrains.amper.util.buildVariant
 import org.slf4j.LoggerFactory
 
 private val logger = LoggerFactory.getLogger("org.jetbrains.amper.cli.requestedVariants")
 
 internal fun Collection<AmperModule>.requireVariants(names: Set<String>): Set<BuildVariant> {
-    val existing = (BuildVariant.ofBuildTypes + flatMap { it.androidVariants }.map { it.buildVariant }).distinct()
+    val existing = (BuildVariant.ofBuildTypes + flatMap { it.androidBuildVariants }).distinct()
     return names.flatMapTo(mutableSetOf()) { name ->
         existing.filter { it.name.equals(name, ignoreCase = true) }.ifEmpty {
             userReadableError("Unknown variant '$name'. The variants of the selected modules are: ${existing.formatNames()}")
@@ -39,7 +40,7 @@ internal fun List<AmperModule>.variantsToShow(requestedName: String?): Map<Amper
 
     val requested = requireVariants(setOf(requestedName))
     val requestedVariants = associateWith { module ->
-        module.androidVariants.map { it.buildVariant }.find { it in requested }
+        module.apkVariants.map { it.buildVariant }.find { it in requested }
     }
     val moduleNames = requestedVariants.filterValues { it == null }.keys.map { it.userReadableName }.sorted()
     if (moduleNames.isNotEmpty()) {

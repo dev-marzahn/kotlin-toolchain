@@ -144,6 +144,8 @@ sealed interface NativeDesktopRunSettings : NativeRunSettings, DesktopRunSetting
  */
 sealed interface NativeTestRunSettings : NativeRunSettings, TestRunSettings
 
+sealed interface AndroidDeviceTestRunSettings : MobileRunSettings, TestRunSettings
+
 sealed interface WebRunSettings : RunSettings {
     val port: Int?
 
@@ -174,4 +176,5 @@ data class AllRunSettings(
     MobileRunSettings,
     JvmTestRunSettings,
     NativeTestRunSettings,
+    AndroidDeviceTestRunSettings,
     WebRunSettings

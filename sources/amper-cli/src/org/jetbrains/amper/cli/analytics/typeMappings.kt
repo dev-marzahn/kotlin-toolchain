@@ -60,6 +60,7 @@ internal fun ProductType.toFusKtcProductType(): FusKtcProductType = when (this) 
     ProductType.KMP_LIB -> FusKtcProductType.KmpLib
     ProductType.JVM_AMPER_PLUGIN -> FusKtcProductType.JvmAmperPlugin
     ProductType.ANDROID_APP -> FusKtcProductType.AndroidApp
+    ProductType.ANDROID_TEST -> FusKtcProductType.AndroidTest
     ProductType.IOS_APP -> FusKtcProductType.IosApp
     ProductType.MACOS_APP -> FusKtcProductType.MacOSApp
     ProductType.LINUX_APP -> FusKtcProductType.LinuxApp

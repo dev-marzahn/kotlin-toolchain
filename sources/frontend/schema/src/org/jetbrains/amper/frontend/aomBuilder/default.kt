@@ -65,6 +65,7 @@ internal open class DefaultModule(
     override var fragments = emptyList<Fragment>()
     override var artifacts = emptyList<Artifact>()
     override var androidVariants = emptyList<AndroidVariant>()
+    override var testedApp: AmperModule? = null
     override var tasksFromPlugins = emptyList<TaskFromPluginDescription>()
     override var checksFromPlugins = emptyList<CheckFromPlugin>()
     override var customCommandsFromPlugins = emptyList<CustomCommandFromPlugin>()

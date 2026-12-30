@@ -9,12 +9,14 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import org.jetbrains.amper.android.packaging.Aapt2
 import org.jetbrains.amper.android.packaging.AarMetadata
+import org.jetbrains.amper.android.packaging.AppManifests
 import org.jetbrains.amper.android.packaging.ExtractedAar
 import org.jetbrains.amper.android.packaging.LibraryManifest
 import org.jetbrains.amper.android.packaging.LinkedResources
 import org.jetbrains.amper.android.packaging.ResourceFormat
 import org.jetbrains.amper.android.packaging.ResourceLinkRequest
 import org.jetbrains.amper.android.packaging.checkAarMetadata
+import org.jetbrains.amper.android.packaging.deviceTestAppManifests
 import org.jetbrains.amper.android.packaging.mergeManifests
 import org.jetbrains.amper.android.packaging.writeGoogleServicesResources
 import org.jetbrains.amper.android.packaging.writeLibraryManifest
@@ -39,6 +41,7 @@ import kotlin.io.path.div
 import kotlin.io.path.exists
 import kotlin.io.path.isDirectory
 import kotlin.io.path.pathString
+import kotlin.io.path.writeText
 
 internal class AndroidPrepareTask(
     override val taskName: TaskName,
@@ -64,10 +67,11 @@ internal class AndroidPrepareTask(
             inputValues = app.cacheValues + mapOf(
                 "buildTools" to buildTools.pathString,
                 "modules" to androidModuleDependencies.joinToString { it.requirementsForCache() },
+                "deviceTestManifest" to app.deviceTestManifest.orEmpty(),
             ),
             inputFiles = dependenciesResult.externalLibraryArchives() +
                     listOf(androidJar, app.googleServicesConfiguration) +
-                    [app.folders, app.variantFolders].flatMap { [it.manifest, it.androidResources] },
+                    app.foldersByDecreasingPriority.flatMap { [it.manifest, it.androidResources] },
         ) {
             taskOutputRoot.path.deleteRecursively()
             taskOutputRoot.path.createDirectories()
@@ -93,13 +97,23 @@ internal class AndroidPrepareTask(
         desugaringEnabled = app.settings.desugaring.enabled,
     )
 
-    private fun mergeManifests(aars: List<ExtractedAar>, output: Path) = mergeManifests(
-        app = app.identity,
-        appManifest = app.folders.manifest,
-        variantManifest = app.variantFolders.manifest.takeIf { it.exists() },
-        libraryManifests = moduleManifests() + aars.map { LibraryManifest(it.name, it.manifest) },
-        output = output,
-    )
+    private fun mergeManifests(aars: List<ExtractedAar>, output: Path) {
+        mergeManifests(
+            app = app.identity,
+            appManifests = appManifests(),
+            libraryManifests = moduleManifests() + aars.map { LibraryManifest(it.name, it.manifest) },
+            output = output,
+        )
+    }
+
+    private fun appManifests(): AppManifests {
+        val moduleManifest = app.folders.manifest
+        val deviceTestManifest = app.deviceTestManifest
+            ?: return AppManifests(main = moduleManifest, overlay = app.variantFolders?.manifest?.takeIf { it.exists() })
+        val generatedManifest = taskOutputRoot.path / "device-test-manifest.xml"
+        generatedManifest.writeText(deviceTestManifest)
+        return deviceTestAppManifests(generatedManifest, moduleManifest.takeIf { it.exists() })
+    }
 
     private fun moduleManifests(): List<LibraryManifest> = androidModuleDependencies.map { module ->
         val settings = module.androidMainFragment().settings.android
@@ -109,7 +123,8 @@ internal class AndroidPrepareTask(
     }
 
     private fun appResourceDirectories(): List<Path> {
-        val directories = [app.folders.androidResources, app.variantFolders.androidResources]
+        val directories = app.foldersByDecreasingPriority.asReversed()
+            .map { it.androidResources }
             .filter { it.isDirectory() }
         if (!app.googleServicesConfiguration.exists()) return directories
         val googleServicesResources = taskOutputRoot.path / "google-services-res"

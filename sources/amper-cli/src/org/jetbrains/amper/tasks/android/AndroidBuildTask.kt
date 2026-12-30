@@ -54,10 +54,10 @@ internal class AndroidBuildTask(
             IncrementalCache.ExecutionResult([apk])
         }
         checkNativeLibAbiConsistency(module, [apk])
-        return Result(apk)
+        return Result(module, apk)
     }
 
-    class Result(val apk: Path) : TaskResult
+    class Result(val module: AmperModule, val apk: Path) : TaskResult
 }
 
 private fun List<TaskResult>.appContents(): AppContents {

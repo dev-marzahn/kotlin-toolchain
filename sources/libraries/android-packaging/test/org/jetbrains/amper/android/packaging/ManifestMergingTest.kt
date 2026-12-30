@@ -55,8 +55,51 @@ class ManifestMergingTest {
         assertContains(error.message.orEmpty(), "variant.xml")
     }
 
+    @Test
+    fun `device tests run in their own process and can see the tested app`() {
+        val merged = mergeIntoDeviceTests(testedApplicationId = "com.example.tested", moduleManifest = null)
+
+        assertEquals(["androidx.test.runner.AndroidJUnitRunner"], merged.attributesOf("instrumentation", "name"))
+        assertEquals(["com.example.app"], merged.attributesOf("instrumentation", "targetPackage"))
+        assertEquals(["com.example.tested"], merged.attributesOf("package", "name"))
+    }
+
+    @Test
+    fun `the manifest of a device test module is merged in`() {
+        val moduleManifest = manifest(
+            "module.xml",
+            """
+            <uses-permission android:name="android.permission.INTERNET" />
+            <application><activity android:name=".HostActivity" /></application>
+            """,
+        )
+
+        val merged = mergeIntoDeviceTests(testedApplicationId = null, moduleManifest)
+
+        assertEquals(["android.permission.INTERNET"], merged.attributesOf("uses-permission", "name"))
+        assertEquals(["com.example.HostActivity"], merged.attributesOf("activity", "name"))
+        assertEquals(["com.example.app"], merged.attributesOf("instrumentation", "targetPackage"))
+        assertEquals([], merged.attributesOf("package", "name"))
+    }
+
+    @Test
+    fun `the manifest of a device test module cannot move the tests into the tested app`() {
+        val moduleManifest = manifest(
+            "module.xml",
+            """
+            <instrumentation
+                android:name="androidx.test.runner.AndroidJUnitRunner"
+                android:targetPackage="com.example.tested"
+                tools:replace="android:targetPackage" />
+            """,
+        )
+
+        val merged = mergeIntoDeviceTests(testedApplicationId = "com.example.tested", moduleManifest)
+
+        assertEquals(["com.example.app"], merged.attributesOf("instrumentation", "targetPackage"))
+    }
+
     private fun mergeIntoApp(variantManifest: Path?): Element {
-        val output = directory / "merged.xml"
         val appManifest = manifest(
             "app.xml",
             """
@@ -66,6 +109,17 @@ class ManifestMergingTest {
             </application>
             """,
         )
+        return merge(AppManifests(main = appManifest, overlay = variantManifest))
+    }
+
+    private fun mergeIntoDeviceTests(testedApplicationId: String?, moduleManifest: Path?): Element {
+        val generated = directory / "generated.xml"
+        generated.writeText(deviceTestManifest("com.example.app", testedApplicationId))
+        return merge(deviceTestAppManifests(generated, moduleManifest))
+    }
+
+    private fun merge(appManifests: AppManifests): Element {
+        val output = directory / "merged.xml"
         mergeManifests(
             app = AndroidAppIdentity(
                 namespace = "com.example",
@@ -76,8 +130,7 @@ class ManifestMergingTest {
                 targetSdk = 36,
                 debuggable = false,
             ),
-            appManifest = appManifest,
-            variantManifest = variantManifest,
+            appManifests = appManifests,
             libraryManifests = [],
             output = output,
         )

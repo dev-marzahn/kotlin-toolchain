@@ -6,6 +6,7 @@ package org.jetbrains.amper.fus.schema
 
 enum class FusKtcProductType(override val fusId: String) : FusEnum<FusKtcProductType> {
     AndroidApp("android/app"),
+    AndroidTest("android/test"),
     IosApp("ios/app"),
     JSApp("js/app"),
     JvmAmperPlugin("jvm/amper-plugin"),

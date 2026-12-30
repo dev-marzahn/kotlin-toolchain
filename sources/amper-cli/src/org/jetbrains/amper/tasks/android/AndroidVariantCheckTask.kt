@@ -6,6 +6,7 @@ import org.jetbrains.amper.engine.Task
 import org.jetbrains.amper.engine.TaskGraphExecutionContext
 import org.jetbrains.amper.engine.TaskName
 import org.jetbrains.amper.frontend.AmperModule
+import org.jetbrains.amper.frontend.schema.ProductType
 import org.jetbrains.amper.tasks.EmptyTaskResult
 import org.jetbrains.amper.tasks.TaskResult
 import org.slf4j.LoggerFactory
@@ -37,10 +38,14 @@ internal class AndroidVariantCheckTask(
     private fun warnAboutUnknownVariants() {
         val folders = module.unknownVariantFolders()
         if (folders.isEmpty()) return
+        val explanation = if (module.type == ProductType.ANDROID_TEST) {
+            "A module of device tests is built from the same folders for each variant of the tested app"
+        } else {
+            "Its variants are: ${module.androidVariants.joinToString { it.name }}"
+        }
         logger.warn(
             "These folders of the module '${module.userReadableName}' are ignored, because it has no Android variant, " +
-                    "platform or alias of that name: ${folders.joinToString()}. " +
-                    "Its variants are: ${module.androidVariants.joinToString { it.name }}"
+                    "platform or alias of that name: ${folders.joinToString()}. $explanation"
         )
     }
 
