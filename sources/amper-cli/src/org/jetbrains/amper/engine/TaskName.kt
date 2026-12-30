@@ -12,7 +12,7 @@ import org.jetbrains.amper.frontend.TaskId
 import org.jetbrains.amper.frontend.doCapitalize
 import org.jetbrains.amper.tasks.ProjectTasksBuilder.Companion.testSuffix
 import org.jetbrains.amper.tasks.native.swiftpm.XcodebuildPlatform
-import org.jetbrains.amper.util.BuildType
+import org.jetbrains.amper.util.BuildVariant
 
 /**
  * Represents a [Task] name;
@@ -103,25 +103,25 @@ fun TaskName(
     module: AmperModule,
     platform: Platform,
     isTest: Boolean = false,
-    buildType: BuildType? = null,
+    variant: BuildVariant? = null,
     suffix: String = "",
     internalName: String,
     operationMoniker: String,
 ): TaskName {
     require(operationMoniker.isNotBlank()) { "blank `operationMoniker`" }
     require(platform.isLeaf) { "$platform is not a leaf platform" }
-    require(platform != Platform.JVM || buildType == null) { "BuildType must not be present in task names for JVM" }
+    require(platform != Platform.JVM || variant == null) { "Variant must not be present in task names for JVM" }
 
     val uppercasePlatform = platform.pretty.replaceFirstChar { it.uppercase() }
-    val buildTypeSuffix = buildType?.name ?: ""
+    val variantSuffix = variant?.name.orEmpty().doCapitalize()
     val testSuffix = isTest.testSuffix
     return TaskName(
-        id = TaskId.moduleTask(module, "${internalName}$uppercasePlatform$testSuffix$buildTypeSuffix$suffix"),
+        id = TaskId.moduleTask(module, "${internalName}$uppercasePlatform$testSuffix$variantSuffix$suffix"),
         spec = TaskMonikerSpec.CompilationScoped(
             moduleName = module.userReadableName,
             platform = platform.pretty,
             isTest = isTest,
-            buildType = buildType?.value,
+            buildType = variant?.name,
             operationMoniker = operationMoniker,
         ),
     )

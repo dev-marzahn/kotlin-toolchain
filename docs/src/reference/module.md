@@ -936,3 +936,37 @@ settings:
     enabled: true
     version: 3.1.0 # version customization
 ```
+
+## `variants`
+
+The `variants` section adds variants to an `android/app` module, or changes the signing of `debug` and `release`, which
+always exist. Other product types and templates can't have this section.
+Read more in the [Android application](../user-guide/product-types/android-app.md#variants) guide.
+
+Each key is the name of a variant. A name:
+
+- starts with a lowercase letter from `a` to `z` and has only the letters `a` to `z`, lowercase or uppercase, and digits
+- doesn't start with `test`
+- isn't the name of a platform, such as `jvm` or `iosArm64`, in any mix of uppercase and lowercase letters
+- doesn't differ from another variant's name only in uppercase and lowercase letters
+
+| Attribute                   | Default                                  | Description |
+|-----------------------------|------------------------------------------|-------------|
+| `basedOn: string`           | (required for added variants)            | The variant whose build type and signing this one takes over: `debug`, `release` or another added variant. `debug` and `release` can't have it, and variants can't be based on each other in a circle. |
+| `signing: object \| string` | (taken from the variant in `basedOn`)    | `debug` (short for `key: debug`) signs with the debug key of the machine. To sign with a keystore, use the attributes of [`settings.android.signing`](#settingsandroidsigning) instead. A variant's own `signing` replaces all of its base's: without `debug` or `enabled: true`, the variant is unsigned, even if it sets `propertiesFile`. By default, `debug` is signed with the debug key and `release` as `settings.android.signing` says. |
+
+This section can't have `@platform` qualifiers.
+
+Example:
+
+```yaml
+variants:
+  smoke:
+    basedOn: release
+    signing: debug
+  beta:
+    basedOn: release
+    signing:
+      enabled: true
+      propertiesFile: beta.properties
+```

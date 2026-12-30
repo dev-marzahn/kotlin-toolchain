@@ -1,0 +1,18 @@
+package org.jetbrains.amper.frontend
+
+import org.jetbrains.amper.util.BuildType
+import java.nio.file.Path
+
+class AndroidVariant(
+    val name: String,
+    val buildType: BuildType,
+    val dependencies: List<Notation>,
+    val forbiddenDependencies: List<Notation>,
+    val signing: AndroidSigning,
+)
+
+sealed interface AndroidSigning {
+    data object DebugKey : AndroidSigning
+    data class Keystore(val propertiesFile: Path) : AndroidSigning
+    data object Unsigned : AndroidSigning
+}

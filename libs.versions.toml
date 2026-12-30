@@ -55,6 +55,7 @@ xz = "1.12"
 # For example, we use intellij-platform-core and intellij-parsing-core as opposed to intellijPlatform-core and
 # intellijParsing-core, because the intellij umbrella feels natural but they don't share the same version.
 [libraries]
+android-tools-apksig = { module = "com.android.tools.build:apksig", version.ref = "android-builder" }
 android-tools-builder = { module = "com.android.tools.build:builder", version.ref = "android-builder" }
 android-tools-bundletool = { module = "com.android.tools.build:bundletool", version.ref = "android-bundletool" }
 android-tools-common = { module = "com.android.tools:common", version.ref = "android-tools" }

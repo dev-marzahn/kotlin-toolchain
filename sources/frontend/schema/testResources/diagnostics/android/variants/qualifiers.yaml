@@ -1,0 +1,19 @@
+product: android/app
+
+settings:
+  android:
+    applicationId: com.example.app
+
+variants:
+  debug:
+    dependencies:
+      - com.example:inspector:1.0:
+          <![Error] Setting `scope` can only be used without any @platform qualifier.!>scope@android<!>: runtime-only
+  release:
+    signing:
+      <![Error] Setting `enabled` can only be used without any @platform qualifier.!>enabled@android<!>: true
+      <![Error] Setting `propertiesFile` can only be used without any @platform qualifier.!>propertiesFile@android<!>: release.properties
+  smoke:
+    basedOn: release
+    <![Error] Setting `signing` can only be used without any @platform qualifier.!>signing@android<!>:
+      key: debug

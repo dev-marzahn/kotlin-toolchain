@@ -26,9 +26,13 @@ fun addNativeCli(
         classpath = (outputDir / "lib").listDirectoryEntries().filter { it.extension == "jar" }.sorted(),
         configurationDir = configurationDir,
         preservedPackages = listOf(
+            "com.android.repository.api",
             "com.android.repository.impl.generated.*",
+            "com.android.repository.impl.meta",
             "com.android.repository.impl.sources.generated.*",
+            "com.android.sdklib.repository",
             "com.android.sdklib.repository.generated.*",
+            "com.android.sdklib.repository.meta",
             "com.android.sdklib.repository.sources.generated.*",
             "com.intellij.*",
             "com.jetbrains.cidr.*",

@@ -25,18 +25,17 @@ import org.jetbrains.amper.android.tools.EmulatorBootFailureException
 import org.jetbrains.amper.android.tools.awaitBootCompleted
 import org.jetbrains.amper.android.tools.manifest.findMainLauncherActivity
 import org.jetbrains.amper.cli.userReadableError
+import org.jetbrains.amper.engine.BuildVariantAware
 import org.jetbrains.amper.engine.RunTask
 import org.jetbrains.amper.engine.TaskGraphExecutionContext
 import org.jetbrains.amper.engine.TaskName
 import org.jetbrains.amper.engine.requireSingleDependency
 import org.jetbrains.amper.frontend.AmperModule
-import org.jetbrains.amper.frontend.LeafFragment
 import org.jetbrains.amper.frontend.Platform
-import org.jetbrains.amper.frontend.singleSourceRoot
 import org.jetbrains.amper.processes.ProcessLeak
 import org.jetbrains.amper.tasks.MobileRunSettings
 import org.jetbrains.amper.tasks.TaskResult
-import org.jetbrains.amper.util.BuildType
+import org.jetbrains.amper.util.BuildVariant
 import org.slf4j.LoggerFactory
 import java.nio.file.Path
 import kotlin.io.path.exists
@@ -45,26 +44,24 @@ import org.jetbrains.amper.frontend.schema.AndroidVersion as AmperAndroidVersion
 
 const val headlessEmulatorModePropertyName = "org.jetbrains.amper.android.emulator.headless"
 
-class AndroidRunTask(
+internal class AndroidRunTask(
     override val taskName: TaskName,
-    override val module: AmperModule,
-    override val buildType: BuildType,
+    private val app: AndroidApp,
     private val runSettings: MobileRunSettings,
     private val androidSdkPath: Path,
     private val avdPath: Path,
-) : RunTask {
+) : RunTask, BuildVariantAware {
+    override val module: AmperModule
+        get() = app.module
+    override val variant: BuildVariant
+        get() = app.variant
     override val platform: Platform
         get() = Platform.ANDROID
-
-    private val fragments = module.fragments.filter { !it.isTest && it.platforms.contains(platform) }
 
     private val logger = LoggerFactory.getLogger(javaClass)
 
     context(executionContext: TaskGraphExecutionContext)
     override suspend fun run(dependenciesResult: List<TaskResult>): TaskResult {
-        val androidFragment = fragments.filterIsInstance<LeafFragment>().singleOrNull()
-            ?: error("Only one $platform fragment is expected")
-
         val emulatorExecutable = (dependenciesResult
             .filterIsInstance<GetAndroidPlatformFileFromPackageTask.Result>()
             .flatMap { it.outputs.filter { it.endsWith("emulator") } }.singleOrNull()
@@ -73,7 +70,7 @@ class AndroidRunTask(
         val androidTools = AndroidTools(androidSdkPath, avdPath, emulatorExecutable)
         val adb = androidTools.getOrCreateDebugBridge()
 
-        val androidVersion = AndroidVersion(androidFragment.settings.android.targetSdk.versionNumber, 0)
+        val androidVersion = AndroidVersion(app.settings.targetSdk.versionNumber, 0)
         val device = adb.findEmulatorOrDevice(androidVersion) ?: startNewEmulator(androidVersion, androidTools)
         try {
             device.awaitBootCompleted()
@@ -84,7 +81,7 @@ class AndroidRunTask(
         val apk = dependenciesResult.requireSingleDependency<AndroidBuildTask.Result>().apk
 
         // https://developer.android.com/about/versions/14/behavior-changes-all
-        val unsupportedMinSdk = androidFragment.settings.android.minSdk <= AmperAndroidVersion(23)
+        val unsupportedMinSdk = app.settings.minSdk <= AmperAndroidVersion(23)
         val modernAndroidVersion = device.version >= AndroidVersion(UPSIDE_DOWN_CAKE, null)
         val extraArgs = if (unsupportedMinSdk && modernAndroidVersion) {
             arrayOf("--bypass-low-target-sdk-block")
@@ -94,14 +91,11 @@ class AndroidRunTask(
 
         device.installPackage(apk.pathString, true, *extraArgs)
 
-        val activityName = findActivityToLaunch(androidFragment) ?: userReadableError("Could not find activity to launch")
+        val activityName = findActivityToLaunch() ?: userReadableError("Could not find activity to launch")
 
         val outputReceiver = CollectingOutputReceiver()
-        val applicationId = checkNotNull(androidFragment.settings.android.applicationId) {
-            "Application ID should've been set for the module ${module.userReadableName} and verified by the frontend"
-        }
         device.executeShellCommand(
-            "am start -a android.intent.action.MAIN -n $applicationId/$activityName",
+            "am start -a android.intent.action.MAIN -n ${app.identity.applicationId}/$activityName",
             outputReceiver
         )
 
@@ -191,16 +185,11 @@ class AndroidRunTask(
         )
     }
 
-    private fun findActivityToLaunch(androidFragment: LeafFragment): String? {
-        // It is safe to assume android/app has only one source directory because the maven-like layout is not supported for them
-        val manifestPath = androidFragment
-            .singleSourceRoot("Android application must have a single source root")
-            .resolve("AndroidManifest.xml")
-
-        if (!manifestPath.exists()) {
-            userReadableError("AndroidManifest.xml not found in ${manifestPath.parent}")
+    private fun findActivityToLaunch(): String? {
+        if (!app.manifest.exists()) {
+            userReadableError("AndroidManifest.xml not found in ${app.manifest.parent}")
         }
-        return findMainLauncherActivity(manifestPath)
+        return findMainLauncherActivity(app.manifest)
     }
 
     data class Result(val device: IDevice) : TaskResult

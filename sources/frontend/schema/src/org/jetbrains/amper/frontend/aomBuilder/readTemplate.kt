@@ -27,6 +27,7 @@ import org.jetbrains.amper.frontend.tree.MappingNode
 import org.jetbrains.amper.frontend.tree.PathNode
 import org.jetbrains.amper.frontend.tree.TreeRefiner
 import org.jetbrains.amper.frontend.tree.completeTree
+import org.jetbrains.amper.frontend.tree.copy
 import org.jetbrains.amper.frontend.tree.instance
 import org.jetbrains.amper.frontend.tree.mergeTrees
 import org.jetbrains.amper.frontend.tree.reading.readTree
@@ -124,7 +125,7 @@ internal fun readWithTemplates(
                 readTree(templateVirtual, types.templateDeclaration, PathCtx(templatePath, psiFile.asTrace()))
             }
         }
-        allTemplateTrees.add(templateTree)
+        allTemplateTrees.add(templateTree.withoutUnknownProperties())
 
         val appliedTemplates = templateTree.extractApplyPaths()
         if (appliedTemplates.isNotEmpty()) {
@@ -171,6 +172,9 @@ private fun analyzeAndReportTemplateLoops(
         problemReporter.reportMessage(TemplateApplicationLoop(loopStart = loop.first(), traceableLoop))
     }
 }
+
+private fun MappingNode.withoutUnknownProperties(): MappingNode =
+    copy(children = children.filter { it.propertyDeclaration != null })
 
 /**
  * Extracts the paths from the `apply` section of a tree.

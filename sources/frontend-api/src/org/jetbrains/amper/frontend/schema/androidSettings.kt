@@ -150,7 +150,7 @@ class AndroidCompileSdkVersion : SchemaNode() {
     val sdkExtension by nullableValue<Int>()
 }
 
-class AndroidSigningSettings : SchemaNode() {
+open class AndroidSigningSettings : SchemaNode() {
     @Shorthand
     @SchemaDoc("Enables signing with keystore")
     val enabled by value(default = false)

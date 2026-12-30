@@ -206,6 +206,60 @@ relative `storeFile` path is resolved from the module directory, so run `generat
     You can also pass in these details to `generate-keystore` as command line arguments. Invoke the tool with `--help`
     to learn more.
 
+## Variants
+
+Every `android/app` module has two variants, `debug` and `release`. Under `variants` you can add others, each based on an
+existing one. In this example, `smoke` is built like `release` but signed with the debug key:
+
+```yaml title="android-app/module.yaml"
+product: android/app
+
+settings:
+  android:
+    applicationId: com.example.myapp
+    signing: enabled
+
+variants:
+  smoke:
+    basedOn: release
+    signing: debug
+```
+
+A variant takes over the build type and the signing of the variant it is based on:
+
+| Based on  | Debuggable | [Code shrinking](#code-shrinking) | Signed with, unless the variant, or one it is based on, has its own `signing` |
+|-----------|------------|-----------------------------------|-------------------------------------------------------------------------------|
+| `debug`   | yes        | no                                | the debug key of your machine                         |
+| `release` | no         | yes                               | the keystore in `settings.android.signing`, if [signing](#signing) is enabled |
+
+All variants have the module's application ID, so a device can have only one of them installed at a time.
+
+To sign a variant with a keystore of its own, give it a properties file of its own, with the same property names as
+`keystore.properties` (`storeFile`, `storePassword`, `keyAlias` and `keyPassword`):
+
+```yaml title="android-app/module.yaml"
+variants:
+  beta:
+    basedOn: release
+    signing:
+      enabled: true
+      propertiesFile: beta.properties
+```
+
+Pass the variant's name with `-v` to build, run, test or package it:
+
+```bash
+kotlin build -m android-app -v smoke   # creates an APK
+kotlin run -m android-app -v smoke
+kotlin test -m android-app -v smoke
+kotlin package -m android-app -v smoke # creates an AAB
+```
+
+Only `release` and the variants that go back to it can be packaged as an AAB.
+
+See the [`variants` reference](../../reference/module.md#variants) for the rules for names, and
+[Choosing a variant](../../cli/index.md#choosing-a-variant) for what `-v` does in the other modules of the project.
+
 ## Publishing
 
 See the [Publishing an Android application](../publishing/android-application.md) guide to publish your application

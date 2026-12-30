@@ -24,6 +24,8 @@ interface TreeDiagnosticFactory {
  */
 val TreeDiagnosticFactories = [
     AndroidTooOldVersionFactory,
+    AndroidVariantQualifiersFactory,
+    AndroidVariantTestDependenciesFactory,
     IncorrectSettingsSectionFactory,
     JdkVersionTooLowFactory,
     KotlinCompilerVersionDiagnosticsFactory,

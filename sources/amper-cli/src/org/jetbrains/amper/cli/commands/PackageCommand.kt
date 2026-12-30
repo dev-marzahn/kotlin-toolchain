@@ -13,7 +13,7 @@ import com.github.ajalt.clikt.parameters.types.enum
 import com.github.ajalt.clikt.parameters.types.path
 import com.github.ajalt.mordant.terminal.warning
 import org.jetbrains.amper.cli.context.ProjectCliContext
-import org.jetbrains.amper.cli.options.buildTypeOption
+import org.jetbrains.amper.cli.options.variantOption
 import org.jetbrains.amper.cli.options.leafPlatformOption
 import org.jetbrains.amper.cli.options.moduleOption
 import org.jetbrains.amper.cli.withBackend
@@ -37,7 +37,7 @@ internal class PackageCommand : AmperModelAwareCommand(name = "package") {
         help = "The target platform to package for. This option can be repeated to package for several platforms.",
     ).multiple().unique()
 
-    private val buildTypes by buildTypeOption(
+    private val variants by variantOption(
         help = "The variant to package. This option can be repeated to package several variants. " +
                 "The release variant is packaged by default."
     ).multiple().unique()
@@ -75,7 +75,7 @@ internal class PackageCommand : AmperModelAwareCommand(name = "package") {
             backend.`package`(
                 platforms = platforms.takeIf { it.isNotEmpty() },
                 modules = modules.takeIf { it.isNotEmpty() },
-                buildTypes = buildTypes.takeIf { it.isNotEmpty() },
+                variants = variants.takeIf { it.isNotEmpty() },
                 formats = formats.takeIf { it.isNotEmpty() },
             )
         }

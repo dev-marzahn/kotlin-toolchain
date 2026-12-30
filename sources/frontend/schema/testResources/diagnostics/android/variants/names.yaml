@@ -1,0 +1,23 @@
+product: android/app
+
+settings:
+  android:
+    applicationId: com.example.app
+
+variants:
+  <![Error] Variant name `Smoke` cannot be part of a folder and task name. Start it with a lowercase letter and use only the letters a to z and digits.!>Smoke<!>:
+    basedOn: release
+  <![Error] Variant name `smoke-test` cannot be part of a folder and task name. Start it with a lowercase letter and use only the letters a to z and digits.!>smoke-test<!>:
+    basedOn: release
+  <![Error] Variant name `../smoke` cannot be part of a folder and task name. Start it with a lowercase letter and use only the letters a to z and digits.!>../smoke<!>:
+    basedOn: release
+  <![Error] Variant name `testDebug` cannot start with `test`, because its tasks could have the same names as test tasks. Choose another name.!>testDebug<!>:
+    basedOn: release
+  <![Error] Variant name `jvm` is the name of a platform. Choose another name.!>jvm<!>:
+    basedOn: release
+  <![Error] Variant name `iosarm64` is the name of a platform. Choose another name.!>iosarm64<!>:
+    basedOn: release
+  <![Error] Variant names `dEbug` and `debug` differ only in uppercase and lowercase letters, so they would share folders on some systems. Rename one of them.!>dEbug<!>:
+    basedOn: release
+  smoke2Go:
+    basedOn: release

@@ -1,0 +1,22 @@
+product: android/app
+
+settings:
+  android:
+    applicationId: com.example.app
+
+variants:
+  smoke:
+    basedOn: release
+    signing:
+      key: <![Error] `key` cannot be combined with `enabled` or `propertiesFile`. Remove `key` to sign with the keystore, or remove the others.!>debug<!>
+      enabled: true
+      propertiesFile: smoke.properties
+  beta:
+    basedOn: release
+    signing:
+      propertiesFile: <![Warning] `propertiesFile` has no effect without `enabled: true`, so this variant is not signed.!>beta.properties<!>
+  unsigned:
+    basedOn: release
+    signing:
+      enabled: false
+      propertiesFile: unsigned.properties

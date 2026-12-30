@@ -1,0 +1,17 @@
+product: android/app
+
+settings:
+  android:
+    applicationId: com.example.app
+
+variants:
+  debug:
+    <![Error] Setting `dependencies` can only be used without any @platform qualifier.!>dependencies@android<!>:
+      - com.example:inspector:1.0
+    <![Error] A variant cannot have `test-dependencies`. Move them to `test-dependencies` of the module.!>test-dependencies<!>:
+      - com.example:fixtures:1.0
+  release:
+    dependencies:
+      - <![Error] Cannot find module file in `//../missing`!>../missing<!>
+    forbiddenDependencies:
+      - <![Error] Cannot find module file in `//../missing-too`!>../missing-too<!>

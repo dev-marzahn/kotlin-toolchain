@@ -241,13 +241,13 @@ private fun ModuleBuildCtx.initializeFragmentsAndDependencies(
     // Do build seeds and propagate settings.
     val seeds = moduleCtxModule.buildFragmentSeeds()
 
-    val moduleFragments = createFragments(seeds, this) {
-        it.resolveInternalDependency(
-            moduleDir2module,
-            reportedUnresolvedModules,
-            moduleFile.parent.toNioPath(),
-        )
-    }
+    fun resolveDependency(dependency: Dependency): Notation? = dependency.resolveInternalDependency(
+        moduleDir2module,
+        reportedUnresolvedModules,
+        moduleFile.parent.toNioPath(),
+    )
+
+    val moduleFragments = createFragments(seeds, this, ::resolveDependency)
 
     val [leaves, testLeaves] = moduleFragments.filterIsInstance<DefaultLeafFragment>().partition { !it.isTest }
 
@@ -256,6 +256,7 @@ private fun ModuleBuildCtx.initializeFragmentsAndDependencies(
         fragments = moduleFragments
         artifacts = createArtifacts(false, module.type, leaves) +
                 createArtifacts(true, module.type, testLeaves)
+        androidVariants = buildAndroidVariants(::resolveDependency)
     }
     module.addImplicitDependencies()
 
