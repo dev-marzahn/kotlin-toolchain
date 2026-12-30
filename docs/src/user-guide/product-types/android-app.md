@@ -16,9 +16,15 @@ Here is an overview of the module layout for an Android application:
 
 --8<-- "includes/module-layouts/android-app.md"
 
-`res/`, `assets/` and `jniLibs/` are packaged only from the application's own module. The build leaves out these folders
-of a library module without a warning. The AAR dependencies of the application and of its library modules are packaged
-with their resources, assets and native libraries.
+These Android folders and manifests reach the application:
+
+- the `res/`, `assets/` and `jniLibs/` folders and the `src/AndroidManifest.xml` of the application's own module, and its
+  [folders of one variant](#folders-of-one-variant);
+- the resources, assets and native libraries of the AAR dependencies of the application and of its library modules. The
+  manifests of these dependencies are merged into the application's.
+
+The build leaves out these folders and the manifest of a library module, with a warning. See
+[Android folders and manifest](kmp-lib.md#android-folders-and-manifest) for where to put their content.
 
 ## Entry point
 
@@ -110,7 +116,7 @@ available options.
 ### Filtering native library ABIs
 
 An Android package may carry pre-compiled native libraries (`.so` files) grouped by
-[ABI](https://developer.android.com/ndk/guides/abis)s, and by default it carries every ABI it can find.
+[ABI](https://developer.android.com/ndk/guides/abis), and by default it carries every ABI it can find.
 
 Native libraries come from three sources: the module's own [`jniLibs` directory](#module-layout), the
 [`jniLibs@` directory of the variant](#folders-of-one-variant), and those dependencies that contain native libraries,
