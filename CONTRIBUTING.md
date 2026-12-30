@@ -49,6 +49,10 @@ GRAALVM_HOME=/path/to/graalvm ./kotlin do buildNativeDistribution
 The result is in `build/tasks/_amper-cli_buildNative@amper-distribution/dist`. To check it too, use the command under
 [Checking the native executables](#checking-the-native-executables) instead.
 
+To keep cores free for other work, set `BUILD_SLOT_CPUS` to the number of threads that each run of `native-image` may
+use. It limits neither the memory nor the rest of the build, such as compiling Kotlin. Without it, `native-image` chooses
+the number itself and can use every core.
+
 The `native-image` folder of `amper-cli`, `amper-native-compiler` and `amper-konan-compiler` holds the reachability
 metadata of each executable. If that folder contains a `profile.iprof.gz`, it is used for profile-guided optimization,
 which only Oracle GraalVM supports. When you update the bundled Kotlin version, record the metadata and the profile again.
@@ -95,9 +99,10 @@ The check leaves out:
 
 Run what your change needs of these yourself: `./kotlin test -m <module> --include-classes <class>` runs one test class,
 named with its package. The tests of `amper-cli-test`, `amper-wrapper-test` and `amper-mobile-test` first build the
-distribution with the native executables, so they need what that build needs.
+distribution with the native executables, so they need what that build needs. For the first two modules, GitHub runs the
+[test classes that a pull request changes](#integration-tests-with-the-native-executables).
 
-GitHub runs the same command on every pull request to `no-gradle`, which can't be merged until it passes. A second
+GitHub runs `bun fork/check.ts` on every pull request to `no-gradle`, which can't be merged until it passes. A second
 required check limits the number of changed lines; the `oversize` label lifts that limit.
 
 ### Checking the native executables
@@ -126,16 +131,54 @@ for Kotlin/JS, Kotlin/Wasm and Kotlin metadata, and KSP, run on the JVM without 
 `glibc` and `incremental` also fails if a process is left running.
 
 A failed check doesn't stop the others, but if the build fails, none runs. The command ends with one line per step and
-exits with 1 if any failed. To run only some checks, name them. To check a distribution that is already built, pass its
-launcher:
+exits with 1 if any failed or was not run. To run only some checks, name them. To check a distribution that is already
+built, pass its launcher:
 
 ```bash
 bun fork/native/build-and-check.ts --launcher build/tasks/_amper-cli_buildNative@amper-distribution/dist/bin/launcher.sh apps kotlin-native
 ```
 
 GitHub runs the whole command on Linux x64, on every push to `no-gradle` and on each pull request to it that changes
-the sources of the executables, their build or the scripts of the command. You can also start the workflow "Native
-executables on Linux" by hand. It isn't a required check: a pull request can be merged while it runs or after it failed.
+the sources of the executables, their build, the scripts of the command, or a `.kt` file in the `test` folder of
+`amper-cli-test` or `amper-wrapper-test`. You can also start the workflow "Native executables on Linux" by hand. It isn't
+a required check: a pull request can be merged while it runs or after it failed.
+
+### Integration tests with the native executables
+
+After its checks, `fork/native/build-and-check.ts` can run test classes of `amper-cli-test` and `amper-wrapper-test` with
+the distribution it built. It runs none unless you choose them, by name or by what changed since a commit:
+
+```bash
+GRAALVM_HOME=/path/to/graalvm bun fork/native/build-and-check.ts --test-classes "TypoTest AmperInstallerTest" kotlin-native
+GRAALVM_HOME=/path/to/graalvm bun fork/native/build-and-check.ts --tests-changed-since "$(git merge-base HEAD origin/no-gradle)"
+```
+
+The first command names a check, `kotlin-native`, so that only this one runs before the tests. The second runs all checks,
+then the test classes in every changed file that Git tracks. Neither option can be combined with `--launcher`.
+
+On a pull request, GitHub runs the test classes in the `.kt` files that it adds or changes in the `test` folders of the
+two modules. A file that holds only a base class or helpers, a test resource or a test project selects no test class. If
+you change one of those, start the workflow on your branch and name the classes to run:
+
+```bash
+gh workflow run native-linux.yml --repo dev-marzahn/kotlin-toolchain --ref <branch> -f test-classes="TypoTest AmperInstallerTest"
+```
+
+Besides "passed" and "failed", a test class can have one of these results:
+
+- "skipped": the machine can run none of its tests, for example because they need macOS. This doesn't fail the run. If only
+  some of its tests are skipped, the class can still pass, and its line says how many were.
+- "not run": the build failed, or, with "no time left", the run reached its time limit before the class started. This
+  fails the run. If the build failed, fix it first: until then, no test class runs.
+
+A class that is running at the time limit is stopped and counts as failed. After a run that reached the limit, start the
+workflow again with the stopped class and those with "no time left".
+
+GitHub's workflow sets the time limit with `--end-after <minutes>`; without that option there is none.
+
+The workflow runs on Linux, so it can't run the tests that need macOS or Windows. Run those that need macOS on a Mac, with
+the same command. The command doesn't run the tests of `amper-mobile-test` and `amper-backend-test`: run them yourself
+with `./kotlin test`, as under [Checking a change](#checking-a-change). Those of `amper-mobile-test` need a Mac.
 
 ## Comparing and measuring builds
 
