@@ -143,11 +143,11 @@ enum class JdkSelectionMode(
 ) : SchemaEnum {
     @SchemaDoc("This is the default. If the JAVA_HOME environment variable is set and points to a JDK that matches " +
             "the criteria, the Kotlin Toolchain uses that JDK. In any other case, Kotlin Toolchain finds a suitable JDK matching the criteria " +
-            "via the Foojay Discovery API, and downloads it (or use a cached version if it's already in the Kotlin Toolchain " +
+            "in the JDK list that JetBrains publishes, and downloads it (or use a cached version if it's already in the Kotlin Toolchain " +
             "cache).")
     auto("auto"),
     @SchemaDoc("Always rely on the provisioning mechanism, and ignore the JAVA_HOME environment variable. " +
-            "In this mode, the Kotlin Toolchain finds a suitable JDK matching the criteria via the Foojay Discovery API, and " +
+            "In this mode, the Kotlin Toolchain finds a suitable JDK matching the criteria in the JDK list that JetBrains publishes, and " +
             "downloads it (or use a cached version if it's already in the Kotlin Toolchain cache).")
     alwaysProvision("alwaysProvision"),
     @SchemaDoc("If the JAVA_HOME environment variable is set and points to a JDK that matches the criteria, the Kotlin Toolchain " +
