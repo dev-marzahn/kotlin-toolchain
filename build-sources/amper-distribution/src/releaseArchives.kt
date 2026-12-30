@@ -10,10 +10,10 @@ import org.jetbrains.amper.wrapper.releaseArchivePrefix
 import java.nio.file.Path
 import kotlin.io.path.div
 
-internal enum class ReleaseArchive(private val system: String) {
-    MacosAarch64("macos-aarch64"),
-    LinuxX64("linux-x64"),
-    Jvm("jvm");
+internal enum class ReleaseArchive(private val system: String, val requiredNotices: List<String>) {
+    MacosAarch64("macos-aarch64", noticesOfNativeArchives),
+    LinuxX64("linux-x64", noticesOfNativeArchives),
+    Jvm("jvm", noticesOfEveryArchive);
 
     fun fileName(version: String): String = "$releaseArchivePrefix-$version-$system.tgz"
 }
@@ -29,6 +29,7 @@ fun packJvmArchive(@Input distributionDir: Path, @Output archiveDir: Path) {
 }
 
 private fun pack(distributionDir: Path, archiveDir: Path, archive: ReleaseArchive) {
+    checkNotices(distributionDir, archive.requiredNotices)
     archiveDir.clean()
     distributionDir.tarGzTo(archiveDir / archive.fileName(AmperBuild.mavenVersion))
 }

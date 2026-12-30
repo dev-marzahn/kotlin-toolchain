@@ -1,7 +1,6 @@
 import java.io.File
 import java.nio.file.Path
 import java.util.zip.GZIPInputStream
-import kotlin.io.path.Path
 import kotlin.io.path.createTempFile
 import kotlin.io.path.deleteIfExists
 import kotlin.io.path.div
@@ -53,7 +52,7 @@ private fun NativeImage.command(
     vararg profileOptions: String,
 ): List<String> = buildList {
     val metadataDirs = configurationDir.listDirectoryEntries().filter { it.isDirectory() } + sharedMetadataDirs
-    add((graalVmHome(environment) / "bin" / "native-image").pathString)
+    add((pinnedGraalVmHome(environment) / "bin" / "native-image").pathString)
     add("--no-fallback")
     add("-H:+UnlockExperimentalVMOptions")
     add("-H:ConfigurationFileDirectories=${metadataDirs.joinToString(",") { it.pathString }}")
@@ -72,7 +71,3 @@ private fun NativeImage.command(
     add(executable.pathString)
     add(mainClass)
 }
-
-private fun graalVmHome(environment: Map<String, String>): Path = Path(checkNotNull(environment["GRAALVM_HOME"]) {
-    "GRAALVM_HOME must point to GraalVM 25 or newer to build the native executables"
-})
