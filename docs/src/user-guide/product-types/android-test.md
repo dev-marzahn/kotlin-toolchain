@@ -115,6 +115,8 @@ kotlin test -m walk --include-test com.example.walk.WalkTest.greetsAfterATap
     Before each run, the test APK and the tested application are installed and their data on the device is deleted.
     Both stay installed afterwards.
 
+The adb server keeps running after the tests, because other tools may use it.
+
 A run fails if:
 
 - no device is connected and ready, the device given with `-d` isn't, or several devices are and you left out `-d`.
