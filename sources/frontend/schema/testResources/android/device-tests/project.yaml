@@ -1,0 +1,6 @@
+modules:
+  - android-library
+  - app
+  - library-tests
+  - multiplatform-library
+  - walk

@@ -1,0 +1,2 @@
+product: android/test
+testedApp: <![Error] `testedApp` can only name an `android/app` module, and `library` is a `kmp/lib` module. Set it to the folder of an `android/app` module, or remove it and add the libraries to test to `dependencies`.!>../library<!>

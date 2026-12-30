@@ -62,8 +62,9 @@ Without `-v`, `package` uses `release` and the others use `debug`. For `build` a
 kotlin build -v debug -v smoke
 ```
 
-Only the Android application that adds a variant has it. Modules of other product types have at most `debug` and
-`release`:
+Only the Android application that adds a variant has it, and the modules of
+[device tests](../user-guide/product-types/android-test.md) for that application. All other modules have at most `debug`
+and `release`:
 
 - If no selected module has the added variant, the command fails and lists the variants you can choose from.
 - If only some selected modules have it, the command warns about those that have only other variants. It skips their tasks
@@ -74,9 +75,10 @@ Only the Android application that adds a variant has it. Modules of other produc
   If the command runs only such tasks, it ignores `-v debug` or `-v release` with a warning.
 
 `kotlin show dependencies` takes the name of one variant with `-v` and shows the dependencies of that variant of an
-Android application. Without `-v`, it shows those of `debug` if the application has `variants` in its module file. Like
-the other commands, it fails if the name isn't `debug`, `release` or a variant of a selected module. Otherwise, it ignores
-`-v` with a warning for the selected modules that aren't Android applications or don't have the variant.
+Android application or of a module of device tests. Without `-v`, it shows those of `debug` if an application has
+`variants` in its module file. Like the other commands, it fails if the name isn't `debug`, `release` or a variant of a
+selected module. Otherwise, it ignores `-v` with a warning for the selected modules that are neither Android applications
+nor device tests, or don't have the variant.
 
 
 ## Tab-completion

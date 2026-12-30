@@ -118,7 +118,7 @@ object FusEvents {
 
     private val CommandGroup = group(
         id = "ktc.command",
-        version = 12,
+        version = 13,
         type = EventLogGroup.Type.COUNTER,
         description = "Command execution events",
     )

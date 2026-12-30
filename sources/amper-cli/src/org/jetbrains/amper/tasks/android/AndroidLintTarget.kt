@@ -35,7 +35,7 @@ internal class LintedAndroidApp(private val app: AndroidApp) : AndroidLintTarget
     override val type = LintModuleType.Application
     override val applicationId: String get() = app.identity.applicationId
     override val shrunk: Boolean = app.variant.buildType == BuildType.Release
-    override val folders: List<AndroidAppFolders> = [app.folders, app.variantFolders]
+    override val folders: List<AndroidAppFolders> = listOfNotNull(app.folders, app.variantFolders)
     override val shrinkerRules: List<Path> = listOf(app.keepRules)
 
     override fun generate(dependenciesResult: List<TaskResult>, directory: Path): AndroidLintTarget.Generated {

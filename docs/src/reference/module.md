@@ -188,6 +188,7 @@ Supported product types and platforms:
 | Product Type       | Description                                                                              | Supported platforms                                   |
 |--------------------|------------------------------------------------------------------------------------------|-------------------------------------------------------|
 | `android/app`      | An Android VM application.                                                               | `android`                                             |
+| `android/test`     | Tests that run on an Android device or emulator.                                         | `android`                                             |
 | `ios/app`          | An iOS application.                                                                      | `iosArm64` (device)<br/>`iosSimulatorArm64` (simulator) |
 | `js/app`           | A JavaScript application.                                                                | `js`                                                  |
 | `jvm/amper-plugin` | A plugin for the Kotlin Toolchain (see [Plugins](../user-guide/plugins/quick-start.md)). | `jvm`                                                 |
@@ -295,9 +296,9 @@ Read more in the [Testing](../user-guide/testing.md) section.
 
 | Attribute                     | Default                 | Description                                                                                                                                                                                                                                     |
 |-------------------------------|-------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `applicationId: string`       | (none; required for apps) |The ID for the application on a device and in the Google Play Store. It must not change across publications of the same application, choose wisely. If you need to change the package name for the generated `R` and `BuildConfig` classes, leave the `applicationId` untouched, and set the `namespace` explicitly. [Read more](https://developer.android.com/build/configure-app-module#set-application-id). |
-| `namespace: string`           | (app: `applicationId`; lib: derived from `group` and `artifactId`) | A Kotlin or Java package name for the generated `R` and `BuildConfig` classes. For applications, defaults to the `applicationId`. [Read more](https://developer.android.com/build/configure-app-module#set-namespace).                                                                         |
-| `compileSdk: object \| int`   | 37                      | The Android SDK version to compile the code against. The code can use only the Android APIs up to that API level. [Read more](https://developer.android.com/reference/tools/gradle-api/com/android/build/api/dsl/CommonExtension#compileSdk()). |
+| `applicationId: string`       | (app: none, required; `android/test`: `namespace`) |The ID for the application on a device and in the Google Play Store. It must not change across publications of the same application, choose wisely. If you need to change the package name for the generated `R` and `BuildConfig` classes, leave the `applicationId` untouched, and set the `namespace` explicitly. [Read more](https://developer.android.com/build/configure-app-module#set-application-id). |
+| `namespace: string`           | (app: `applicationId`; lib: derived from `group` and `artifactId`, or generated without a `group`; `android/test`: `applicationId` if set, otherwise as for a lib) | A Kotlin or Java package name for the generated `R` and `BuildConfig` classes. For applications, defaults to the `applicationId`. [Read more](https://developer.android.com/build/configure-app-module#set-namespace).                                                                         |
+| `compileSdk: object \| int`   | 37                      | The Android SDK version to compile the code against. The code can use only the Android APIs up to that API level. [Read more](https://developer.android.com/guide/topics/manifest/uses-sdk-element#ApiLevels). |
 | `targetSdk: int`              | (set from `compileSdk`) | The target API level for the application. [Read more](https://developer.android.com/guide/topics/manifest/uses-sdk-element.html).                                                                                                               |
 | `minSdk: int`                 | 24                      | Minimum API level needed to run the application. [Read more](https://developer.android.com/guide/topics/manifest/uses-sdk-element.html).                                                                                                        |
 | `signing: object`             |                         | Android signing settings. [Read more](https://developer.android.com/studio/publish/app-signing).                                                                                                                                                |
@@ -338,7 +339,7 @@ settings:
 #### `settings.android.resourcePackaging`
 
 `settings.android.resourcePackaging` configures how Java resources from dependencies are packaged in an Android app.
-Use it to resolve duplicate-resource failures from `MergeJavaResWorkAction`.
+Use it if the build fails with an error such as `2 files found with path '...'`.
 
 | Attribute                 | Default | Description                                                                                       |
 |---------------------------|---------|---------------------------------------------------------------------------------------------------|
@@ -401,10 +402,10 @@ The version determines which Java APIs are available on older Android devices:
 newer releases of [desugar_jdk_libs](https://github.com/google/desugar_jdk_libs/blob/master/CHANGELOG.md)
 include more of them. See also the [list of desugared APIs](https://developer.android.com/studio/write/java8-support-table).
 
-* The **default version** is kept compatible with the Android Gradle plugin used by the toolchain and is a
-  good choice in most cases.
-* A **newer version** includes all APIs from the older releases. If a dependency asks for one, the build
-  message names the minimal version to set.
+* The **default version** is compatible with the D8 compiler that the toolchain uses and is a good choice in
+  most cases.
+* A **newer version** includes all APIs from the older releases. The build doesn't check whether a dependency
+  needs one.
 * An **older version** is never required, includes fewer APIs, and makes sense only as a deliberate choice,
   such as a library keeping the requirement for its consumers low.
 
@@ -972,6 +973,17 @@ settings:
   springBoot:
     enabled: true
     version: 3.1.0 # version customization
+```
+
+## `testedApp`
+
+`testedApp: path` is the folder of the `android/app` module that the tests of an `android/test` module open and drive. It
+is optional. Without it, the module tests only its `dependencies`. Other product types and templates can't have it.
+Read more in the [Android device tests](../user-guide/product-types/android-test.md) guide.
+
+```yaml
+product: android/test
+testedApp: ../app
 ```
 
 ## `variants`

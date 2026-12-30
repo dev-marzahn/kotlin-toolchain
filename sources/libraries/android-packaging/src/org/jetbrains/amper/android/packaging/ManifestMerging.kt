@@ -25,22 +25,23 @@ data class AndroidAppIdentity(
 
 class LibraryManifest(val libraryName: String, val file: Path)
 
+class AppManifests(val main: Path, val overlay: Path?)
+
 fun mergeManifests(
     app: AndroidAppIdentity,
-    appManifest: Path,
-    variantManifest: Path?,
+    appManifests: AppManifests,
     libraryManifests: List<LibraryManifest>,
     output: Path,
     originsOfOutput: Path,
 ) {
     originsOfOutput.createParentDirectories()
     val merger = ManifestMerger2
-        .newMerger(appManifest.toFile(), StdLogger(StdLogger.Level.ERROR), ManifestMerger2.MergeType.APPLICATION)
+        .newMerger(appManifests.main.toFile(), StdLogger(StdLogger.Level.ERROR), ManifestMerger2.MergeType.APPLICATION)
         .setNamespace(app.namespace)
         .withFeatures(*manifestFeatures(app))
         .setMergeReportFile(originsOfOutput.toFile())
     app.manifestOverrides().forEach { [property, value] -> merger.setOverride(property, value) }
-    variantManifest?.let { merger.addFlavorAndBuildTypeManifest(it.toFile()) }
+    appManifests.overlay?.let { merger.addFlavorAndBuildTypeManifest(it.toFile()) }
     libraryManifests.forEach { merger.addLibraryManifest(it.libraryName, it.file.toFile()) }
 
     val report = merger.merge()

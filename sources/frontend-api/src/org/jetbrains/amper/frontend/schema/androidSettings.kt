@@ -63,7 +63,7 @@ class AndroidSettings : SchemaNode() {
             "If you need to change the package name for the generated `R` and `BuildConfig` " +
             "classes, leave the `applicationId` untouched, and set the `namespace` explicitly. " +
             "[Read more](https://developer.android.com/build/configure-app-module#set-application-id)")
-    @ProductTypeSpecific(ProductType.ANDROID_APP)
+    @ProductTypeSpecific(ProductType.ANDROID_APP, ProductType.ANDROID_TEST)
     @NotBlank
     val applicationId by nullableValue<String>()
 
@@ -96,7 +96,7 @@ class AndroidSettings : SchemaNode() {
 
     @Misnomers("packagingOptions")
     @SchemaDoc("Packaging options for java resource files.")
-    @ProductTypeSpecific(ProductType.ANDROID_APP)
+    @ProductTypeSpecific(ProductType.ANDROID_APP, ProductType.ANDROID_TEST)
     val resourcePackaging: AndroidJavaResourcesPackagingSettings by nested()
 
     @Misnomers("abis", "supportedAbis", "ndkAbiFilters")
@@ -106,7 +106,7 @@ class AndroidSettings : SchemaNode() {
             "is packaged.<br>" +
             "Example: 'arm64-v8a', 'x86_64', etc. " +
             "[Read more](https://developer.android.com/ndk/guides/abis)")
-    @ProductTypeSpecific(ProductType.ANDROID_APP)
+    @ProductTypeSpecific(ProductType.ANDROID_APP, ProductType.ANDROID_TEST)
     @KnownStringValues("arm64-v8a", "armeabi-v7a", "x86_64", "x86", "riscv64")
     val abiFilters by value<List<TraceableString>>(default = [])
 

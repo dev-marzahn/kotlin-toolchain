@@ -20,6 +20,7 @@ Here is the list of supported product types:
 | [`linux/app`](native-app.md)                         | A Kotlin/Native Linux application                                                                                   |
 | [`macos/app`](native-app.md)                         | A Kotlin/Native macOS application                                                                                   |
 | [`android/app`](android-app.md)                      | An Android application                                                                                              |
+| [`android/test`](android-test.md)                    | Tests that run on an Android device or emulator                                                                     |
 | [`ios/app`](ios-app.md)                              | An iOS application                                                                                                  |
 | [`js/app`](js-app.md)                                | A JavaScript application using the Kotlin/JS technology                                                             |
 | [`wasm-js/app`](wasm-js-app.md)                      | A WebAssembly application with browser APIs                                                                         |

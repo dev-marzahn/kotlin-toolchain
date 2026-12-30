@@ -87,6 +87,14 @@ enum class ProductType(
         supportsFragmentBamboos = false,
     ),
 
+    @SchemaDoc("Tests that run on an Android device or emulator, of an application or of libraries")
+    ANDROID_TEST(
+        "android/test",
+        supportedPlatforms = setOf(Platform.ANDROID),
+        defaultPlatforms = setOf(Platform.ANDROID),
+        supportsFragmentBamboos = false,
+    ),
+
     @SchemaDoc("An iOS application")
     IOS_APP(
         "ios/app",
@@ -137,7 +145,7 @@ enum class ProductType(
     ),;
 
     fun isLibrary() = this == KMP_LIB || this == JVM_AMPER_PLUGIN || this == JVM_LIB
-    fun isApplication() = !isLibrary()
+    fun isApplication() = !isLibrary() && this != ANDROID_TEST
     override fun toString() = value
     override val schemaValue: String = value
 

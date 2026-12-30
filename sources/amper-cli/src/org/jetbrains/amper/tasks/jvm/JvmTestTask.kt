@@ -37,6 +37,8 @@ import org.jetbrains.amper.telemetry.spanBuilder
 import org.jetbrains.amper.telemetry.use
 import org.jetbrains.amper.test.FilterMode
 import org.jetbrains.amper.test.TestFilter
+import org.jetbrains.amper.test.binaryClassName
+import org.jetbrains.amper.test.slashToDollar
 import org.jetbrains.amper.test.wildcardsToRegex
 import org.jetbrains.amper.util.BuildVariant
 import org.slf4j.LoggerFactory
@@ -305,8 +307,7 @@ class JvmTestTask(
     private fun TestFilter.SpecificTestInclude.toJUnitSelectArgument(forceSelectorAsFilter: Boolean): String {
         // Note: using --select=nested-method:com.example.Enclosing/Nested.myTest as specified in the docs doesn't
         // work, but using the plain --select-method with a $ sign to separate the nested class works fine...
-        val nestedClassSuffix = if (nestedClassName != null) "$$nestedClassName" else ""
-        val fqn = "$suiteFqn$nestedClassSuffix#$testName"
+        val fqn = "$binaryClassName#$testName"
         val paramsList = if (paramTypes != null) "(${paramTypes.joinToString(",") { it.slashToDollar() }})" else ""
         return if (forceSelectorAsFilter) {
             // the include filter doesn't support parameters
@@ -318,6 +319,4 @@ class JvmTestTask(
             "--select-method=$fqn$paramsList"
         }
     }
-
-    private fun String.slashToDollar() = replace('/', '$')
 }
