@@ -33,3 +33,4 @@ settings:
     test:
       # The System stubs test library uses an agent to dynamically set env vars / system props
       freeJvmArgs: [ -XX:+EnableDynamicAgentLoading ]
+

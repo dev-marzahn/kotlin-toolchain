@@ -36,3 +36,4 @@ test-settings:
   kotlin:
     optIns: [ org.jetbrains.amper.frontend.schema.DiscouragedDirectDefaultVersionAccess ]
 
+
