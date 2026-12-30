@@ -5,8 +5,6 @@
 #
 
 # Possible environment variables:
-#   KOTLIN_CLI_DOWNLOAD_ROOT        Maven repository to download the Kotlin CLI dist from.
-#                                     default: https://packages.jetbrains.team/maven/p/amper/amper
 #   KOTLIN_CLI_JRE_DOWNLOAD_ROOT    Url prefix to download the JRE to run the Kotlin CLI
 #                                     default: https:/
 #   KOTLIN_CLI_BOOTSTRAP_CACHE_DIR  Cache directory to store the extracted JRE and Kotlin CLI distribution
@@ -20,8 +18,10 @@ set -e -u
 kotlin_cli_version={{KOTLIN_TOOLCHAIN_VERSION}}
 # Establish chain of trust from here by specifying exact checksum of Kotlin Toolchain (and CLI) distribution to be run
 kotlin_cli_sha256={{KOTLIN_TOOLCHAIN_DIST_TGZ_SHA256}}
-
-KOTLIN_CLI_DOWNLOAD_ROOT="${KOTLIN_CLI_DOWNLOAD_ROOT:-https://packages.jetbrains.team/maven/p/amper/amper}"
+kotlin_cli_release_tag={{KOTLIN_TOOLCHAIN_RELEASE_TAG}}
+kotlin_cli_macos_aarch64_sha256={{KOTLIN_TOOLCHAIN_MACOS_AARCH64_SHA256}}
+kotlin_cli_linux_x64_sha256={{KOTLIN_TOOLCHAIN_LINUX_X64_SHA256}}
+pinning_script="$(realpath "$0")"
 
 {{include:common.template.sh}}
 
@@ -62,6 +62,10 @@ find_project_context() {
   return 1
 }
 
+release_pin_of_project() {
+  sed -n "s/^$1=\([A-Za-z0-9._-]\{1,\}\)[[:space:]]*\$/\1/p" "$wrapper_script" | head -n 1
+}
+
 parse_project_context() {
   # Parse kotlin_cli_version and kotlin_cli_sha256 from "$wrapper_script" without executing it.
   parsed_kotlin_cli_version=$(
@@ -85,6 +89,10 @@ parse_project_context() {
   # overwrite builtin values and proceed
   kotlin_cli_version=$parsed_kotlin_cli_version
   kotlin_cli_sha256=$parsed_kotlin_cli_sha256
+  kotlin_cli_release_tag=$(release_pin_of_project kotlin_cli_release_tag)
+  kotlin_cli_macos_aarch64_sha256=$(release_pin_of_project kotlin_cli_macos_aarch64_sha256)
+  kotlin_cli_linux_x64_sha256=$(release_pin_of_project kotlin_cli_linux_x64_sha256)
+  pinning_script=$wrapper_script
   return 0
 }
 
@@ -119,13 +127,43 @@ kotlin_cli_cache_dir="${KOTLIN_CLI_BOOTSTRAP_CACHE_DIR:-$default_kotlin_cli_cach
 
 # ********** Provision the Kotlin Toolchain distribution **********
 
-kotlin_cli_url="$KOTLIN_CLI_DOWNLOAD_ROOT/org/jetbrains/kotlin/kotlin-cli/$kotlin_cli_version/kotlin-cli-$kotlin_cli_version-dist.tgz"
-kotlin_cli_target_dir="$kotlin_cli_cache_dir/kotlin-cli-$kotlin_cli_version"
-download_and_extract "Kotlin Toolchain distribution v$kotlin_cli_version" "$kotlin_cli_url" "$kotlin_cli_sha256" 256 "$kotlin_cli_cache_dir" "$kotlin_cli_target_dir" "true"
+select_release_archive() {
+  case "$kernelName $(uname -m)" in
+    "Darwin arm64") release_system=macos-aarch64 kotlin_cli_dist_sha256=$kotlin_cli_macos_aarch64_sha256 ;;
+    "Linux x86_64") release_system=linux-x64     kotlin_cli_dist_sha256=$kotlin_cli_linux_x64_sha256 ;;
+    *)              release_system=jvm           kotlin_cli_dist_sha256=$kotlin_cli_sha256 ;;
+  esac
+  if [ -z "$kotlin_cli_dist_sha256" ]; then
+    die "ERROR: Suspicious wrapper script: there is no checksum for the $release_system archive in '$pinning_script'"
+  fi
+  kotlin_cli_dist_name="{{KOTLIN_TOOLCHAIN_RELEASE_ARCHIVE_PREFIX}}-$kotlin_cli_version-$release_system"
+  release_root="${KOTLIN_CLI_DOWNLOAD_ROOT:-https://github.com/dev-marzahn/kotlin-toolchain/releases/download}"
+  kotlin_cli_url="$release_root/$kotlin_cli_release_tag/$kotlin_cli_dist_name.tgz"
+}
+
+select_maven_archive() {
+  if [ -z "${KOTLIN_CLI_DOWNLOAD_ROOT:-}" ]; then
+    die "ERROR: Kotlin Toolchain v$kotlin_cli_version is not a release of this fork. To run it anyway, set KOTLIN_CLI_DOWNLOAD_ROOT to the Maven repository that has it."
+  fi
+  kotlin_cli_dist_name="kotlin-cli-$kotlin_cli_version"
+  kotlin_cli_dist_sha256=$kotlin_cli_sha256
+  kotlin_cli_url="$KOTLIN_CLI_DOWNLOAD_ROOT/org/jetbrains/kotlin/kotlin-cli/$kotlin_cli_version/$kotlin_cli_dist_name-dist.tgz"
+}
+
+if [ -n "$kotlin_cli_release_tag" ]; then
+  select_release_archive
+else
+  select_maven_archive
+fi
+
+kotlin_cli_target_dir="$kotlin_cli_cache_dir/$kotlin_cli_dist_name-$(echo "$kotlin_cli_dist_sha256" | cut -c1-12)"
+way_to_update="To update, replace the scripts kotlin and kotlin.bat with those of a version from https://github.com/dev-marzahn/kotlin-toolchain/releases. A canary or nightly is only there until the next one."
+download_and_extract "Kotlin Toolchain distribution v$kotlin_cli_version" "$kotlin_cli_url" "$kotlin_cli_dist_sha256" 256 "$kotlin_cli_cache_dir" "$kotlin_cli_target_dir" "true" "" "$way_to_update"
 
 # ********** Launch the Kotlin CLI **********
 
 launcher_script="$kotlin_cli_target_dir/bin/launcher.sh"
 
 KOTLIN_CLI_WRAPPER_PATH="$(realpath "$0")" \
+KOTLIN_CLI_PINNING_SCRIPT="$pinning_script" \
 exec /bin/sh "$launcher_script" "$@"

@@ -28,11 +28,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.debug.DebugProbes
 import kotlinx.datetime.LocalDateTime
-import org.apache.maven.artifact.versioning.ComparableVersion
 import org.jetbrains.amper.buildinfo.AmperBuild
 import org.jetbrains.amper.cli.AmperHelpFormatter
 import org.jetbrains.amper.cli.AmperVersion
 import org.jetbrains.amper.cli.analytics.CliFusReporter
+import org.jetbrains.amper.cli.analytics.FORK_SENDS_USAGE_STATISTICS
 import org.jetbrains.amper.cli.analytics.FusEnvironmentDetection
 import org.jetbrains.amper.cli.analytics.InvokedCommand
 import org.jetbrains.amper.cli.analytics.promptForConsent
@@ -48,7 +48,6 @@ import org.jetbrains.amper.cli.unwrap
 import org.jetbrains.amper.cli.userReadableError
 import org.jetbrains.amper.cli.withShowCommandSuggestions
 import org.jetbrains.amper.core.AmperUserCacheRoot
-import org.jetbrains.amper.fus.client.FUS_ENABLED
 import org.jetbrains.amper.fus.consent.FusConsent
 import org.jetbrains.amper.fus.schema.FusEvents
 import org.jetbrains.amper.fus.schema.trimKtcVersionForFus
@@ -188,7 +187,7 @@ internal class RootCommand : SuspendingCliktCommand(name = "kotlin") {
             }
         }
 
-        if (FUS_ENABLED && currentContext.invokedSubcommand !is DataCollectionConsentCommand) {
+        if (FORK_SENDS_USAGE_STATISTICS && currentContext.invokedSubcommand !is DataCollectionConsentCommand) {
             val consentState = spanBuilder("Detect FUS consent").use {
                 FusConsent.detect { terminal.promptForConsent() }
             }
@@ -265,9 +264,6 @@ internal class RootCommand : SuspendingCliktCommand(name = "kotlin") {
             callerType = FusEnvironmentDetection.callerType
             interactive = terminal.terminalInfo.interactive
             currentKtcVersion = AmperBuild.mavenVersion.trimKtcVersionForFus()
-            oldestInstalledKtcVersion = sharedCacheDir.cachedKtcVersions()
-                .minByOrNull { ComparableVersion(it.replace("-dev-", "-alpha")) }
-                ?.trimKtcVersionForFus()
         }
     }
 }

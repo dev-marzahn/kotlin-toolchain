@@ -40,9 +40,9 @@ suspend fun runAmperSchemaProcessor(
     processRunner: ProcessRunner,
 ): List<PluginDataWithDiagnostics> {
     val toolClasspath = ExtraClasspath.PLUGINS_PROCESSOR.findJarsInDistribution()
-    val apiClasspath = ExtraClasspath.EXTENSIBILITY_API.findJarsInDistribution()
     val request = PluginDeclarationsRequest(
-        librariesPaths = apiClasspath,
+        librariesPaths = ExtraClasspath.EXTENSIBILITY_API.findJarsInDistribution() +
+                ExtraClasspath.EXTENSIBILITY_SDK_STUB.findJarsInDistribution(),
         requests = plugins.map { [pluginRootPath, pluginInfo] ->
             PluginDeclarationsRequest.Request(
                 moduleName = pluginRootPath.relativeTo(projectRoot.path).joinToString(":"),

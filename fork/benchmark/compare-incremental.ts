@@ -1,6 +1,6 @@
 import { mkdirSync, renameSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { exitWith, findLauncher, parseCommandLine } from "./commandLine";
+import { exitWith, findLauncher, parseCommandLine } from "../commandLine";
 import { differences, emptyOutputs, readCompiledOutput } from "./compiledOutput";
 import { edits } from "./edits";
 import { Workspace } from "./workspace";

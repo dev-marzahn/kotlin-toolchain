@@ -15,6 +15,9 @@ import org.jetbrains.amper.processes.ProcessInput
 import org.jetbrains.amper.system.info.OsFamily
 import org.jetbrains.amper.test.AmperCliResult
 import org.jetbrains.amper.test.LocalAmperPublication
+import org.jetbrains.amper.test.server.ForkReleaseServer
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Tag
 import java.nio.file.FileSystemException
 import java.nio.file.Path
@@ -30,26 +33,40 @@ import kotlin.io.path.relativeTo
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 import kotlin.test.fail
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * An arbitrary version that is different from the version of the wrappers set up by the tests, so we can check that
- * the wrappers were effectively replaced. The same version is used in all tests on purpose, so the corresponding
- * distribution only has to be downloaded once.
- */
-private const val someOldVersion = "0.11.0-dev-3939"
+private const val someOldVersion = "100.0.0"
+private const val newestVersion = "100.1.0"
+private const val nightlyVersion = "100.1.0+7.abc1234"
 
 @Tag("cli-test-group-infra")
 class UpdateCommandTest : CliTestBase() {
+
+    private lateinit var releases: ForkReleaseServer
+
+    private val fromTestReleases: String
+        get() = "--repository=${releases.url}"
+
+    @BeforeEach
+    fun publishReleases() {
+        releases = ForkReleaseServer(tempRoot / "fork")
+        releases.publish(someOldVersion)
+        releases.publishNewestStable(newestVersion)
+        releases.publish(nightlyVersion, tag = "nightly")
+    }
+
+    @AfterEach
+    fun stopServer() {
+        releases.close()
+    }
 
     @Test
     fun `update command in project root using local wrapper updates project wrappers`() = runSlowTest {
         val projectDir = testProject("jvm-hello-world", setupWrappers = true)
 
-        val result = runCli(projectDir, "update", "--target-version=$someOldVersion", wrapperMode = WrapperMode.Local)
+        val result = runCli(projectDir, "update", fromTestReleases, "--target-version=$someOldVersion", wrapperMode = WrapperMode.Local)
 
         assertTrue(result.stdout.contains("Update successful"), "Update should be successful")
         projectDir.assertShellWrapperVersionEquals(someOldVersion)
@@ -60,7 +77,7 @@ class UpdateCommandTest : CliTestBase() {
     fun `update command in project root using global wrapper updates project wrappers`() = runSlowTest {
         val projectDir = testProject("jvm-hello-world", setupWrappers = true)
 
-        val result = runCli(projectDir, "update", "--target-version=$someOldVersion", wrapperMode = WrapperMode.Global)
+        val result = runCli(projectDir, "update", fromTestReleases, "--target-version=$someOldVersion", wrapperMode = WrapperMode.Global)
 
         assertTrue(result.stdout.contains("Update successful"), "Update should be successful")
         projectDir.assertShellWrapperVersionEquals(someOldVersion)
@@ -73,7 +90,7 @@ class UpdateCommandTest : CliTestBase() {
         val subDir = (projectDir / "src")
 
         // We need global mode because we're not in the project's root dir. We could otherwise path a custom path.
-        val result = runCli(subDir, "update", "--target-version=$someOldVersion", wrapperMode = WrapperMode.Global)
+        val result = runCli(subDir, "update", fromTestReleases, "--target-version=$someOldVersion", wrapperMode = WrapperMode.Global)
 
         assertTrue(result.stdout.contains("Update successful"), "Update should be successful")
         projectDir.assertShellWrapperVersionEquals(someOldVersion)
@@ -92,7 +109,7 @@ class UpdateCommandTest : CliTestBase() {
         // using GlobalIntrinsicVersion over Global to avoid the warning because the project has no wrapper
         val result = runCli(
             projectDir,
-            "update",
+            "update", fromTestReleases,
             stdin = ProcessInput.text("y\n"),
             wrapperMode = WrapperMode.Global(useIntrinsicVersion = true),
         )
@@ -107,7 +124,7 @@ class UpdateCommandTest : CliTestBase() {
         withNonProjectDir { dir ->
             val result = runCli(
                 projectDir = dir,
-                "update", "--target-version=$someOldVersion",
+                "update", fromTestReleases, "--target-version=$someOldVersion",
                 // we don't use Global mode because we modify these wrappers, and want to check their version
                 wrapperMode = WrapperMode.Global(customWrappersDir = toolchainDir),
             )
@@ -127,7 +144,7 @@ class UpdateCommandTest : CliTestBase() {
         withNonProjectDir { dir ->
             val result = runCli(
                 projectDir = dir,
-                "update", "--target-version=$someOldVersion",
+                "update", fromTestReleases, "--target-version=$someOldVersion",
                 // we don't use Global mode because we modify these wrappers, and want to check their version
                 wrapperMode = WrapperMode.Global(customWrappersDir = toolchainDir),
             )
@@ -150,7 +167,7 @@ class UpdateCommandTest : CliTestBase() {
 
         val result = runCli(
             projectDir = projectDir,
-            "update", "--self", "--target-version=$someOldVersion",
+            "update", "--self", fromTestReleases, "--target-version=$someOldVersion",
             // we don't use Global mode because we modify these wrappers, and want to check their version
             wrapperMode = WrapperMode.Global(customWrappersDir = toolchainDir),
         )
@@ -171,7 +188,7 @@ class UpdateCommandTest : CliTestBase() {
 
         val result = runCli(
             projectDir = projectDir,
-            "update", "--self", "--target-version=$someOldVersion",
+            "update", "--self", fromTestReleases, "--target-version=$someOldVersion",
             // we don't use Global mode because we modify these wrappers, and want to check their version
             wrapperMode = WrapperMode.Global(customWrappersDir = toolchainDir),
         )
@@ -195,7 +212,7 @@ class UpdateCommandTest : CliTestBase() {
         val projectDir = testProject("jvm-hello-world", setupWrappers = true)
         val result = runCli(
             projectDir = projectDir,
-            "update", "--self", "--target-version=$someOldVersion",
+            "update", "--self", fromTestReleases, "--target-version=$someOldVersion",
             // we don't use Global mode because we modify these wrappers, and want to check their version
             wrapperMode = WrapperMode.Global(customWrappersDir = toolchainDir),
         )
@@ -218,7 +235,7 @@ class UpdateCommandTest : CliTestBase() {
         // using GlobalIntrinsicVersion over Global to avoid the warning because the project has no wrapper
         val result = runCli(
             projectDir = projectDir,
-            "update", "--create",
+            "update", fromTestReleases, "--create",
             wrapperMode = WrapperMode.Global(useIntrinsicVersion = true),
         )
 
@@ -231,7 +248,7 @@ class UpdateCommandTest : CliTestBase() {
         withNonProjectDir { dir ->
             val result = runCli(
                 projectDir = dir,
-                "update", "--create",
+                "update", fromTestReleases, "--create",
                 wrapperMode = WrapperMode.Global(useIntrinsicVersion = true)
             )
 
@@ -261,77 +278,30 @@ class UpdateCommandTest : CliTestBase() {
         val (bashVersion, batVersion, commandResult) = runAmperUpdateAndAwaitWinWrapper(projectDir)
 
         assertTrue(commandResult.stdout.contains("Update successful"), "Update should be successful")
-        assertNotEquals("1.0-SNAPSHOT", bashVersion, "kotlin bash script should have the new version")
-        assertNotEquals("1.0-SNAPSHOT", batVersion, "kotlin bat script should have the new version")
-        assertFalse(bashVersion.contains("-dev-"), "kotlin bash script should not get a dev version, got $bashVersion")
-        assertFalse(batVersion.contains("-dev-"), "kotlin bat script should not get a dev version, got $batVersion")
+        assertEquals(newestVersion, bashVersion, "kotlin bash script should have the new version")
+        assertEquals(newestVersion, batVersion, "kotlin bat script should have the new version")
     }
 
     @Test
-    fun `update --dev command replaces existing wrappers with latest dev version`() = runSlowTest {
+    fun `update --dev command replaces existing wrappers with the nightly`() = runSlowTest {
         val projectDir = testProject("jvm-hello-world")
 
         val (bashVersion, batVersion, commandResult) = runAmperUpdateAndAwaitWinWrapper(projectDir, "--dev")
 
         assertTrue(commandResult.stdout.contains("Update successful"), "Update should be successful")
-        // This is not technically correct: right after a release, the release version should be picked up
-        // (it's the latest among all versions, release + dev)
-        assertTrue(bashVersion.contains("-dev-"), "kotlin bash script new version should contain '-dev-', got $bashVersion")
-        assertTrue(batVersion.contains("-dev-"), "kotlin bat script new version should contain '-dev-', got $batVersion")
+        assertEquals(nightlyVersion, bashVersion, "kotlin bash script should have the new version")
+        assertEquals(nightlyVersion, batVersion, "kotlin bat script should have the new version")
     }
 
     @Test
     fun `update --target-version command replaces existing wrappers with specific version`() = runSlowTest {
         val projectDir = testProject("jvm-hello-world")
 
-        val (bashVersion, batVersion, commandResult) = runAmperUpdateAndAwaitWinWrapper(projectDir, "--target-version=0.11.0-dev-3939")
+        val (bashVersion, batVersion, commandResult) = runAmperUpdateAndAwaitWinWrapper(projectDir, "--target-version=$someOldVersion")
 
         assertTrue(commandResult.stdout.contains("Update successful"), "Update should be successful")
-        assertEquals("0.11.0-dev-3939", bashVersion, "kotlin bash script should have the new version")
-        assertEquals("0.11.0-dev-3939", batVersion, "kotlin bat script should have the new version")
-    }
-
-    @Test
-    fun `can downgrade from current to 0_11_0`() = runSlowTest {
-        val projectDir = testProject("jvm-hello-world")
-
-        val (bashVersion, batVersion, commandResult) = runAmperUpdateAndAwaitWinWrapper(projectDir, "--target-version=0.11.0")
-
-        assertTrue(commandResult.stdout.contains("Update successful"), "Update should be successful")
-        assertEquals("0.11.0", bashVersion, "kotlin bash script should have the new version")
-        assertEquals("0.11.0", batVersion, "kotlin bat script should have the new version")
-    }
-
-    @Test
-    fun `can update from 0_11_1 to current`() = runSlowTest {
-        val projectDir = createBasicProjectWithWrappers(version = "0.11.1")
-        assertCanUpdateToCurrent(projectDir)
-    }
-
-    private suspend fun createBasicProjectWithWrappers(version: String): Path {
-        val projectDir = testProject("jvm-hello-world")
-        // using the global wrapper so we don't have to await the batch wrapper update here
-        runCli(projectDir, "update", "--target-version=$version", wrapperMode = WrapperMode.Global)
-        return projectDir
-    }
-
-    @Test
-    fun `can update from latest dev to current`() = runSlowTest {
-        val projectDir = testProject("jvm-hello-world")
-        // using the global wrapper so we don't have to await the batch wrapper update here
-        runCli(projectDir, "update", "--dev", wrapperMode = WrapperMode.Global)
-
-        assertCanUpdateToCurrent(projectDir)
-    }
-
-    private suspend fun assertCanUpdateToCurrent(projectDir: Path) {
-        val (bashVersion, batVersion) = runAmperUpdateAndAwaitWinWrapper(
-            projectDir,
-            "--target-version=1.0-SNAPSHOT",
-            "--repository=$localAmperDistRepoUrl",
-        )
-        assertEquals("1.0-SNAPSHOT", bashVersion, "kotlin bash script should have the new version")
-        assertEquals("1.0-SNAPSHOT", batVersion, "kotlin bat script should have the new version")
+        assertEquals(someOldVersion, bashVersion, "kotlin bash script should have the new version")
+        assertEquals(someOldVersion, batVersion, "kotlin bat script should have the new version")
     }
 
     private data class UpdateResult(
@@ -346,7 +316,7 @@ class UpdateCommandTest : CliTestBase() {
      * exits).
      */
     private suspend fun runAmperUpdateAndAwaitWinWrapper(projectDir: Path, vararg options: String): UpdateResult {
-        val result = runCli(projectDir = projectDir, "update", *options)
+        val result = runCli(projectDir = projectDir, "update", fromTestReleases, *options)
 
         val shWrapperVersion = projectDir.readVersionInBashScript()
 

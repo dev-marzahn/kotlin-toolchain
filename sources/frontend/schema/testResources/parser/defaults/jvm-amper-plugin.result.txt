@@ -1,7 +1,6 @@
 Fragments:
   main
     External dependencies:
-      MavenDependency(coordinates=org.jetbrains.amper:amper-extensibility-api:1.0-SNAPSHOT, trace=DefaultTrace, compile=true, runtime=true, exported=false)
       MavenDependency(coordinates=org.jetbrains.kotlin:kotlin-stdlib:2.5.0, trace=DefaultTrace, compile=true, runtime=true, exported=false)
     Src folders:
       src
@@ -212,7 +211,6 @@ Fragments:
 
   test
     External dependencies:
-      MavenDependency(coordinates=org.jetbrains.amper:amper-extensibility-api:1.0-SNAPSHOT, trace=DefaultTrace, compile=true, runtime=true, exported=false)
       MavenDependency(coordinates=org.jetbrains.kotlin:kotlin-stdlib:2.5.0, trace=DefaultTrace, compile=true, runtime=true, exported=false)
       MavenDependency(coordinates=org.jetbrains.kotlin:kotlin-test-junit5:2.5.0, trace=TransformedValueTrace(description=because the test engine is junit-5, sourceValue=SchemaValue(property = org.jetbrains.amper.frontend.schema.Settings.junit, value = JUNIT5), definitionTrace=DefaultTrace, precedingValue=null), compile=true, runtime=true, exported=false)
     Src folders:
@@ -437,5 +435,3 @@ Repositories for resolution:
     url: https://cache-redirector.jetbrains.com/kotlin/repo1.maven.org/maven2
   - id: mavenGoogle
     url: https://maven.google.com
-  - id: maven-local-resolve
-    url: mavenLocal

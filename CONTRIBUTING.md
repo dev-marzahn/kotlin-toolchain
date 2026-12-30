@@ -1,14 +1,7 @@
 # Contributing to this fork
 
-This is a fork of [JetBrains' Kotlin Toolchain](https://github.com/JetBrains/kotlin-toolchain). It differs in these ways:
-
-- It builds Android apps without Gradle, also in
-  [variants of the app's own](docs/src/user-guide/product-types/android-app.md#variants).
-- It runs [tests on an Android device](docs/src/user-guide/product-types/android-test.md), of an app or of a library.
-- It packages desktop apps as a [DMG for macOS](docs/src/user-guide/product-types/jvm-app.md#dmg-for-macos).
-- It can ship the CLI and the Kotlin, Java and Kotlin/Native compilers as native executables. The CLI hands over to the
-  JVM for the work that needs one.
-- Its native compiler recompiles only the Kotlin files that a change affects.
+This is a fork of [JetBrains' Kotlin Toolchain](https://github.com/JetBrains/kotlin-toolchain).
+[`CHANGES.txt`](CHANGES.txt) says what it does differently.
 
 The fork's work is on the `no-gradle` branch: start from it and open pull requests against it. `main` is JetBrains' own
 branch and takes no changes of the fork.
@@ -17,6 +10,17 @@ If something breaks in the fork, open a pull request here that fixes it. Report 
 with their release.
 
 ## Building the distribution
+
+Every distribution contains [a list of what differs from JetBrains' version](#the-statement-of-changes), which the build
+takes from Git. With or without the native executables, the build therefore needs a Git checkout with its whole history,
+and JetBrains' `main` as `origin/main`. A full clone of this repository has both. A shallow clone is not enough; this
+completes one:
+
+```bash
+git fetch --unshallow origin main:refs/remotes/origin/main
+```
+
+If the history is complete and only `origin/main` is missing, leave out `--unshallow`.
 
 ### Without the native executables
 
@@ -33,11 +37,12 @@ The result is in `build/tasks/_amper-cli_buildUnpacked@amper-distribution/dist` 
 
 The distribution contains three native executables: `kotlin-cli`, `kotlin-compiler` (Kotlin/JVM and Java) and
 `konan-compiler` (Kotlin/Native). They are built for macOS on Apple Silicon and for Linux x64, each on a machine of that
-kind. They aren't offered for download.
+kind. If the [fork's releases page](https://github.com/dev-marzahn/kotlin-toolchain/releases) has no archive with them for
+your system, build them yourself.
 
 Building them needs:
 
-- Oracle GraalVM 25 or newer;
+- Oracle GraalVM 25.0.4, under the GraalVM Free Terms and Conditions. The build stops with any other version or license;
 - the C toolchain that its `native-image` links with: on macOS the Xcode command line tools (`xcode-select --install`),
   on Ubuntu the packages `build-essential` and `zlib1g-dev`, on other Linux distributions the
   [prerequisites that GraalVM lists](https://www.graalvm.org/latest/reference-manual/native-image/#prerequisites);
@@ -60,17 +65,126 @@ which only Oracle GraalVM supports. When you update the bundled Kotlin version, 
 
 ### Using a build in another project
 
-Run `bin/launcher.sh` of either result from the project's folder, with the arguments you would give to `./kotlin`, and
-set `KOTLIN_CLI_WRAPPER_PATH` to its absolute path:
+Run `bin/launcher.sh` of either result from the project's folder, with the arguments you would give to `./kotlin`:
 
 ```bash
-launcher=/path/to/kotlin-toolchain/build/tasks/_amper-cli_buildUnpacked@amper-distribution/dist/bin/launcher.sh
-KOTLIN_CLI_WRAPPER_PATH="$launcher" "$launcher" build
+/path/to/kotlin-toolchain/build/tasks/_amper-cli_buildUnpacked@amper-distribution/dist/bin/launcher.sh build
 ```
 
-`./kotlin` sets this variable itself, the launcher doesn't. Without it, iOS app builds and `update` can fail: Xcode
-calls the toolchain back through that path, and `update` compares it with the scripts it replaces. If an iOS app has no
-`module.xcodeproj`, the build generates one that contains the path to the launcher, so don't commit that one.
+If an iOS app has no `module.xcodeproj`, the build generates one that contains the path to the launcher, so don't commit
+that one. A project created with `init` or `new` through the launcher gets no `kotlin` and `kotlin.bat`.
+
+### The archives and scripts of a version
+
+A project's `kotlin` and `kotlin.bat` name one version of the toolchain. They download its archive for the machine they
+run on and check the archive's checksum. A version has three archives:
+
+| Archive | For | Command |
+| --- | --- | --- |
+| `kotlin-cli-<version>-macos-aarch64.tgz` | macOS on Apple Silicon, with the native executables | `packNativeArchive`, on such a Mac |
+| `kotlin-cli-<version>-linux-x64.tgz` | Linux x64, with the native executables | `packNativeArchive`, on such a machine |
+| `kotlin-cli-<version>-jvm.tgz` | every other system, runs on the JVM | `packJvmArchive`, on any machine |
+
+`KOTLIN_TOOLCHAIN_VERSION` sets the version, which looks like `100.0.0` or `100.0.0+5.abc1234`. `packNativeArchive` needs
+what [the native executables](#with-the-native-executables) need:
+
+```bash
+export KOTLIN_TOOLCHAIN_VERSION=100.0.0
+./kotlin do packJvmArchive
+GRAALVM_HOME=/path/to/graalvm ./kotlin do packNativeArchive
+```
+
+Each command writes its archive to `build/tasks/_amper-cli_<command>@amper-distribution`. The scripts contain the
+checksums of all three archives, and `generateReleaseScripts` fails if one is missing. `packNativeArchive` makes only the
+archive of the system it runs on, so run it on both kinds of machine and copy the three archives to one folder.
+
+To try a version without the archive of the other system, put a copy of the JVM archive under the missing name. Then use
+the scripts only on systems whose archive is real.
+
+Generate the scripts with the same version, and with the tag that is part of the address they download from:
+
+```bash
+export KOTLIN_TOOLCHAIN_VERSION=100.0.0
+export KOTLIN_TOOLCHAIN_RELEASE_TAG=v100.0.0
+export KOTLIN_TOOLCHAIN_ARCHIVES_DIR=/path/to/releases/v100.0.0
+./kotlin do generateReleaseScripts
+```
+
+`kotlin` and `kotlin.bat` are then in `build/tasks/_amper-cli_generateReleaseScripts@amper-distribution`. The address they
+download from is `https://github.com/dev-marzahn/kotlin-toolchain/releases/download/<tag>`. To use archives that aren't
+there, serve the folder that contains the folder named like the tag:
+
+```bash
+python3 -m http.server 8099 --bind 127.0.0.1 --directory /path/to/releases
+```
+
+Then copy both scripts into a project and run this from its folder:
+
+```bash
+KOTLIN_CLI_DOWNLOAD_ROOT=http://127.0.0.1:8099 ./kotlin build
+```
+
+### The licenses of the parts
+
+Each distribution lists the libraries it contains, with their licenses, in `licenses/THIRD-PARTY.txt`. The one with the
+native executables also lists the dependencies of `amper-native-compiler` and `amper-konan-compiler`, which are compiled
+into the two compilers, in `licenses/THIRD-PARTY-COMPILERS.txt`. The build writes both lists from the entries in
+`build-sources/amper-distribution/src`.
+
+`konan-compiler` also contains `kotlin-native-compiler-embeddable.jar` from the Kotlin/Native distribution. The build
+neither lists nor checks that jar: it copies the notices of the Kotlin/Native distribution to `licenses/kotlin`.
+
+If a library has no entry, for example after a new dependency or a merge from JetBrains' `main`, the build stops with
+"These parts of the distribution have no known license" and the path of each jar. For each of them:
+
+1. Find out its license from its Maven entry and its sources.
+2. Look in the jar for code of other projects: classes in their packages, native libraries, JavaScript, and files such as
+   `LICENSE`, `NOTICE` and `META-INF/licenses`. A jar's Maven entry often names only the license of its own code.
+3. Add the library as group and artifact, without a version. If all of its code is under Apache-2.0 and no notice has to
+   go with it, add it to `apacheLicensedModules.kt`. Otherwise add it to `knownLicenses.kt`, with every license that
+   applies and the copyright notices that they ask for.
+4. If a license is not in the `License` enum in `thirdPartyParts.kt`, add it there, and its text as
+   `build-sources/amper-distribution/resources/licenses/<id>.txt`. Both of these are off unless you set them, and the
+   build doesn't notice a missing one:
+   - `asksForCopyrightNotice = true` if the license asks for the copyright notice to go with the library. An entry
+     without a notice then fails.
+   - `asksForSourceAddress = true` if the license asks you to say where the source code is, as the MPL and the EPL do.
+     The list then gives an address for it.
+
+Then run the tests of the lists and build again:
+
+```bash
+./kotlin test -m amper-distribution --include-classes ThirdPartyPartsTest
+./kotlin do buildUnpackedDistribution
+```
+
+If the list gives a `Source:` address for the library, open it. The build always writes an address on Maven Central, also
+for a library from another repository, and doesn't check that it exists.
+
+Only a build with the native executables checks the dependencies of `amper-native-compiler` and `amper-konan-compiler`.
+Run one after a change to them.
+
+The build doesn't notice when a library it knows changes its license or includes other code. When you update a library,
+check its entry too.
+
+### The statement of changes
+
+Each distribution says in `CHANGES.txt` what the fork changed. The build puts it together from two parts:
+
+- [`CHANGES.txt`](CHANGES.txt) in the root of the repository, written by hand. It says what the fork does differently.
+  When that changes, update it.
+- What the build adds from Git: the commit of JetBrains' that the fork is based on, and the files that were changed,
+  removed and added since. The commit is the newest one that your branch and `origin/main` share. Uncommitted changes
+  count too, except files that Git doesn't track yet.
+
+After a merge from JetBrains, `origin/main` must contain the commit you merged. Otherwise the build passes, but the list
+also names files that only JetBrains changed. If you merged from another remote, first bring the fork's `main` up to
+JetBrains', then fetch it:
+
+```bash
+gh repo sync dev-marzahn/kotlin-toolchain --source JetBrains/kotlin-toolchain --branch main
+git fetch origin main:refs/remotes/origin/main
+```
 
 ## Checking a change
 
@@ -83,7 +197,8 @@ bun fork/check.ts
 It compares your work, uncommitted files included, with the commit where your branch left `origin/no-gradle`. Set
 `BASE_SHA` to compare with another commit. Then it runs:
 
-- the tests of the scripts, if a file under `fork/` changed;
+- the tests of the scripts: all of them if a file under `fork/` changed, otherwise only the one that checks the names in
+  `fork/slow-tests.ts`;
 - `./kotlin build`;
 - the fast tests of each module with a changed file, and those of `repository-restrictions`, which hold the
   repository's own rules. A changed file that belongs to no module, such as `libs.versions.toml`, runs the fast tests of
@@ -94,12 +209,40 @@ A change to Markdown files alone builds and tests nothing.
 The check leaves out:
 
 - the [integration tests](#integration-tests) and every test tagged `slow`;
+- the [slow test classes](#slow-test-classes);
 - the tests of modules that only depend on a changed one;
 - the native executables, which have [their own command](#checking-the-native-executables);
 - [the comparison and the benchmark](#comparing-and-measuring-builds).
 
 Run what your change needs of these yourself, a module's tests with
 `./kotlin test -m <module> --include-classes <class>`, where `<class>` includes the package.
+
+### Slow test classes
+
+The check leaves out these test classes, which download libraries, Android SDK packages or JDKs. With them, the check of
+a pull request can take more than 10 minutes.
+
+| Test class | Module |
+| --- | --- |
+| `org.jetbrains.amper.dependency.resolution.BuildGraphTest` | `dependency-resolution` |
+| `org.jetbrains.amper.android.sdk.provisioning.AndroidSdkProviderTest` | `amper-android-sdk-provisioning` |
+| `org.jetbrains.amper.jdk.provisioning.JdkProviderTest` | `amper-jdk-provisioning` |
+| `org.jetbrains.amper.frontend.dr.resolver.DiagnosticsTest` | `dr` |
+| `org.jetbrains.amper.frontend.dr.resolver.ModuleDependenciesGraphMultiplatformTest` | `dr` |
+| `org.jetbrains.amper.frontend.dr.resolver.DependencyInsightsTest` | `dr` |
+
+If a file in the module of such a class changed, Markdown aside, the check runs a few tests of the class: those that
+`fork/slow-tests.ts` lists as its `keptTests`. If you rename or remove one of the classes or of these tests, update that
+file, or the check fails.
+
+When you add, rename or remove a class in `fork/slow-tests.ts`, update the table above too: the check doesn't compare
+them. A change to the `keptTests` needs only that file.
+
+After a change to what one of the classes tests, run the whole class yourself:
+
+```bash
+./kotlin test -m dr --include-classes org.jetbrains.amper.frontend.dr.resolver.DependencyInsightsTest
+```
 
 ### What GitHub runs
 
@@ -111,7 +254,7 @@ The workflow "Nightly" does both, every night on `no-gradle`. Its jobs run on Li
 
 | Job | What it runs |
 | --- | --- |
-| `Check of every module` | `bun fork/check.ts`, as if every file had changed |
+| `Check of every module` | `bun fork/check.ts --every-test`: the build, all tests of the scripts and the fast tests of every module, with the [slow test classes](#slow-test-classes) in full |
 | `Native executables` | [the build and every check of the native executables](#checking-the-native-executables) |
 | `Integration tests` | the tests of `amper-cli-test` and `amper-wrapper-test` that can run on Linux |
 
@@ -171,6 +314,8 @@ GRAALVM_HOME=/path/to/graalvm ./kotlin test -m amper-cli-test --include-classes 
 
 The tests of `amper-cli-test`, `amper-wrapper-test` and `amper-mobile-test` first build the distribution with the native
 executables, so they need what [that build](#with-the-native-executables) needs. Those of `amper-backend-test` don't.
+On Ubuntu, those of `amper-cli-test` also need the package `libcurl4-openssl-dev`: `CinteropTest` compiles against its
+headers.
 
 A pull request runs none of them, and [the nightly](#what-github-runs) only some. Run the others yourself: those of
 `amper-backend-test`, and on a Mac those that need macOS, which include all of `amper-mobile-test`.

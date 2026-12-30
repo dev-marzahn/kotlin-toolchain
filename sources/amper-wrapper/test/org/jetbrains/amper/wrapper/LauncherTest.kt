@@ -7,6 +7,7 @@ import java.nio.file.Path
 import kotlin.io.path.createFile
 import kotlin.io.path.div
 import kotlin.io.path.pathString
+import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
@@ -35,6 +36,30 @@ class LauncherTest {
             reason = "KOTLIN_CLI_JAVA_OPTIONS is set",
             environment = mapOf("KOTLIN_CLI_JAVA_OPTIONS" to "-Xmx1g"),
         )
+    }
+
+    @Test
+    fun `a launcher run directly is the script that the CLI is called back through`() {
+        val seenPath = scriptPathSeenByTheCli(givenPath = "")
+
+        assertEquals((binDir / "launcher.sh").toRealPath().pathString, seenPath)
+    }
+
+    @Test
+    fun `a launcher run by a project's script leaves the path of that script`() {
+        assertEquals("/project/kotlin", scriptPathSeenByTheCli(givenPath = "/project/kotlin"))
+    }
+
+    private fun scriptPathSeenByTheCli(givenPath: String): String {
+        AmperWrappers.generateLaunchers(binDir)
+        val nativeCli = binDir / "kotlin-cli"
+        nativeCli.writeText("#!/bin/sh\necho \"\$KOTLIN_CLI_WRAPPER_PATH\"\n")
+        nativeCli.toFile().setExecutable(true)
+
+        val processBuilder = ProcessBuilder("/bin/sh", (binDir / "launcher.sh").pathString).redirectErrorStream(true)
+        processBuilder.environment()["KOTLIN_CLI_WRAPPER_PATH"] = givenPath
+        processBuilder.environment() -= setOf("KOTLIN_CLI_RUNTIME", "KOTLIN_CLI_JAVA_OPTIONS")
+        return processBuilder.start().inputStream.bufferedReader().readText().trim()
     }
 
     private fun assertRefusesTheJvm(reason: String, environment: Map<String, String> = emptyMap()) {

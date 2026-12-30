@@ -278,15 +278,15 @@ class AndroidProjectsTest : CliTestBase() {
             configureAndroidHome = true,
         )
         // debug
-        result.assertStdoutContains("task :simple:buildAndroidDebug -> :simple:codeAndroidDebug, :simple:staticContentAndroidDebug")
+        result.assertStdoutContains("task :simple:buildAndroidDebug -> :simple:checkForbiddenDependenciesAndroidDebug, :simple:codeAndroidDebug, :simple:staticContentAndroidDebug")
         result.assertStdoutContains("task :simple:compileAndroidDebug -> provideJdk25-auto-distributions-any, :simple:installPlatformAndroid, provideKotlinToolchains${DefaultVersions.kotlin}, :simple:downloadCompilerPluginsMain, :simple:transformDependenciesAndroid, :simple:resolveDependenciesAndroid, :simple:prepareAndroidDebug")
         result.assertStdoutContains("task :simple:prepareAndroidDebug -> :simple:installBuildToolsAndroid, :simple:installPlatformAndroid, :simple:resolveDependenciesAndroid")
-        result.assertStdoutContains("task :simple:runAndroidDebug -> :simple:installSystemImageAndroid, installCmdlineTools, installPlatformTools, installEmulator, :simple:buildAndroidDebug")
+        result.assertStdoutContains("task :simple:runAndroidDebug -> :simple:installSystemImageAndroid, installCmdlineTools, installPlatformTools, installEmulator, :simple:prepareAndroidDebug, :simple:buildAndroidDebug")
         // release
-        result.assertStdoutContains("task :simple:buildAndroidRelease -> :simple:codeAndroidRelease, :simple:staticContentAndroidRelease")
+        result.assertStdoutContains("task :simple:buildAndroidRelease -> :simple:checkForbiddenDependenciesAndroidRelease, :simple:codeAndroidRelease, :simple:staticContentAndroidRelease")
         result.assertStdoutContains("task :simple:compileAndroidRelease -> provideJdk25-auto-distributions-any, :simple:installPlatformAndroid, provideKotlinToolchains${DefaultVersions.kotlin}, :simple:downloadCompilerPluginsMain, :simple:transformDependenciesAndroid, :simple:resolveDependenciesAndroid, :simple:prepareAndroidRelease")
         result.assertStdoutContains("task :simple:prepareAndroidRelease -> :simple:installBuildToolsAndroid, :simple:installPlatformAndroid, :simple:resolveDependenciesAndroid")
-        result.assertStdoutContains("task :simple:runAndroidRelease -> :simple:installSystemImageAndroid, installCmdlineTools, installPlatformTools, installEmulator, :simple:buildAndroidRelease")
+        result.assertStdoutContains("task :simple:runAndroidRelease -> :simple:installSystemImageAndroid, installCmdlineTools, installPlatformTools, installEmulator, :simple:prepareAndroidRelease, :simple:buildAndroidRelease")
 
         // transform dependencies
         // main

@@ -1,5 +1,5 @@
 import { statfsSync } from "node:fs";
-import { exitWith, findLauncher, parseCommandLine } from "../benchmark/commandLine";
+import { exitWith, findLauncher, parseCommandLine } from "../commandLine";
 import { checks } from "./checks";
 import { buildDistribution, builtLauncher, missingExecutables } from "./distribution";
 import { describeMachine } from "./machine";

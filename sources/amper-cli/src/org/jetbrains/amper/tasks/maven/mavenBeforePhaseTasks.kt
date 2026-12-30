@@ -7,6 +7,7 @@ package org.jetbrains.amper.tasks.maven
 import io.opentelemetry.api.GlobalOpenTelemetry
 import org.apache.maven.project.MavenProject
 import org.jetbrains.amper.CliReportingMavenResolver
+import org.jetbrains.amper.buildinfo.AmperBuild
 import org.jetbrains.amper.core.AmperUserCacheRoot
 import org.jetbrains.amper.dependency.resolution.MavenDependencyNode
 import org.jetbrains.amper.dependency.resolution.distinctBfsSequence
@@ -31,6 +32,7 @@ import org.jetbrains.amper.tasks.artifacts.Selectors
 import org.jetbrains.amper.tasks.artifacts.api.Quantifier
 import org.jetbrains.amper.tasks.doResolveExternalDependencies
 import org.jetbrains.amper.tasks.jvm.CompiledJvmArtifact
+import org.jetbrains.amper.tasks.runtimePluginApiFromDistribution
 import java.nio.file.Path
 import kotlin.io.path.absolute
 import kotlin.io.path.absolutePathString
@@ -210,18 +212,31 @@ class InitialMavenPhaseTask(parameters: PhaseTaskParameters) : BeforeMavenPhaseT
             // Filter out all dependencies without existing files.
             .mapNotNull { it.dependency.files().firstOrNull { it.path?.exists() == true }?.path?.to(it) }
             .map { [path, node] ->
-                DefaultMavenArtifact(
+                path.toRuntimeMavenArtifact(
                     groupId = node.dependency.group,
                     artifactId = node.dependency.module,
                     version = node.dependency.version ?: "unspecified",
-                    scope = "runtime",
-                    type = "jar",
-                    isAddedToClasspath = true
-                ).apply {
-                    file = path.toFile()
-                }
+                )
             }
             .toSet()
+
+    private fun PhaseTaskParameters.getPluginApiArtifacts(isTest: Boolean): List<MavenArtifact> =
+        moduleDependencies.runtimePluginApiFromDistribution(isTest, Platform.JVM).map { jar ->
+            jar.toRuntimeMavenArtifact(
+                groupId = "org.jetbrains.amper",
+                artifactId = "amper-extensibility-api",
+                version = AmperBuild.mavenVersion,
+            )
+        }
+
+    private fun Path.toRuntimeMavenArtifact(groupId: String, artifactId: String, version: String): MavenArtifact =
+        DefaultMavenArtifact(
+            groupId = groupId,
+            artifactId = artifactId,
+            version = version,
+            scope = MavenArtifact.SCOPE_RUNTIME,
+            type = "jar",
+        ).also { it.file = toFile() }
 
     private val moduleDependenciesClasses by Selectors.fromModuleWithDependencies(
         type = CompiledJvmArtifact::class,
@@ -243,13 +258,14 @@ class InitialMavenPhaseTask(parameters: PhaseTaskParameters) : BeforeMavenPhaseT
             .flatMap { it.toArtifacts(if (it.isTest) MavenArtifact.SCOPE_TEST else MavenArtifact.SCOPE_RUNTIME) }
             .toSet()
         val externalArtifacts = getExternalAetherArtifacts(false) + getExternalAetherArtifacts(true)
+        val pluginApiArtifacts = getPluginApiArtifacts(false) + getPluginApiArtifacts(true)
         
         if (!isTest) {
             // Since test execution of this task will happen after the main execution - thus
             // we can initialize things here that are needed to be initialized only once.
             sharedMavenProject.build.directory = sharedMavenProjectBuildDir.absolutePathString()
             
-            sharedMavenProject.artifacts = classesArtifacts + externalArtifacts
+            sharedMavenProject.artifacts = classesArtifacts + externalArtifacts + pluginApiArtifacts
             sharedMavenProject.artifact = module.asMavenArtifact("runtime")
             
             sharedMavenProject.addCompileSourceRoots(targetFragment.sourceRoots)

@@ -10,22 +10,16 @@ import com.github.ajalt.clikt.parameters.groups.default
 import com.github.ajalt.clikt.parameters.groups.mutuallyExclusiveOptions
 import com.github.ajalt.clikt.parameters.groups.single
 import com.github.ajalt.clikt.parameters.options.convert
-import com.github.ajalt.clikt.parameters.options.default
+import com.github.ajalt.clikt.parameters.options.defaultLazy
 import com.github.ajalt.clikt.parameters.options.flag
 import com.github.ajalt.clikt.parameters.options.help
 import com.github.ajalt.clikt.parameters.options.option
 import com.github.ajalt.clikt.parameters.types.path
 import com.github.ajalt.mordant.terminal.success
-import io.ktor.client.request.*
-import io.ktor.client.statement.*
-import org.apache.maven.artifact.versioning.ComparableVersion
 import org.jetbrains.amper.cli.context.GlobalCliContext
 import org.jetbrains.amper.cli.context.ProjectCliContext
 import org.jetbrains.amper.cli.terminal.promptBoolean
 import org.jetbrains.amper.cli.userReadableError
-import org.jetbrains.amper.cli.widgets.status.standaloneOperationProgressWidget
-import org.jetbrains.amper.core.downloader.Downloader
-import org.jetbrains.amper.core.downloader.amperHttpClient
 import org.jetbrains.amper.processes.ProcessInput
 import org.jetbrains.amper.processes.ProcessLeak
 import org.jetbrains.amper.processes.ProcessResult
@@ -33,7 +27,6 @@ import org.jetbrains.amper.processes.output.ProcessOutputMode
 import org.jetbrains.amper.processes.runProcess
 import org.jetbrains.amper.processes.startLongLivedProcess
 import org.jetbrains.amper.stdlib.runtime.runOnJvmShutdown
-import org.jetbrains.amper.stdlib.url.CustomizableUrl
 import org.jetbrains.amper.system.info.OsFamily
 import org.jetbrains.amper.telemetry.spanBuilder
 import org.jetbrains.amper.telemetry.use
@@ -66,11 +59,6 @@ import kotlin.io.path.pathString
 import kotlin.io.path.readText
 import kotlin.system.exitProcess
 
-private sealed class DesiredVersion {
-    data class Latest(val includeDevVersions: Boolean) : DesiredVersion()
-    data class SpecificVersion(val version: String) : DesiredVersion()
-}
-
 private sealed class UpdateTarget {
     data object Self : UpdateTarget()
     data class InTargetDir(val targetDirPath: Path) : UpdateTarget()
@@ -95,21 +83,25 @@ internal class UpdateCommand : AmperSubcommand(name = "update") {
     )
         .single() // fail if both --target-dir and --self are used at the same time
 
-    private val repository by option(
+    private val downloadRoot by option(
         "-r", "--repository",
-        help = "The URL of the maven repository to download the Kotlin wrapper scripts from",
-    ).default(KOTLIN_CLI_DOWNLOAD_ROOT_URL)
+        help = "The URL to download releases from instead of GitHub. It has a folder for each release, named like its " +
+                "tag, and a folder 'latest' with the scripts of the newest stable release. If the URL ends in " +
+                "'/download', these scripts are in 'latest/download' next to that folder, as on GitHub.",
+    )
+        .convert { DownloadRoot(it, customizedBy = "--repository") }
+        .defaultLazy(defaultForHelp = GITHUB_DOWNLOAD_ROOT) { DownloadRoot.fromEnvironment() }
 
-    private val desiredVersion by mutuallyExclusiveOptions(
-        option("--dev", help = "Use the latest development version instead of the official release")
+    private val desiredRelease by mutuallyExclusiveOptions(
+        option("--dev", help = "Use the current nightly instead of the newest stable release. The next nightly replaces it.")
             .flag()
-            .convert { DesiredVersion.Latest(includeDevVersions = it) },
+            .convert { DesiredRelease.Nightly },
         // avoid --version to avoid confusion with the "./kotlin --version" command
-        option("--target-version", help = "The specific version to update to. By default, the latest version is used.")
-            .convert { DesiredVersion.SpecificVersion(it) },
+        option("--target-version", help = "The specific release to update to. By default, the newest stable release is used.")
+            .convert { DesiredRelease.Version(it) },
     )
         .single() // fail if both --dev and --target-version are used at the same time
-        .default(DesiredVersion.Latest(includeDevVersions = false))
+        .default(DesiredRelease.NewestStable)
 
     private val create by option("-c", "--create", help = "Create the Kotlin wrappers if they don't exist yet")
         .flag()
@@ -143,12 +135,18 @@ internal class UpdateCommand : AmperSubcommand(name = "update") {
             confirmCreateIfMissingWrappers(effectiveTarget, targetWrappers)
         }
 
-        val version = desiredVersion.resolve()
-
         terminal.println("Downloading Kotlin wrapper scripts...")
-        val newBashWrapperPath = downloadWrapper(version = version, extension = "").apply { setReadExecPermissions() }
-        val newBatWrapperPath = downloadWrapper(version = version, extension = ".bat").apply { setReadExecPermissions() }
+        val scripts = spanBuilder("Download wrapper scripts").use {
+            ForkReleases(downloadRoot,scriptsCache = commonOptions.sharedCachesRoot.downloadCache)
+                .fetchScripts(desiredRelease)
+        }
+        val version = scripts.version
+        val newBashWrapperPath = scripts.sh.apply { setReadExecPermissions() }
+        val newBatWrapperPath = scripts.bat.apply { setReadExecPermissions() }
         terminal.println("Download complete.")
+        if (desiredRelease == DesiredRelease.Nightly) {
+            terminal.println("The current nightly is ${terminal.theme.info(version)}. The next nightly replaces it, and this one can then no longer be downloaded.")
+        }
 
         val (targetShPath = sh, targetBatPath = bat) = targetWrappers
         if ((targetShPath == null || targetShPath.isUpToDate(newBashWrapperPath)) &&
@@ -238,11 +236,6 @@ internal class UpdateCommand : AmperSubcommand(name = "update") {
         }
     }
 
-    private suspend fun DesiredVersion.resolve() = when (this) {
-        is DesiredVersion.Latest -> getLatestVersion(includeDevVersions = includeDevVersions)
-        is DesiredVersion.SpecificVersion -> version
-    }
-
     private fun UpdateTarget.wrappers(): Wrappers = when (this) {
         is UpdateTarget.InTargetDir -> Wrappers(
             sh = targetDirPath.resolve("kotlin"),
@@ -254,44 +247,6 @@ internal class UpdateCommand : AmperSubcommand(name = "update") {
             bat = runningWrapper.takeIf { it.extension == "bat" }
                 ?: runningWrapper.resolveSibling("kotlin.bat").takeIf { create || it.exists() },
         )
-    }
-
-    private suspend fun getLatestVersion(includeDevVersions: Boolean): String =
-        spanBuilder("Fetch latest Kotlin Toolchain version").use {
-            terminal.println("Fetching latest Kotlin Toolchain version info...")
-            // TODO use the latest-version.txt file instead when we update it from our builds
-            val metadataXml = fetchMavenMetadataXml()
-            xmlVersionElementRegex.findAll(metadataXml)
-                .mapNotNull { parseKotlinCliVersion(it.groupValues[1]) }
-                .filter { !it.isDevVersion || (includeDevVersions && !it.isSpecialBranchVersion) }
-                .maxByOrNull { ComparableVersion(it.fullMavenVersion) }
-                ?.fullMavenVersion
-                ?.also {
-                    val versionMoniker = if (includeDevVersions) "dev version of the Kotlin Toolchain" else "Kotlin Toolchain version"
-                    terminal.println("Latest $versionMoniker is ${terminal.theme.info(it)}")
-                }
-                ?: userReadableError("Couldn't read Kotlin Toolchain versions from maven-metadata.xml:\n\n$metadataXml")
-        }
-
-    private suspend fun fetchMavenMetadataXml(): String = try {
-        amperHttpClient.get("$repository/org/jetbrains/kotlin/kotlin-cli/maven-metadata.xml").bodyAsText()
-    } catch (e: Exception) {
-        userReadableError("Couldn't fetch the latest Kotlin Toolchain version:\n$e")
-    }
-
-    private suspend fun downloadWrapper(version: String, extension: String): Path = try {
-        spanBuilder("Download wrapper script (kotlin$extension)").use {
-            val url = "$repository/org/jetbrains/kotlin/kotlin-cli/$version/kotlin-cli-$version-wrapper$extension"
-            standaloneOperationProgressWidget(terminal) {
-                Downloader.downloadFileToCacheLocation(
-                    url = url,
-                    userCacheRoot = commonOptions.sharedCachesRoot,
-                    infoLog = false,
-                )
-            }
-        }
-    } catch (e: Exception) {
-        userReadableError("Couldn't fetch Kotlin wrapper script version $version:\n$e")
     }
 
     private suspend fun runKotlinToolchainVersionFirstRun(batWrapper: Path, bashWrapper: Path): ProcessResult {
@@ -314,6 +269,7 @@ internal class UpdateCommand : AmperSubcommand(name = "update") {
         return runProcess(
             workingDir = bashWrapper.absolute().parent,
             command = command,
+            configureEnvironment = { put("KOTLIN_CLI_DOWNLOAD_ROOT", downloadRoot.url) },
             outputMode = ProcessOutputMode.Inherit,
             input = ProcessInput.Inherit,
         )
@@ -385,31 +341,4 @@ internal class UpdateCommand : AmperSubcommand(name = "update") {
         // paths can't contain quotes on Windows
         return if (pathString.contains(' ')) "\"$pathString\"" else pathString
     }
-}
-
-private val KOTLIN_CLI_DOWNLOAD_ROOT_URL = CustomizableUrl(
-    "https://packages.jetbrains.team/maven/p/amper/amper", "KOTLIN_CLI_DOWNLOAD_ROOT").url
-
-private val xmlVersionElementRegex = Regex("<version>(.+?)</version>")
-
-private data class KotlinToolchainVersion(
-    val versionTriplet: String,
-    val devBuildNumber: String?,
-    val branchSuffix: String?,
-    val fullMavenVersion: String,
-) {
-    val isDevVersion get() = devBuildNumber != null
-    val isSpecialBranchVersion get() = branchSuffix != null
-}
-
-private val versionRegex = Regex("""(?<versionTriplet>[^-]+)(-dev-(?<build>\d+)(-(?<branchSuffix>.*))?)?""")
-
-private fun parseKotlinCliVersion(version: String): KotlinToolchainVersion? {
-    val versionMatch = versionRegex.matchEntire(version) ?: return null
-    return KotlinToolchainVersion(
-        versionTriplet = versionMatch.groups["versionTriplet"]?.value ?: error("versionTriplet is mandatory"),
-        devBuildNumber = versionMatch.groups["build"]?.value,
-        branchSuffix = versionMatch.groups["branchSuffix"]?.value,
-        fullMavenVersion = version,
-    )
 }

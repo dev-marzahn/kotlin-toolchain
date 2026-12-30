@@ -31,6 +31,7 @@ fun generateBuildProperties(
     checkNotNull(version) {
         "`settings.publishing.version` is required to be set for build properties"
     }
+    val version = versionGivenFromOutside(System.getenv("KOTLIN_TOOLCHAIN_VERSION")) ?: version
     val taskOutputDirectory = taskOutputDirectory.createDirectories()
 
     // .git is usually a directory, but can be a file in the case when `git worktree add` was used so exists check
@@ -74,7 +75,6 @@ private fun generateBuildInfoFile(
     val isSnapshot = isSnapshot(version)
     val majorAndMinorVersion = extractMajorAndMinorVersion(version)
     val userAgentVersion = extractVersionForUserAgent(version)
-    val docUrl = documentationUrl(version)
 
     val buildInfoObject = TypeSpec.objectBuilder(classSimpleName)
         .addProperty(
@@ -115,15 +115,8 @@ private fun generateBuildInfoFile(
                 addProperty(
                     PropertySpec.builder("documentationUrl", String::class)
                         .addModifiers(KModifier.CONST)
-                        .initializer("%S", docUrl)
-                        .addKdoc(
-                            """
-                    URL to the Kotlin Toolchain documentation for this version.
-
-                    Note: For dev versions, this always points to the latest dev documentation
-                    even if a corresponding stable version has been released.
-                    """.trimIndent()
-                        )
+                        .initializer("%S", "https://kotlin-toolchain.org/dev")
+                        .addKdoc("The documentation of JetBrains' development version, which has no pages for a fork's versions.")
                         .build()
                 )
             }
@@ -162,17 +155,10 @@ internal fun extractMajorAndMinorVersion(version: String): String =
     version.split("-")[0].split(".").take(2).joinToString(".")
 
 internal fun extractPatchVersion(version: String): String? =
-    version.split("-")[0].split(".").getOrNull(2)
+    version.split("-", "+")[0].split(".").getOrNull(2)
 
 private fun isDevVersion(version: String): Boolean = version.contains("-dev-")
 private fun isSnapshot(version: String): Boolean = version.contains("-SNAPSHOT")
-
-internal fun documentationUrl(version: String): String {
-    val isDevVersion = isDevVersion(version)
-    val isSnapshot = isSnapshot(version)
-    val majorAndMinorVersion = extractMajorAndMinorVersion(version)
-    return if (isDevVersion || isSnapshot) "https://kotlin-toolchain.org/dev" else "https://kotlin-toolchain.org/$majorAndMinorVersion"
-}
 
 internal fun extractVersionForUserAgent(version: String): String {
     return if (isSnapshot(version))

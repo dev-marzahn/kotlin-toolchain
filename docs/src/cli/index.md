@@ -116,9 +116,26 @@ You should now have tab completion available for Kotlin CLI subcommands, options
 
 ## Updating the Kotlin Toolchain to a newer version
 
-Run `kotlin update` to update the Kotlin CLI scripts and the toolchain distribution to the latest released version.
-Use the `--dev` option if you want to try the bleeding edge dev build of the Kotlin Toolchain (no guarantees are made on these builds).
+Run `kotlin update` in a project to replace its `kotlin` and `kotlin.bat` scripts with those of the newest stable release.
+Outside a project, or with `--self`, the command updates the script that runs it instead, usually your globally installed
+`kotlin`.
 
-See `kotlin update -h` for more information about the available options.
+The command looks for versions among [this fork's releases](https://github.com/dev-marzahn/kotlin-toolchain/releases). It
+never installs a version that JetBrains published. If the release you ask for doesn't exist, the command says so and changes
+nothing.
+
+To choose another version, use one of these options:
+
+- `--target-version 100.0.0` installs that release, which can also be an older one.
+- `--dev` installs the current nightly. The next nightly replaces it, and the old one can then no longer be downloaded: the
+  project still builds on machines that already have it, but not on others.
+
+Without either option, a project on a nightly goes to the newest stable release, even if that is older than the nightly.
+
+The command runs the new version once before it replaces the scripts. If the download or that run fails, the scripts stay
+as they are.
+
+See `kotlin update -h` for all options. To download from another address than GitHub, see
+[Customizing the Kotlin Toolchain distribution URL](provisioning.md#customizing-the-kotlin-toolchain-distribution-url).
 
 !!! tip "Don't forget to regenerate your tab-completion script, if you have one."

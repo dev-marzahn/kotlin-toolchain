@@ -4,14 +4,12 @@
 
 package org.jetbrains.amper.frontend.processing
 
-import org.jetbrains.amper.buildinfo.AmperBuild
 import org.jetbrains.amper.frontend.BomDependency
 import org.jetbrains.amper.frontend.Fragment
 import org.jetbrains.amper.frontend.MavenCoordinates
 import org.jetbrains.amper.frontend.MavenDependency
 import org.jetbrains.amper.frontend.MavenDependencyBase
 import org.jetbrains.amper.frontend.Platform
-import org.jetbrains.amper.frontend.ResolutionRepository
 import org.jetbrains.amper.frontend.ancestralPath
 import org.jetbrains.amper.frontend.aomBuilder.DefaultFragment
 import org.jetbrains.amper.frontend.aomBuilder.DefaultModule
@@ -25,15 +23,8 @@ import org.jetbrains.amper.frontend.api.asTraceableValue
 import org.jetbrains.amper.frontend.api.isExplicitlySet
 import org.jetbrains.amper.frontend.schema.JUnitVersion
 import org.jetbrains.amper.frontend.schema.KotlinVersion
-import org.jetbrains.amper.frontend.schema.ProductType
-import org.jetbrains.amper.frontend.schema.Repository.Companion.SpecialMavenLocalUrl
 import org.jetbrains.amper.frontend.schema.kotlin.plugins.legacySerializationFormatNone
 import org.jetbrains.amper.frontend.types.generated.*
-import org.jetbrains.amper.stdlib.url.CustomizableUrl
-
-val KOTLIN_TOOLCHAIN_REPOSITORY_URL = CustomizableUrl(
-    "https://packages.jetbrains.team/maven/p/amper/amper",
-    "KOTLIN_TOOLCHAIN_REPOSITORY_URL").url
 
 private fun kotlinDependencyOf(artifactId: String, version: TraceableString, dependencyTrace: Trace) = MavenDependency(
     coordinates = coords("org.jetbrains.kotlin", artifactId, version),
@@ -114,11 +105,6 @@ internal fun DefaultModule.addImplicitDependencies() {
         // Precompute allExternalMavenDependencies because addImplicitDependencies would affect these.
         it.allExternalMavenDependencies().mapTo(hashSetOf()) { it.coordinates.groupAndArtifact }
     }.forEach { [fragment, deps] -> fragment.addImplicitDependencies(deps) }
-
-    mavenResolveRepositories = mavenResolveRepositories + implicitMavenRepositories(
-        productType = type,
-        fragments = fragments,
-    )
 }
 
 private fun Fragment.addImplicitDependencies(
@@ -300,20 +286,6 @@ private fun Fragment.calculateImplicitDependencies(): List<MavenDependencyBase> 
         )
         add(springBootBomDependency(springBootVersion, dependencyTrace = springBootApplyBomTrace))
     }
-
-    if (module.type == ProductType.JVM_AMPER_PLUGIN) {
-        // TODO: It'd be better to have some builtin dependency that resolves to a jar inside Amper distribution.
-        add(MavenDependency(
-            coordinates = MavenCoordinates(
-                groupId = "org.jetbrains.amper",
-                artifactId = "amper-extensibility-api",
-                version = TraceableString(AmperBuild.mavenVersion, DefaultTrace),
-                trace = DefaultTrace,
-            ),
-            // TODO we should trace to the product type, but we don't seem to have this trace in the AOM
-            trace = DefaultTrace,
-        ))
-    }
 }
 
 private fun Fragment.inferredTestDependencies(): List<MavenDependency> = buildList {
@@ -343,27 +315,3 @@ private fun Platform.supportsJvmTestFrameworks() = this == Platform.JVM || this 
 private val MavenCoordinates.groupAndArtifact: String
     get() = "${groupId}:${artifactId}"
 
-private fun implicitMavenRepositories(
-    productType: ProductType,
-    fragments: List<Fragment>,
-): List<ResolutionRepository> {
-    return buildList {
-        if (productType == ProductType.JVM_AMPER_PLUGIN) {
-            if (AmperBuild.isSNAPSHOT) {
-                add(
-                    ResolutionRepository(
-                        id = "maven-local-resolve",
-                        url = SpecialMavenLocalUrl,
-                    )
-                )
-            } else {
-                add(
-                    ResolutionRepository(
-                        id = "amper-maven",
-                        url = KOTLIN_TOOLCHAIN_REPOSITORY_URL,
-                    )
-                )
-            }
-        }
-    }
-}
