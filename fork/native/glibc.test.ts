@@ -1,5 +1,11 @@
 import { expect, test } from "bun:test";
-import { newestGlibcIn, newestGlibcNeededBy } from "./glibc";
+import { join } from "node:path";
+import { newestGlibcIn, newestGlibcNeededBy, refuseOtherGlibc } from "./glibc";
+
+const launcherTemplate = join(
+  import.meta.dir,
+  "../../sources/amper-wrapper/resources/wrappers/launcher.template.sh",
+);
 
 const symbolsOfTwoExecutables = `
 bin/kotlin-cli:     file format elf64-x86-64
@@ -18,6 +24,12 @@ DYNAMIC SYMBOL TABLE:
 
 test("the newest glibc version any executable needs is found", () => {
   expect(newestGlibcIn(symbolsOfTwoExecutables)).toBe("2.34");
+});
+
+test("a build is refused when its launcher names another glibc than its executables need", async () => {
+  const launcherText = await Bun.file(launcherTemplate).text();
+  expect(() => refuseOtherGlibc("2.34", launcherText)).not.toThrow();
+  expect(() => refuseOtherGlibc("2.38", launcherText)).toThrow("need glibc 2.38, but the launcher names 2.34");
 });
 
 test("an executable that objdump can't read is refused, not skipped", () => {

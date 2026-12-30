@@ -1,8 +1,10 @@
+import org.jetbrains.amper.test.Dirs
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 import kotlin.io.path.createDirectory
 import kotlin.io.path.div
 import kotlin.io.path.pathString
+import kotlin.io.path.readLines
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertFailsWith
@@ -32,6 +34,13 @@ class GraalVmTest {
     @Test
     fun `a native build stops when GRAALVM_HOME is not the home of a GraalVM`() {
         assertContains(messageOfFailedBuild(), "built with Oracle GraalVM $pinnedGraalVmVersion")
+    }
+
+    @Test
+    fun `the native compiler uses the annotations of the GraalVM that builds it`() {
+        val versions = (Dirs.amperCheckoutRoot / "libs.versions.toml").readLines()
+
+        assertContains(versions, "graalvm = \"$pinnedGraalVmVersion\"")
     }
 
     private fun messageOfFailedBuild(): String {

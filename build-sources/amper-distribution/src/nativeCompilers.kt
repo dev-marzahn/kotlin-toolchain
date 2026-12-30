@@ -34,6 +34,8 @@ private val preservedInteropPackages = listOf(
 
 private val classesInitializedAtBuildTime = listOf("sun.misc.Unsafe\$MemoryAccessOption")
 
+private const val findJdkClassesWhenTheCompilerStarts = "--initialize-at-run-time=jdk.internal.jrtfs.SystemImage"
+
 private val compilerOptions = listOf(
     "-H:+AddAllCharsets",
     "-H:+AllowJRTFileSystem",
@@ -58,8 +60,11 @@ fun buildNativeCompiler(
         configurationDir = configurationDir,
         preservedPackages = preservedPsiPackages,
         classesInitializedAtBuildTime = classesInitializedAtBuildTime,
-        options = compilerOptions +
-                listOf("--add-modules=jdk.compiler", "--add-opens=java.desktop/javax.swing=ALL-UNNAMED"),
+        options = compilerOptions + listOf(
+            "--add-modules=jdk.compiler",
+            "--add-opens=java.desktop/javax.swing=ALL-UNNAMED",
+            findJdkClassesWhenTheCompilerStarts,
+        ),
     ).build(outputDir / kotlinCompilerName)
 }
 

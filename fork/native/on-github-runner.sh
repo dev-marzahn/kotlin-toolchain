@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-graalvm_archive=graalvm-jdk-25.0.4_linux-x64_bin.tar.gz
+graalvm_version=$(sed -n 's/^graalvm = "\(.*\)"$/\1/p' "$(dirname "$0")/../../libs.versions.toml")
+graalvm_archive=graalvm-jdk-${graalvm_version}_linux-x64_bin.tar.gz
 graalvm_sha256=76007c309f821aaf435bce63162ea0395587fc77350801c81643fe7feea37276
 
 install_graalvm() {

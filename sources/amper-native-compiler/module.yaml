@@ -7,6 +7,7 @@ apply:
   - //sources/common.module-template.yaml
 
 dependencies:
+  - $libs.graalvm.nativeImage: compile-only
   - $libs.koin.compilerPlugin
   - $libs.kotlin.buildToolsApi
   - $libs.kotlin.compilerEmbeddable

@@ -11,8 +11,12 @@ export class PinnedScript {
     return this.read("kotlin_cli_version");
   }
 
+  get releaseTag(): string {
+    return this.read("kotlin_cli_release_tag");
+  }
+
   get archivePath(): string {
-    return `/${this.read("kotlin_cli_release_tag")}/${this.archiveName}`;
+    return `/${this.releaseTag}/${this.archiveName}`;
   }
 
   get archiveName(): string {
@@ -34,22 +38,10 @@ export class PinnedScript {
   }
 }
 
-export type Release = { script: PinnedScript; archive: string };
-
-export function findRelease(folder: string): Release {
+export function readScriptWithArchive(folder: string): PinnedScript {
   const script = new PinnedScript(readFileSync(existingFile(folder, "kotlin.bat"), "utf8"));
-  return { script, archive: existingFile(folder, script.archiveName) };
-}
-
-export function serve({ script, archive }: Release): Bun.Server<undefined> {
-  return Bun.serve({
-    hostname: "127.0.0.1",
-    port: 0,
-    fetch: ({ url }) =>
-      new URL(url).pathname === script.archivePath
-        ? new Response(Bun.file(archive))
-        : new Response(null, { status: 404 }),
-  });
+  existingFile(folder, script.archiveName);
+  return script;
 }
 
 function lineOf(pin: Pin): RegExp {

@@ -43,3 +43,71 @@ jobs:
             "junit": ["build/reports/*/*/TEST-*.xml"]
           }
         ]
+
+  version:
+    needs: tests
+    if: needs.tests.outputs.tested == 'true' && github.ref == 'refs/heads/no-gradle'
+    permissions:
+      contents: read
+    uses: dev-marzahn/conventions/.github/workflows/prerelease-version.yml@109.0.0
+
+  archives:
+    needs: version
+    permissions:
+      contents: read
+    uses: ./.github/workflows/archives.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
+      commit: ${{ github.sha }}
+
+  scripts:
+    needs: [version, archives]
+    permissions:
+      contents: read
+    uses: ./.github/workflows/scripts.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
+      tag: nightly
+      commit: ${{ github.sha }}
+
+  mac:
+    name: Build a project on a Mac, on the JVM
+    needs: [version, scripts]
+    runs-on: macos-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version: 1.5.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: version-files-{jvm,scripts}
+          path: ${{ runner.temp }}/version
+          merge-multiple: true
+      - name: Build a project
+        timeout-minutes: 15
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: bun fork/release/check-kotlin.ts "$RUNNER_TEMP/version" --tag nightly --version "$VERSION"
+
+  publish:
+    needs: [version, scripts, mac]
+    if: ${{ !cancelled() && needs.scripts.result == 'success' && needs.mac.result != 'failure' }}
+    permissions:
+      contents: write
+    uses: dev-marzahn/conventions/.github/workflows/publish-prerelease.yml@109.0.0
+    with:
+      channel: nightly
+      built-version: ${{ needs.version.outputs.version }}
+      assets-artifact: version-*
+      extra-notes: based-on.md
+      required-assets: |
+        kotlin
+        kotlin.bat
+        kotlin-cli-${{ needs.version.outputs.version }}-linux-x64.tgz
+        kotlin-cli-${{ needs.version.outputs.version }}-jvm.tgz

@@ -1,0 +1,53 @@
+name: Canary
+run-name: Canary of ${{ github.sha }}
+
+on:
+  push:
+    branches: [no-gradle]
+
+concurrency:
+  group: canary
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  version:
+    permissions:
+      contents: read
+    uses: dev-marzahn/conventions/.github/workflows/prerelease-version.yml@109.0.0
+
+  archives:
+    needs: version
+    permissions:
+      contents: read
+    uses: ./.github/workflows/archives.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
+      commit: ${{ github.sha }}
+
+  scripts:
+    needs: [version, archives]
+    permissions:
+      contents: read
+    uses: ./.github/workflows/scripts.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
+      tag: canary
+      commit: ${{ github.sha }}
+
+  publish:
+    needs: [version, scripts]
+    permissions:
+      contents: write
+    uses: dev-marzahn/conventions/.github/workflows/publish-prerelease.yml@109.0.0
+    with:
+      channel: canary
+      built-version: ${{ needs.version.outputs.version }}
+      assets-artifact: version-*
+      extra-notes: based-on.md
+      required-assets: |
+        kotlin
+        kotlin.bat
+        kotlin-cli-${{ needs.version.outputs.version }}-linux-x64.tgz
+        kotlin-cli-${{ needs.version.outputs.version }}-jvm.tgz

@@ -1,0 +1,125 @@
+name: Scripts
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: The version of the archives that this run built
+        type: string
+        required: true
+      tag:
+        description: The tag of the release that the scripts download from
+        type: string
+        required: true
+      commit:
+        description: The full SHA of the commit the archives were built from
+        type: string
+        required: true
+
+permissions: {}
+
+env:
+  VERSION: ${{ inputs.version }}
+  TAG: ${{ inputs.tag }}
+
+jobs:
+  generate:
+    name: Scripts for the archives
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ inputs.commit }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version: 1.5.0
+      - name: Name JetBrains' commit and check that the notes leave out no change
+        run: |
+          sh fork/release/describe-base.sh >"$RUNNER_TEMP/based-on.md"
+          bun fork/release/check-authors.ts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: version-files-*
+          path: ${{ runner.temp }}/version
+          merge-multiple: true
+      - name: Generate kotlin and kotlin.bat
+        env:
+          KOTLIN_TOOLCHAIN_VERSION: ${{ inputs.version }}
+          KOTLIN_TOOLCHAIN_RELEASE_TAG: ${{ inputs.tag }}
+          KOTLIN_TOOLCHAIN_ARCHIVES_DIR: ${{ runner.temp }}/version
+          KOTLIN_TOOLCHAIN_WITHOUT_MACOS_EXECUTABLES: 'true'
+        run: ./kotlin do generateReleaseScripts
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: version-files-scripts
+          path: |
+            build/tasks/_amper-cli_generateReleaseScripts@amper-distribution/kotlin
+            build/tasks/_amper-cli_generateReleaseScripts@amper-distribution/kotlin.bat
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: version-notes
+          path: ${{ runner.temp }}/based-on.md
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true
+
+  linux:
+    name: Build a project in ${{ matrix.image }}
+    needs: generate
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ['almalinux:9', 'ubuntu:22.04', 'ubuntu:24.04', 'ubuntu:26.04']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ inputs.commit }}
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version: 1.5.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: version-files-{linux-x64,scripts}
+          path: ${{ runner.temp }}/version
+          merge-multiple: true
+      - name: Build a project with the native executables
+        env:
+          IMAGE: ${{ matrix.image }}
+        run: bun fork/release/check-kotlin.ts "$RUNNER_TEMP/version" --tag "$TAG" --version "$VERSION" --image "$IMAGE"
+
+  windows:
+    name: Check kotlin.bat on Windows
+    needs: generate
+    runs-on: windows-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ inputs.commit }}
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version: 1.5.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: version-files-{jvm,scripts}
+          path: ${{ runner.temp }}/version
+          merge-multiple: true
+      - name: Check kotlin.bat
+        shell: bash
+        run: bun fork/windows/check-kotlin-bat.ts "$RUNNER_TEMP\\version"
