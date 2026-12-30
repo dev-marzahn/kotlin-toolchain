@@ -31,7 +31,7 @@ class PluginsNamedInArgumentsTest {
         ],
     )
     fun `every jar that the arguments name is found`(arguments: String) {
-        val jars = listOf("first.jar", "second.jar").map { (compilerDirectory / it).createFile() }
+        val jars = ["first.jar", "second.jar"].map { (compilerDirectory / it).createFile() }
 
         assertEquals(jars, pluginClasspathNamedIn(arguments.split(" "), compilerDirectory))
     }

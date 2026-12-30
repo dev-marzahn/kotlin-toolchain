@@ -296,13 +296,12 @@ internal class JvmCompileTask(
 
             val sourceFiles = SourceFiles.inDirectories(nonEmptySourceDirs)
             if (shouldWipeICCache || !compileJavaIncrementally || sourceFiles.java.isEmpty()) {
-                compiledJvmArtifact.javaCompilerOutputRoot.deleteRecursively()
-                compiledJvmArtifact.jicDataDir.deleteRecursively()
+                discardJavaOutput()
             }
             if (shouldWipeICCache || !userSettings.kotlin.compileIncrementally || sourceFiles.kotlin.isEmpty()) {
                 discardKotlinOutput()
             }
-            discardKotlinOutputIfPluginsChanged(pluginClasspath)
+            discardCompilerOutputIfPluginsChanged(pluginClasspath)
             if (sourceFiles.kotlin.isEmpty()) compiledJvmArtifact.kotlinAbiRoot.deleteRecursively()
 
             val outputPaths = mutableListOf<Path>()
@@ -382,15 +381,21 @@ internal class JvmCompileTask(
         )
     }
 
-    private suspend fun discardKotlinOutputIfPluginsChanged(pluginClasspath: List<Path>) {
+    private suspend fun discardCompilerOutputIfPluginsChanged(pluginClasspath: List<Path>) {
         incrementalCache.executeForFiles(
             key = "${taskName.id.value}-kotlin-plugins",
             inputValues = emptyMap(),
             inputFiles = pluginClasspath,
         ) {
             discardKotlinOutput()
+            discardJavaOutput()
             []
         }
+    }
+
+    private fun discardJavaOutput() {
+        compiledJvmArtifact.javaCompilerOutputRoot.deleteRecursively()
+        compiledJvmArtifact.jicDataDir.deleteRecursively()
     }
 
     private fun discardKotlinOutput() {

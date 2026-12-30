@@ -1,5 +1,6 @@
 package org.jetbrains.amper.tasks.jvm
 
+import org.jetbrains.amper.cli.UserReadableError
 import org.jetbrains.amper.frontend.TaskId
 import org.jetbrains.amper.tasks.DownloadCompilerPluginsTask
 import org.jetbrains.amper.tasks.ResolveExternalDependenciesTask
@@ -23,6 +24,7 @@ import kotlin.io.path.readText
 import kotlin.io.path.walk
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNotEquals
 
 class JvmCompileTaskTest {
@@ -152,6 +154,41 @@ class JvmCompileTaskTest {
 
         assertEquals(setOf("Page.class"), buildAfterEdit.changedClasses())
         assertEquals(cleanClasses(project, compileTask), classesAfterEdit)
+    }
+
+    @Test
+    fun `a replaced plugin jar compiles the Java classes that use its Kotlin classes again`() = runTestWithMdc {
+        val project = AndroidTestProject(tempDir)
+        project.write("project.yaml", "modules: [ app ]")
+        val pluginChangingNothing = downloadPlugin(project, "dataframe")
+        val pluginOpeningClasses = downloadPlugin(project, "allOpen")
+        val plugin = pluginOpeningClasses.copyTo(tempDir / "plugin.jar")
+        project.write(
+            "app/module.yaml",
+            """
+            product: jvm/lib
+            settings:
+              java:
+                compileIncrementally: true
+              kotlin:
+                freeCompilerArgs:
+                  - "-Xplugin=${plugin.invariantSeparatorsPathString}"
+                  - "-P"
+                  - "plugin:org.jetbrains.kotlin.allopen:annotation=Open"
+            """,
+        )
+        project.write("app/src/Page.kt", "annotation class Open\n\n@Open class Page")
+        project.write("app/src/TitlePage.java", "class TitlePage extends Page {}")
+        assertEquals(setOf("Open.class", "Page.class", "TitlePage.class"), compiledClasses(project))
+
+        pluginChangingNothing.copyTo(plugin, overwrite = true)
+
+        val incrementalFailure = assertFailsWith<UserReadableError> { compiledClasses(project) }
+        (tempDir / "build").deleteRecursively()
+        val cleanFailure = assertFailsWith<UserReadableError> { compiledClasses(project) }
+
+        assertEquals("Task ':app:compileJvm' failed: Java compilation failed (see errors above)", cleanFailure.message)
+        assertEquals(cleanFailure.message, incrementalFailure.message)
     }
 
     private suspend fun cleanClasses(project: AndroidTestProject, compileTask: String): Map<String, Int> {
