@@ -1,0 +1,6 @@
+product: jvm/lib
+
+settings:
+  jvm:
+    <![Error] Setting `desktopApp` cannot be applied to product type `jvm/lib`. Supported product types are: `jvm/app`!>desktopApp<!>:
+      name: Example

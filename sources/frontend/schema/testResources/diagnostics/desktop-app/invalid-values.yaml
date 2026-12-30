@@ -1,0 +1,11 @@
+product: jvm/app
+
+settings:
+  jvm:
+    desktopApp:
+      name: <![Error] The name `Example/App` cannot be a file name. Use a name without `/`, `:` and control characters that is not `.` or `..`.!>Example/App<!>
+      version: <![Error] macOS does not accept the version `0.9.1`. Use one to three whole numbers separated by dots, the first at least 1, for example `1.2.0`.!>0.9.1<!>
+      appResources: <![Error] There is no folder at `{{ testResources/ }}missing-resources`. Create it, or correct the path in `appResources`.!>missing-resources<!>
+      macos:
+        bundleId: <![Error] macOS does not accept the bundle ID `com.example.my_app`. Use only letters, digits, hyphens and dots, for example `com.example.app`.!>com.example.my_app<!>
+        icon: <![Error] There is no file at `{{ testResources/ }}missing-icon.icns`. Create it, or correct the path in `icon`.!>missing-icon.icns<!>

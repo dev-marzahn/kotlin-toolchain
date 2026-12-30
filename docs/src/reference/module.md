@@ -247,7 +247,7 @@ Credentials support username/password authentication and have the following attr
 
 | Attribute             | Description                                                                                       |
 |-----------------------|---------------------------------------------------------------------------------------------------|
-| `file: path`          | A relative path to a file with the credentials. Currently, only `*.property` files are supported. |
+| `file: path`          | A relative path to a file with the credentials, in the Java properties format.                    |
 | `passwordKey: string` | A key in the file that holds the password.                                                        |
 | `usernameKey: string` | A key in the file that holds the username.                                                        |
 
@@ -316,7 +316,7 @@ Read more in the [Testing](../user-guide/testing.md) section.
 | Attribute            | Default | Description                                                                                                                 |
 |----------------------|---------|-----------------------------------------------------------------------------------------------------------------------------|
 | `apiLevel: int`      | 37      | The Android API level to compile the project against.                                                                       |
-| `minorApiLevel: int` | 0       | Minor API level of the Android API.                                                                                         |
+| `minorApiLevel: int` | 2       | Minor API level of the Android API. If you set `apiLevel`, the default is 0.                                                |
 | `sdkExtension: int?` | `null`  | Android SDK extension level to compile the project against. [Read more](https://developer.android.com/guide/sdk-extensions) |
 
 ```yaml title="Shorthand"
@@ -550,19 +550,42 @@ By default, JUnit 5 is used.
 
 | Attribute                      | Default                                                 | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 |--------------------------------|---------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `desktopApp: object`           | (none)                                                  | (Only for `jvm/app` [product type](../user-guide/basics.md#product-type), an error in others) Describes the desktop application to package as a DMG. Without it, no DMG is made. See [`settings.jvm.desktopApp`](#settingsjvmdesktopapp).                                                                                                                                                                                                                       |
 | `jdk: object`                  |                                                         | Defines requirements for the JDK to use. These requirements are used to validate `JAVA_HOME` or to provision a matching JDK automatically. See details below and the [JDK provisioning](../user-guide/advanced/jdk-provisioning.md) page.                                                                                                                                                                                                                      |
 | `mainClass: string`            | [auto-detected](../user-guide/product-types/jvm-app.md) | (Only for `jvm/app` [product type](../user-guide/basics.md#product-type)) The fully-qualified name of the class used to run the application.                                                                                                                                                                                                                                                                                                                   |
 | `release: enum`                | (set from `jdk.version`)                                | The minimum JVM release version that the code should be compatible with. This enforces compatibility on 3 levels. First, it is used as the target version for the bytecode generated from Kotlin and Java sources. Second, it limits the Java platform APIs available to Kotlin and Java sources. Third, it limits the Java language constructs in Java sources. If this is set to null, these constraints are not applied and the compiler defaults are used. |
 | `runtimeClasspathMode: enum`   | `jars`                                                  | How the runtime classpath is constructed: `jars` (default) builds local module dependencies as jars; `classes` uses compiled classes for local modules on the runtime classpath.                                                                                                                                                                                                                                                                               |
 | `storeParameterNames: boolean` | `false`                                                 | Enables storing formal parameter names of constructors and methods in the generated class files. These can later be accessed using reflection.                                                                                                                                                                                                                                                                                                                 |
 
+#### `settings.jvm.desktopApp`
+
+`settings.jvm.desktopApp` describes a desktop application, which `kotlin package` makes into a DMG on a Mac.
+
+| Attribute                 | Default              | Description |
+|---------------------------|----------------------|-------------|
+| `name: string`            | (name of the module) | The name of the application and of its file. It can't be blank, `.` or `..`, or contain `/`, `:` or control characters. |
+| `version: string`         | `1.0.0`              | The version of the application: one to three whole numbers separated by dots, the first at least 1. |
+| `jvmArgs: string list`    | `[]`                 | The arguments that the packaged application passes to its JVM. `kotlin run` doesn't use them. |
+| `jdkModules: string list` | `[]`                 | The JDK modules to include in the Java runtime of the application, in addition to `java.base`, `java.desktop`, `java.logging`, `jdk.crypto.ec` and the modules that the included ones require. |
+| `appResources: path`      | (none)               | The folder with extra files for the application, relative to the module's folder. It must exist. See [App resources](../user-guide/product-types/jvm-app.md#app-resources) for its layout. |
+| `macos: object`           |                      | Settings that only apply to the macOS application. |
+
+`settings.jvm.desktopApp.macos` configures the macOS application.
+
+| Attribute          | Default          | Description |
+|--------------------|------------------|-------------|
+| `bundleId: string` | (none; required) | The unique identifier of the application on macOS. It has one or more parts separated by dots, each made of the letters `a` to `z`, lowercase or uppercase, digits and hyphens. |
+| `icon: path`       | (icon of Java)   | The `.icns` file with the icon of the application, relative to the module's folder. It must exist. |
+
+!!! example "See an example in the [DMG for macOS section](../user-guide/product-types/jvm-app.md#dmg-for-macos)."
+
 #### `settings.jvm.jdk`
 
-Configures how the Kotlin Toolchain selects or provisions a JDK for the module. If `JAVA_HOME` points to a suitable JDK, Kotlin Toolchain can use it; otherwise it can download a matching JDK via the Foojay Discovery API and cache it. See the [JDK provisioning](../user-guide/advanced/jdk-provisioning.md) page for a deep dive.
+Configures how the Kotlin Toolchain selects or provisions a JDK for the module. If `JAVA_HOME` points to a suitable JDK, Kotlin Toolchain can use it; otherwise it can download a matching JDK and cache it. See the [JDK provisioning](../user-guide/advanced/jdk-provisioning.md) page for a deep dive.
 
 | Property               | Type        | Default                                    | Description                                                                                                                                                      |
 |------------------------|-------------|--------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `version`              | int         | Kotlin Toolchain default JDK major version | Major JDK version to use (e.g., 8, 11, 17, 21, 25). Kotlin Toolchain prefers the latest update in that line.                                                     |
+| `version`              | int         | Kotlin Toolchain default JDK major version | Major JDK version to use, at least 17 (e.g., 17, 21, 25). Kotlin Toolchain prefers the latest update in that line.                                               |
 | `distributions`        | list<enum>? | `null` (accept all distributions)          | Allow‑list of acceptable JDK distributions (vendors). If `null`, any known distribution is acceptable.                                                           |
 | `selectionMode`        | enum        | `auto`                                     | Strategy for choosing between `JAVA_HOME` and provisioning: `auto` \| `alwaysProvision`  \| `javaHome`.                                                          |
 | `acknowledgedLicenses` | list<enum>  | `[]`                                       | Distributions that require a commercial license and which you explicitly acknowledge. If you restrict `distributions` to any paid vendor, you must list it here. |
@@ -608,7 +631,7 @@ Read more about [testing support](../user-guide/testing.md).
 
 | Attribute                        | Default                       | Description                                                                                                                                                                       |
 |----------------------------------|-------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `version: string`                | 2.4.10                        | The version of the Kotlin compiler and stdlib to use.                                                                                                                             |
+| `version: string`                | 2.5.0                         | The version of the Kotlin compiler and stdlib to use.                                                                                                                             |
 | `allOpen: object`                |                               | Configure the [Kotlin all-open compiler plugin](https://kotlinlang.org/docs/all-open-plugin.html).                                                                                |
 | `allWarningsAsErrors: boolean`   | `false`                       | Turn any warnings into a compilation error.                                                                                                                                       |
 | `apiVersion: enum`               | (set from `languageVersion`)  | Allow using declarations only from the specified version of Kotlin bundled libraries.                                                                                             |

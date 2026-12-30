@@ -80,6 +80,7 @@ interface SchemaObjectDeclaration : SchemaTypeDeclaration {
         val isFromKeyAndTheRestNested: Boolean = false,
         val specificToPlatforms: Set<Platform> = emptySet(),
         val specificToProducts: Set<ProductType> = emptySet(),
+        val isErrorInOtherProducts: Boolean = false,
         val isPlatformAgnostic: Boolean = false,
         @Deprecated("Gradle-based Amper is gone. There should be no schema properties with this message being non-null.")
         val specificToGradleMessage: String? = null,

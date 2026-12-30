@@ -1,0 +1,11 @@
+product: jvm/app
+
+settings:
+  jvm:
+    desktopApp:
+      name: <![Error] The name `..` cannot be a file name. Use a name without `/`, `:` and control characters that is not `.` or `..`.!>..<!>
+      version: <![Error] macOS does not accept the version `1.2.3-beta`. Use one to three whole numbers separated by dots, the first at least 1, for example `1.2.0`.!>1.2.3-beta<!>
+      appResources: <![Error] There is no folder at `{{ testResources/ }}icon.png`. Create it, or correct the path in `appResources`.!>icon.png<!>
+      macos:
+        bundleId: <![Error] macOS does not accept the bundle ID `com..example`. Use only letters, digits, hyphens and dots, for example `com.example.app`.!>com..example<!>
+        icon: <![Error] The icon `{{ testResources/ }}icon.png` is not an `.icns` file. Convert it to one, because macOS shows no other format.!>icon.png<!>
