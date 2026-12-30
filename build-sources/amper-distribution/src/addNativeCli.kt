@@ -40,8 +40,6 @@ fun addNativeCli(
             "kotlinx.coroutines.*",
             "org.eclipse.jgit.*",
             "org.jetbrains.amper.*",
-            "org.jetbrains.yaml.*",
-            "org.toml.*",
         ),
         classesInitializedAtBuildTime =
             listOf("com.google.common", "org.xml.sax", "sun.misc.Unsafe\$MemoryAccessOption"),

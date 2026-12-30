@@ -2,7 +2,6 @@ import License.Apache1
 import License.Apache2
 import License.Bsd2
 import License.Bsd3
-import License.CcBy25
 import License.CcBy40
 import License.Cddl10
 import License.Cddl11
@@ -95,22 +94,10 @@ private val kotlinModules = [
         ["org.jetbrains.kotlin:kotlin-analysis-api-intellij-implementation-components"],
         ["Its ASM: $asmCopyright", "Its JDOM: $jdomCopyright", "Its libffi: $libffiCopyright"],
     ),
-]
-
-private val intellijPlatformModules = [
     LicensedModules(
         [Apache2, Bsd3],
-        [
-            "com.jetbrains.intellij.platform:core-impl",
-            "com.jetbrains.intellij.platform:extensions",
-            "org.jetbrains.kotlin:kotlin-analysis-api-intellij-api-surface-components",
-        ],
+        ["org.jetbrains.kotlin:kotlin-analysis-api-intellij-api-surface-components"],
         ["Its PicoContainer: $picoContainerCopyright"],
-    ),
-    LicensedModules(
-        [Apache2, Jdom],
-        ["com.jetbrains.intellij.platform:util-jdom"],
-        ["Its JDOM: $jdomCopyright"],
     ),
 ]
 
@@ -265,7 +252,6 @@ private val modulesUnderOtherLicenses = [
         ["jakarta.xml.bind:jakarta.xml.bind-api"],
         ["Copyright (c) 2017, 2018 Oracle and/or its affiliates. All rights reserved."],
     ),
-    LicensedModules([Bsd3], ["dk.brics:automaton"], ["Copyright (c) 2001-2026 Anders Moeller. All rights reserved."]),
     LicensedModules([Bsd3], ["jaxen:jaxen"], ["Copyright 2003-2006 The Werken Company. All Rights Reserved."]),
     LicensedModules([Bsd3], ["org.antlr:antlr4-runtime"], [antlrCopyright]),
     LicensedModules(
@@ -295,11 +281,6 @@ private val modulesUnderOtherLicenses = [
             "javax.activation:javax.activation-api",
             "javax.xml.bind:jaxb-api",
         ],
-    ),
-    LicensedModules(
-        [CcBy25],
-        ["net.jcip:jcip-annotations"],
-        ["Copyright (c) 2005 Brian Goetz and Tim Peierls. Official home: http://www.jcip.net"],
     ),
     LicensedModules(
         [Epl2],
@@ -336,5 +317,4 @@ private val modulesUnderOtherLicenses = [
 
 internal val knownLicenses: List<LicensedModules> =
     listOf(LicensedModules([Apache2], apacheLicensedModules)) + androidModules + kotlinModules +
-            intellijPlatformModules + modulesWithJavaScript + otherApacheModulesWithCodeOfOthers +
-            modulesUnderOtherLicenses
+            modulesWithJavaScript + otherApacheModulesWithCodeOfOthers + modulesUnderOtherLicenses

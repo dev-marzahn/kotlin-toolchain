@@ -14,7 +14,6 @@ internal enum class License(
     Apache2("Apache-2.0"),
     Bsd2("BSD-2-Clause", asksForCopyrightNotice = true),
     Bsd3("BSD-3-Clause", asksForCopyrightNotice = true),
-    CcBy25("CC-BY-2.5", asksForCopyrightNotice = true),
     CcBy40("CC-BY-4.0", asksForCopyrightNotice = true),
     Cddl10("CDDL-1.0", asksForSourceAddress = true),
     Cddl11("CDDL-1.1", asksForSourceAddress = true),
