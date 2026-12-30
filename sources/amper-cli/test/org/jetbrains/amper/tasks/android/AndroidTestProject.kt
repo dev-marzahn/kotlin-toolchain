@@ -4,7 +4,9 @@ import com.github.ajalt.mordant.terminal.Terminal
 import org.jetbrains.amper.cli.AmperBackend
 import org.jetbrains.amper.cli.context.ProjectCliContext
 import org.jetbrains.amper.core.AmperUserCacheRoot
+import org.jetbrains.amper.engine.DefaultTaskGraphExecutionUtils
 import org.jetbrains.amper.engine.TaskGraph
+import org.jetbrains.amper.engine.TaskGraphExecutionContext
 import org.jetbrains.amper.events.sink.NoopEventSink
 import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.frontend.Model
@@ -12,6 +14,7 @@ import org.jetbrains.amper.frontend.TaskId
 import org.jetbrains.amper.frontend.aomBuilder.readProjectModel
 import org.jetbrains.amper.frontend.project.AmperProjectContext
 import org.jetbrains.amper.problems.reporting.CollectingProblemReporter
+import org.jetbrains.amper.problems.reporting.NoopProblemReporter
 import org.jetbrains.amper.tasks.AllRunSettings
 import org.jetbrains.amper.test.Dirs
 import java.nio.file.Path
@@ -32,14 +35,16 @@ internal class AndroidTestProject(private val rootDir: Path) {
     suspend fun backend(): AmperBackend {
         val problemReporter = CollectingProblemReporter()
         val projectContext = problemReporter.projectContext()
+        val cliContext = ProjectCliContext(
+            commandName = "variants-test",
+            userCacheRoot = AmperUserCacheRoot(Dirs.userCacheRoot),
+            terminal = Terminal(),
+            problemReporter = problemReporter,
+            projectContext = projectContext,
+        )
+        cliContext.currentLogsRoot.telemetryPath.createDirectories()
         return AmperBackend(
-            context = ProjectCliContext(
-                commandName = "variants-test",
-                userCacheRoot = AmperUserCacheRoot(Dirs.userCacheRoot),
-                terminal = Terminal(),
-                problemReporter = problemReporter,
-                projectContext = projectContext,
-            ),
+            context = cliContext,
             model = problemReporter.readModel(projectContext),
             runSettings = AllRunSettings(),
             globalEventSink = NoopEventSink,
@@ -56,6 +61,9 @@ internal class AndroidTestProject(private val rootDir: Path) {
         return model
     }
 }
+
+internal fun testExecutionContext() =
+    TaskGraphExecutionContext(NoopProblemReporter, NoopEventSink, DefaultTaskGraphExecutionUtils())
 
 internal fun TaskGraph.withDependencies(root: TaskId): Set<TaskId> {
     val found = linkedSetOf(root)

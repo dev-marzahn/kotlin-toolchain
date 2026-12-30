@@ -28,6 +28,7 @@ class LibraryManifest(val libraryName: String, val file: Path)
 fun mergeManifests(
     app: AndroidAppIdentity,
     appManifest: Path,
+    variantManifest: Path?,
     libraryManifests: List<LibraryManifest>,
     output: Path,
 ) {
@@ -36,6 +37,7 @@ fun mergeManifests(
         .setNamespace(app.namespace)
         .withFeatures(*manifestFeatures(app))
     app.manifestOverrides().forEach { [property, value] -> merger.setOverride(property, value) }
+    variantManifest?.let { merger.addFlavorAndBuildTypeManifest(it.toFile()) }
     libraryManifests.forEach { merger.addLibraryManifest(it.libraryName, it.file.toFile()) }
 
     val report = merger.merge()

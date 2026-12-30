@@ -2,12 +2,16 @@ package org.jetbrains.amper.tasks.android
 
 import org.jetbrains.amper.cli.UserReadableError
 import org.jetbrains.amper.frontend.TaskId
+import org.jetbrains.amper.test.logs.LogFileExtension
 import org.jetbrains.amper.test.runTestWithMdc
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
+import org.slf4j.MDC
 import java.nio.file.Path
+import kotlin.io.path.Path
 import kotlin.io.path.createDirectories
 import kotlin.io.path.div
+import kotlin.io.path.readLines
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
@@ -19,7 +23,7 @@ class AndroidVariantCheckTest {
     private val checkTask = TaskId(":app:checkVariantsAndroid")
 
     @Test
-    fun `an app with dependencies or folders of a single variant is refused`() = runTestWithMdc {
+    fun `an app with unsupported parts of a single variant is refused`() = runTestWithMdc {
         writeApp(
             """
             variants:
@@ -44,15 +48,10 @@ class AndroidVariantCheckTest {
 
         assertEquals(
             """
-            Task ':app:checkVariantsAndroid' failed: This version doesn't support dependencies or folders of a single Android variant yet. Remove these from the module 'app':
+            Task ':app:checkVariantsAndroid' failed: This version doesn't support these parts of a single Android variant yet. Remove them from the module 'app':
               - variant 'release': forbiddenDependencies
-              - variant 'debug': res@debug
-              - variant 'release': resources@release
               - variant 'release': testResources@release
-              - variant 'smoke': src@smoke
               - variant 'smoke': composeResources@smoke
-              - variant 'smoke': assets@smoke
-              - variant 'smoke': jniLibs@smoke
               - variant 'smoke': test@smoke
               - variant 'smoke': testComposeResources@smoke
             """.trimIndent(),
@@ -61,7 +60,7 @@ class AndroidVariantCheckTest {
     }
 
     @Test
-    fun `an app whose variants differ in build type and signing is accepted`() = runTestWithMdc {
+    fun `a folder named after neither a variant nor a platform is ignored with a warning`() = runTestWithMdc {
         writeApp(
             """
             variants:
@@ -70,10 +69,29 @@ class AndroidVariantCheckTest {
                 signing: debug
             """,
         )
-        (tempDir / "app" / "src").createDirectories()
+        [
+            "src", "src@smoke", "resources@release", "res@debug", "assets@smoke", "jniLibs@smoke",
+            "src@android", "src@ios", "docs@2x",
+            "src@smok", "res@smok", "test@staging",
+        ].forEach {
+            (tempDir / "app" / it).createDirectories()
+        }
 
         AndroidTestProject(tempDir).backend().runTask(checkTask)
+
+        assertEquals(
+            [
+                "These folders of the module 'app' are ignored, because it has no Android variant, platform or alias " +
+                        "of that name: res@smok, src@smok, test@staging. Its variants are: debug, release, smoke",
+            ],
+            loggedWarnings(),
+        )
     }
+
+    private fun loggedWarnings(): List<String> =
+        Path(MDC.get(LogFileExtension.MDC_TEST_LOG_FILE_KEY)).readLines()
+            .filter { " WARN " in it }
+            .map { it.substringAfter("AndroidVariantCheckTask").trim() }
 
     @Test
     fun `building, bundling and testing an app check its variants`() = runTestWithMdc {

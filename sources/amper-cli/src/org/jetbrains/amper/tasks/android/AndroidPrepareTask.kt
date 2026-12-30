@@ -53,6 +53,7 @@ internal class AndroidPrepareTask(
         val buildTools = dependenciesResult.androidBuildTools()
         val linkedResources = LinkedResources(taskOutputRoot.path)
         val rClasses = taskOutputRoot.path / "R.jar"
+        val mergedManifest = taskOutputRoot.path / "AndroidManifest.xml"
 
         incrementalCache.execute(
             key = taskName.id.value,
@@ -61,23 +62,24 @@ internal class AndroidPrepareTask(
                 "modules" to androidModuleDependencies.joinToString { it.requirementsForCache() },
             ),
             inputFiles = dependenciesResult.externalLibraryArchives() +
-                    listOf(androidJar, app.manifest, app.resources, app.googleServicesConfiguration),
+                    listOf(androidJar, app.googleServicesConfiguration) +
+                    [app.folders, app.variantFolders].flatMap { [it.manifest, it.androidResources] },
         ) {
             taskOutputRoot.path.deleteRecursively()
             taskOutputRoot.path.createDirectories()
             val aars = dependenciesResult.externalAndroidLibraries().aars
             reportingPackagingErrors {
                 checkRequirements(aars)
-                val manifest = mergeManifests(aars)
+                mergeManifests(aars, mergedManifest)
                 val appResources = appResourceDirectories()
-                linkResources(Aapt2(buildTools), androidJar, buildTools, manifest, aars, appResources, linkedResources)
+                linkResources(Aapt2(buildTools), androidJar, buildTools, mergedManifest, aars, appResources, linkedResources)
                 writeRClasses(app.identity.namespace, appResources, linkedResources.symbols, aars, rClasses)
             }
             IncrementalCache.ExecutionResult(
-                [linkedResources.archive, linkedResources.symbols, linkedResources.keepRules, rClasses],
+                [linkedResources.archive, linkedResources.symbols, linkedResources.keepRules, rClasses, mergedManifest],
             )
         }
-        return Result(linkedResources, rClasses)
+        return Result(linkedResources, rClasses, mergedManifest)
     }
 
     private fun checkRequirements(aars: List<ExtractedAar>) = checkAarMetadata(
@@ -87,16 +89,13 @@ internal class AndroidPrepareTask(
         desugaringEnabled = app.settings.desugaring.enabled,
     )
 
-    private fun mergeManifests(aars: List<ExtractedAar>): Path {
-        val mergedManifest = taskOutputRoot.path / "AndroidManifest.xml"
-        mergeManifests(
-            app = app.identity,
-            appManifest = app.manifest,
-            libraryManifests = moduleManifests() + aars.map { LibraryManifest(it.name, it.manifest) },
-            output = mergedManifest,
-        )
-        return mergedManifest
-    }
+    private fun mergeManifests(aars: List<ExtractedAar>, output: Path) = mergeManifests(
+        app = app.identity,
+        appManifest = app.folders.manifest,
+        variantManifest = app.variantFolders.manifest.takeIf { it.exists() },
+        libraryManifests = moduleManifests() + aars.map { LibraryManifest(it.name, it.manifest) },
+        output = output,
+    )
 
     private fun moduleManifests(): List<LibraryManifest> = androidModuleDependencies.map { module ->
         val settings = module.androidMainFragment().settings.android
@@ -106,11 +105,12 @@ internal class AndroidPrepareTask(
     }
 
     private fun appResourceDirectories(): List<Path> {
-        val directories = listOf(app.resources).filter { it.isDirectory() }
+        val directories = [app.folders.androidResources, app.variantFolders.androidResources]
+            .filter { it.isDirectory() }
         if (!app.googleServicesConfiguration.exists()) return directories
         val googleServicesResources = taskOutputRoot.path / "google-services-res"
         writeGoogleServicesResources(app.googleServicesConfiguration, app.identity.applicationId, googleServicesResources)
-        return listOf(googleServicesResources) + directories
+        return [googleServicesResources] + directories
     }
 
     private suspend fun linkResources(
@@ -148,7 +148,11 @@ internal class AndroidPrepareTask(
         }
     }
 
-    class Result(val linkedResources: LinkedResources, val rClasses: Path) : TaskResult, ClasspathProvider {
+    class Result(
+        val linkedResources: LinkedResources,
+        val rClasses: Path,
+        val mergedManifest: Path,
+    ) : TaskResult, ClasspathProvider {
         override val compileClasspath: List<Path>
             get() = [rClasses]
         override val classpathElementType: ClasspathElementType

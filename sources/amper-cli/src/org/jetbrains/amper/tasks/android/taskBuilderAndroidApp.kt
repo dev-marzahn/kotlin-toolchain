@@ -144,6 +144,7 @@ private fun ProjectTasksBuilder.registerRunTask(app: AndroidApp) {
             add(AndroidGlobalTaskType.InstallCmdlineTools)
             add(AndroidGlobalTaskType.InstallPlatformTools)
             add(AndroidGlobalTaskType.InstallEmulator)
+            add(app.taskName(AndroidModuleTaskType.Prepare))
             add(app.taskName(AndroidModuleTaskType.Build))
         },
     )
