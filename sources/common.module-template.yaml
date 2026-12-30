@@ -91,6 +91,7 @@ settings:
       # causes an IncompatibleClassChangeError in org.eclipse.sisu.space.SpaceScanner (in MavenPluginsTest).
       # These obsolete coordinates are fully superseded by org.ow2.asm:asm, so we exclude them here.
       - asm:asm
+      - com.microsoft.playwright:driver-bundle
 
 test-settings:
   kotlin:

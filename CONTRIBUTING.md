@@ -1,17 +1,7 @@
 # Contributing to this fork
 
-This is a fork of [JetBrains' Kotlin Toolchain](https://github.com/JetBrains/kotlin-toolchain). It differs in these ways:
-
-- It builds Android apps without Gradle, also in
-  [variants of the app's own](docs/src/user-guide/product-types/android-app.md#variants).
-- It checks Android apps with [Android Lint](docs/src/user-guide/product-types/android-app.md#checking-with-android-lint).
-- It packages desktop apps as a [DMG for macOS](docs/src/user-guide/product-types/jvm-app.md#dmg-for-macos).
-- It can ship the CLI and the Kotlin, Java and Kotlin/Native compilers as native executables. The CLI hands over to the
-  JVM for the work that needs one.
-- Its native compiler recompiles only the Kotlin files that a change affects.
-- Its [`update` command](docs/src/cli/index.md#updating-the-kotlin-toolchain-to-a-newer-version) looks for versions among
-  the fork's releases, not those of JetBrains.
-- It sends no usage statistics and doesn't ask about them.
+This is a fork of [JetBrains' Kotlin Toolchain](https://github.com/JetBrains/kotlin-toolchain).
+[`CHANGES.txt`](CHANGES.txt) says what it does differently.
 
 The fork's work is on the `no-gradle` branch: start from it and open pull requests against it. `main` is JetBrains' own
 branch and takes no changes of the fork.
@@ -20,6 +10,17 @@ If something breaks in the fork, open a pull request here that fixes it. Report 
 with their release.
 
 ## Building the distribution
+
+Every distribution contains [a list of what differs from JetBrains' version](#the-statement-of-changes), which the build
+takes from Git. With or without the native executables, the build therefore needs a Git checkout with its whole history,
+and JetBrains' `main` as `origin/main`. A full clone of this repository has both. A shallow clone is not enough; this
+completes one:
+
+```bash
+git fetch --unshallow origin main:refs/remotes/origin/main
+```
+
+If the history is complete and only `origin/main` is missing, leave out `--unshallow`.
 
 ### Without the native executables
 
@@ -41,7 +42,7 @@ your system, build them yourself.
 
 Building them needs:
 
-- Oracle GraalVM 25 or newer;
+- Oracle GraalVM 25.0.4, under the GraalVM Free Terms and Conditions. The build stops with any other version or license;
 - the C toolchain that its `native-image` links with: on macOS the Xcode command line tools (`xcode-select --install`),
   on Ubuntu the packages `build-essential` and `zlib1g-dev`, on other Linux distributions the
   [prerequisites that GraalVM lists](https://www.graalvm.org/latest/reference-manual/native-image/#prerequisites);
@@ -121,6 +122,68 @@ Then copy both scripts into a project and run this from its folder:
 
 ```bash
 KOTLIN_CLI_DOWNLOAD_ROOT=http://127.0.0.1:8099 ./kotlin build
+```
+
+### The licenses of the parts
+
+Each distribution lists the libraries it contains, with their licenses, in `licenses/THIRD-PARTY.txt`. The one with the
+native executables also lists the dependencies of `amper-native-compiler` and `amper-konan-compiler`, which are compiled
+into the two compilers, in `licenses/THIRD-PARTY-COMPILERS.txt`. The build writes both lists from the entries in
+`build-sources/amper-distribution/src`.
+
+`konan-compiler` also contains `kotlin-native-compiler-embeddable.jar` from the Kotlin/Native distribution. The build
+neither lists nor checks that jar: it copies the notices of the Kotlin/Native distribution to `licenses/kotlin`.
+
+If a library has no entry, for example after a new dependency or a merge from JetBrains' `main`, the build stops with
+"These parts of the distribution have no known license" and the path of each jar. For each of them:
+
+1. Find out its license from its Maven entry and its sources.
+2. Look in the jar for code of other projects: classes in their packages, native libraries, JavaScript, and files such as
+   `LICENSE`, `NOTICE` and `META-INF/licenses`. A jar's Maven entry often names only the license of its own code.
+3. Add the library as group and artifact, without a version. If all of its code is under Apache-2.0 and no notice has to
+   go with it, add it to `apacheLicensedModules.kt`. Otherwise add it to `knownLicenses.kt`, with every license that
+   applies and the copyright notices that they ask for.
+4. If a license is not in the `License` enum in `thirdPartyParts.kt`, add it there, and its text as
+   `build-sources/amper-distribution/resources/licenses/<id>.txt`. Both of these are off unless you set them, and the
+   build doesn't notice a missing one:
+   - `asksForCopyrightNotice = true` if the license asks for the copyright notice to go with the library. An entry
+     without a notice then fails.
+   - `asksForSourceAddress = true` if the license asks you to say where the source code is, as the MPL and the EPL do.
+     The list then gives an address for it.
+
+Then run the tests of the lists and build again:
+
+```bash
+./kotlin test -m amper-distribution --include-classes ThirdPartyPartsTest
+./kotlin do buildUnpackedDistribution
+```
+
+If the list gives a `Source:` address for the library, open it. The build always writes an address on Maven Central, also
+for a library from another repository, and doesn't check that it exists.
+
+Only a build with the native executables checks the dependencies of `amper-native-compiler` and `amper-konan-compiler`.
+Run one after a change to them.
+
+The build doesn't notice when a library it knows changes its license or includes other code. When you update a library,
+check its entry too.
+
+### The statement of changes
+
+Each distribution says in `CHANGES.txt` what the fork changed. The build puts it together from two parts:
+
+- [`CHANGES.txt`](CHANGES.txt) in the root of the repository, written by hand. It says what the fork does differently.
+  When that changes, update it.
+- What the build adds from Git: the commit of JetBrains' that the fork is based on, and the files that were changed,
+  removed and added since. The commit is the newest one that your branch and `origin/main` share. Uncommitted changes
+  count too, except files that Git doesn't track yet.
+
+After a merge from JetBrains, `origin/main` must contain the commit you merged. Otherwise the build passes, but the list
+also names files that only JetBrains changed. If you merged from another remote, first bring the fork's `main` up to
+JetBrains', then fetch it:
+
+```bash
+gh repo sync dev-marzahn/kotlin-toolchain --source JetBrains/kotlin-toolchain --branch main
+git fetch origin main:refs/remotes/origin/main
 ```
 
 ## Checking a change
