@@ -6,6 +6,7 @@
     { "glob": "templates/**" },
     { "glob": "wrappers/**" },
     { "glob": "xsd/*.xsd" },
+    { "bundle": "com.sun.org.apache.xerces.internal.impl.msg.XMLMessages" },
     { "bundle": "messages.AnalysisBundle" },
     { "bundle": "messages.AndroidSdkProvisioningBundle" },
     { "bundle": "messages.CliBundle" },
