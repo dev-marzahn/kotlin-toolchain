@@ -2,16 +2,30 @@ package org.jetbrains.amper.cli.test.infra
 
 import org.jetbrains.amper.cli.test.CliTestBase
 import org.jetbrains.amper.cli.test.utils.assertStderrContains
+import org.jetbrains.amper.cli.test.utils.assertStdoutContains
 import org.jetbrains.amper.cli.test.utils.runSlowTest
+import org.jetbrains.amper.test.MacOnly
 import org.junit.jupiter.api.Tag
 import java.nio.file.Path
 import kotlin.io.path.createParentDirectories
 import kotlin.io.path.div
 import kotlin.io.path.writeText
 import kotlin.test.Test
+import kotlin.test.assertEquals
 
 @Tag("cli-test-group-infra")
 class NativeRuntimeTest : CliTestBase() {
+
+    @Test
+    fun `the switch to the JVM is reported outside the output that scripts read`() = runSlowTest {
+        val result = runCli(
+            projectDir = testProject("extensibility/custom-commands"),
+            "show", "modules", "--format=plain",
+            assertEmptyStdErr = false,
+        )
+        assertEquals("app\napp2\nmy-plugin\nother-plugin", result.stdoutClean.trim())
+        result.assertStderrContains("Going on with the JVM, which is needed: the project uses plugins")
+    }
 
     @Test
     fun `a CLI that may not use the JVM refuses a project with plugins`() = runSlowTest {
@@ -59,6 +73,28 @@ class NativeRuntimeTest : CliTestBase() {
             command = ["build"],
             reason = "the bundled Kotlin/Native compiler doesn't support the option -Xplugin=unknown-plugin.jar",
         )
+    }
+
+    @Test
+    @MacOnly
+    fun `a CLI that may not use the JVM refuses an iOS app`() = runSlowTest {
+        assertRefusesTheJvm(
+            projectDir = testProject("ios/interop"),
+            command = ["build", "-p", "iosSimulatorArm64"],
+            reason = "JetBrains' Xcode library, which iOS apps need, is loaded at run time",
+        )
+    }
+
+    @Test
+    @MacOnly
+    fun `iOS tests run without the JVM and without JetBrains' Xcode library`() = runSlowTest {
+        val result = runCli(
+            projectDir = testProject("ios/simpleTests"),
+            "test",
+            configureEnvironment = { put("KOTLIN_CLI_RUNTIME", "native") },
+            assertEmptyStdErr = false,
+        )
+        result.assertStdoutContains("Completed SimpleTest")
     }
 
     private suspend fun assertRefusesTheJvm(projectDir: Path, command: List<String>, reason: String) {

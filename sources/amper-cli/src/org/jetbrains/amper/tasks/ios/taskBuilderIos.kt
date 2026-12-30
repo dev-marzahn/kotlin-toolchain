@@ -63,7 +63,7 @@ fun ProjectTasksBuilder.setupIosTasks(moduleDependenciesMap: Map<AmperModule, Mo
                 task = ManageXCodeProjectTask(
                     taskName = manageXcodeProjectTaskName,
                     module = module,
-                    terminal = context.terminal,
+                    userCacheRoot = context.userCacheRoot,
                 ),
                 dependsOn = [
                     XcodeEnvironmentTask.TASK_NAME,

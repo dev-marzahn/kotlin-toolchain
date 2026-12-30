@@ -11,6 +11,7 @@ import org.eclipse.aether.artifact.DefaultArtifact
 import org.eclipse.aether.repository.RemoteRepository
 import org.eclipse.aether.util.repository.AuthenticationBuilder
 import org.jetbrains.amper.cli.logging.infoNoConsole
+import org.jetbrains.amper.cli.runtime.CODE_LOADED_AT_RUN_TIME
 import org.jetbrains.amper.cli.runtime.requireJvmRuntime
 import org.jetbrains.amper.cli.terminal.printSuccessfulPublicationToMavenLocal
 import org.jetbrains.amper.cli.terminal.printSuccessfulPublicationToRemoteMaven
@@ -69,8 +70,8 @@ class MavenPublishTask(
     override val executionPool: ExecutionPool
         get() = ExecutionPool.IoIntensive
 
-    override val needsJvmRuntime: Boolean
-        get() = true
+    override val reasonForJvmRuntime: String
+        get() = CODE_LOADED_AT_RUN_TIME
 
     override val targetRepositoryId: String
         get() = targetRepository.id

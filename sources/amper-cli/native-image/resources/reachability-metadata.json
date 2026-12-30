@@ -21,7 +21,6 @@
     { "bundle": "messages.SchemaProcessorBundle" },
     { "bundle": "messages.TomlBundle" },
     { "bundle": "messages.UtilBundle" },
-    { "bundle": "messages.XcodeCoreBundle" },
     { "bundle": "messages.YAMLBundle" },
     { "bundle": "org.eclipse.jgit.gitrepo.internal.RepoText" },
     { "bundle": "org.eclipse.jgit.internal.JGitText" },

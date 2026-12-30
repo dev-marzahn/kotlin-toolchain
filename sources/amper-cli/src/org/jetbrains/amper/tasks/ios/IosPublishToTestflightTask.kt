@@ -33,6 +33,10 @@ internal class IosPublishToTestflightTask(
     override val module get() = settings.module
     override val targetRepositoryId get() = "testflight"
     override val publishesToLocalRepository get() = false
+
+    override val reasonForJvmRuntime: String
+        get() = XCODE_LIBRARY_LOADED_AT_RUN_TIME
+
     context(executionContext: TaskGraphExecutionContext)
     override suspend fun run(dependenciesResult: List<TaskResult>): TaskResult = context(
         executionContext.eventSink,
@@ -41,7 +45,9 @@ internal class IosPublishToTestflightTask(
         val archive = dependenciesResult.requireSingleDependency<IosArchiveTask.Result>()
         val workingDir = taskOutputPath.path.createDirectories()
         val archiveInfoPlistPath = archive.archivePath / "Info.plist"
-        val identifiersBefore = distributionIdentifiers(readXcarchiveDistributions(archiveInfoPlistPath))
+        val xcodeModel = loadXcodeModel(userCacheRoot)
+        val distributionsBefore = context(xcodeModel) { readXcarchiveDistributions(archiveInfoPlistPath) }
+        val identifiersBefore = distributionIdentifiers(distributionsBefore)
         val command = buildList {
             this += XCRUN_EXECUTABLE
             this += "xcodebuild"
@@ -61,8 +67,8 @@ internal class IosPublishToTestflightTask(
             processRunner = processRunner,
             step = "uploading the Xcode archive to App Store Connect",
         )
-        val uploadId = newUploadId(identifiersBefore, readXcarchiveDistributions(archiveInfoPlistPath))
-        Result(uploadId)
+        val distributionsAfter = context(xcodeModel) { readXcarchiveDistributions(archiveInfoPlistPath) }
+        Result(newUploadId(identifiersBefore, distributionsAfter))
     }
 
     class Result(

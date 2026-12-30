@@ -38,7 +38,6 @@ fun addNativeCli(
             "com.android.sdklib.repository.meta",
             "com.android.sdklib.repository.sources.generated.*",
             "com.intellij.*",
-            "com.jetbrains.cidr.*",
             "jetbrains.buildServer.messages.*",
             "kotlinx.coroutines.*",
             "org.eclipse.jgit.*",

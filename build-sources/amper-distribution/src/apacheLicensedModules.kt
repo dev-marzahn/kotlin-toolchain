@@ -34,7 +34,7 @@ internal val apacheLicensedModules: List<String> = mapOf(
     ],
     "com.jetbrains.intellij.platform" to [
         "core", "diagnostic", "diagnostic-telemetry", "eel", "jps-build-dependency-graph", "jps-build-javac-rt",
-        "plugin-system-parser-impl", "syntax", "util", "util-base", "util-base-multiplatform", "util-base-squashed",
+        "plugin-system-parser-impl", "syntax", "util", "util-base", "util-base-multiplatform",
         "util-class-loader", "util-coroutines", "util-diff", "util-ex", "util-multiplatform", "util-progress",
         "util-rt", "util-rt-java8", "util-xml-dom",
     ],
@@ -128,7 +128,7 @@ internal val apacheLicensedModules: List<String> = mapOf(
     ],
     "org.jetbrains.runtime" to ["jbr-api"],
     "org.jetbrains.teamcity" to ["serviceMessages"],
-    "org.jetbrains" to ["annotations", "annotations-java5", "ij-parsing-core", "markdown-jvm"],
+    "org.jetbrains" to ["annotations", "ij-parsing-core", "markdown-jvm"],
     "org.jspecify" to ["jspecify"],
     "org.opentest4j" to ["opentest4j"],
     "org.slf4j" to ["jcl-over-slf4j", "log4j-over-slf4j"],

@@ -16,6 +16,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.newSingleThreadContext
 import kotlinx.coroutines.withContext
 import org.jetbrains.amper.ProcessRunner
+import org.jetbrains.amper.cli.runtime.CODE_LOADED_AT_RUN_TIME
 import org.jetbrains.amper.cli.userReadableError
 import org.jetbrains.amper.engine.TaskGraphExecutionContext
 import org.jetbrains.amper.engine.TaskName
@@ -66,8 +67,8 @@ class BrowserTestTask(
     private val taskOutputPath: TaskOutputRoot,
 ) : TestTask {
 
-    override val needsJvmRuntime: Boolean
-        get() = true
+    override val reasonForJvmRuntime: String
+        get() = CODE_LOADED_AT_RUN_TIME
 
     context(executionContext: TaskGraphExecutionContext)
     override suspend fun run(

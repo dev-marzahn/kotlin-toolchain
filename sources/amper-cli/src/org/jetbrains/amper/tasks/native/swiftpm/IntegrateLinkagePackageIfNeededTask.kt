@@ -5,6 +5,7 @@
 package org.jetbrains.amper.tasks.native.swiftpm
 
 import com.github.ajalt.mordant.terminal.Terminal
+import org.jetbrains.amper.core.AmperUserCacheRoot
 import org.jetbrains.amper.engine.ExecutionPool
 import org.jetbrains.amper.engine.TaskGraphExecutionContext
 import org.jetbrains.amper.engine.TaskName
@@ -12,6 +13,7 @@ import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.tasks.EmptyTaskResult
 import org.jetbrains.amper.tasks.TaskResult
 import org.jetbrains.amper.tasks.artifacts.ArtifactTaskBase
+import org.jetbrains.amper.tasks.ios.loadXcodeModel
 import org.jetbrains.amper.tasks.ios.xcodeEnvironment
 import org.jetbrains.amper.tasks.ios.xcodeProjectPath
 
@@ -21,6 +23,7 @@ import org.jetbrains.amper.tasks.ios.xcodeProjectPath
 class IntegrateLinkagePackageIfNeededTask(
     val module: AmperModule,
     override val taskName: TaskName,
+    private val userCacheRoot: AmperUserCacheRoot,
     private val terminal: Terminal,
 ) : ArtifactTaskBase() {
     override val executionPool: ExecutionPool
@@ -30,13 +33,16 @@ class IntegrateLinkagePackageIfNeededTask(
     private val generatedPackage by generatedPackage<XcodeWiredSwiftPMImportPackage>(module)
 
     context(executionContext: TaskGraphExecutionContext)
-    override suspend fun run(dependenciesResult: List<TaskResult>): TaskResult = context(
-        dependenciesResult.xcodeEnvironment(),
-    ) {
+    override suspend fun run(dependenciesResult: List<TaskResult>): TaskResult {
+        if (!swiftPMDependenciesArtifact.swiftPMDependencies.hasDirectOrTransitiveSwiftPMDependencies) return EmptyTaskResult
+
+        val xcodeModel = context(executionContext.eventSink, dependenciesResult.xcodeEnvironment()) {
+            loadXcodeModel(userCacheRoot)
+        }
         checkAndIntegrateXcodeProjectWithSwiftPMPackageIfNeeded(
             swiftPMDependenciesArtifact,
-            module.xcodeProjectPath,
-            terminal
+            xcodeModel.openProject(module.xcodeProjectPath),
+            terminal,
         )
         return EmptyTaskResult
     }

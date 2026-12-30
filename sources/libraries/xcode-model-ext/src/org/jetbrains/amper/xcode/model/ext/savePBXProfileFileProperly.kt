@@ -2,11 +2,12 @@
  * Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
  */
 
-package com.jetbrains.cidr.xcode.model
+package org.jetbrains.amper.xcode.model.ext
 
+import com.jetbrains.cidr.xcode.model.PBXProjectFile
 import kotlin.io.path.writeText
 
-fun PBXProjectFile.saveProperly() {
+internal fun PBXProjectFile.saveProperly() {
     // Need to truncate the file before saving,
     // as it doesn't overwrite the whole file and may leave some old text at the end of the file
     pbxProjFile.writeText("")

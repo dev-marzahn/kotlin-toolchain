@@ -15,6 +15,7 @@ import org.jetbrains.amper.cli.context.AmperProjectRoot
 import org.jetbrains.amper.cli.context.AmperProjectTempRoot
 import org.jetbrains.amper.cli.logging.infoNoConsole
 import org.jetbrains.amper.cli.logging.withoutConsoleLogging
+import org.jetbrains.amper.cli.runtime.CODE_LOADED_AT_RUN_TIME
 import org.jetbrains.amper.cli.runtime.fallBackToJvmCompiler
 import org.jetbrains.amper.cli.telemetry.setAmperModule
 import org.jetbrains.amper.cli.telemetry.setFragments
@@ -151,8 +152,10 @@ internal class JvmCompileTask(
     override val executionPool: ExecutionPool
         get() = ExecutionPool.CpuIntensive
 
-    override val needsJvmRuntime: Boolean
-        get() = !StandaloneKotlinCompiler.isAvailableFor(fragments.singleLeafFragment().serializableKotlinSettings())
+    override val reasonForJvmRuntime: String?
+        get() = CODE_LOADED_AT_RUN_TIME.takeUnless {
+            StandaloneKotlinCompiler.isAvailableFor(fragments.singleLeafFragment().serializableKotlinSettings())
+        }
 
     private val compiledJvmArtifact by CompiledJvmArtifact(
         buildOutputRoot = buildOutputRoot,

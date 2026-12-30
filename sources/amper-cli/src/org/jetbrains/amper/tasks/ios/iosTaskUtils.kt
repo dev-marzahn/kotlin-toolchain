@@ -4,14 +4,6 @@
 
 package org.jetbrains.amper.tasks.ios
 
-import com.jetbrains.apple.sdk.ArchitectureValue
-import com.jetbrains.cidr.xcode.frameworks.AppleSdk
-import com.jetbrains.cidr.xcode.frameworks.buildSystem.BuildSettingsResolver
-import com.jetbrains.cidr.xcode.model.PBXBuildPhase
-import com.jetbrains.cidr.xcode.model.PBXProjectFile
-import com.jetbrains.cidr.xcode.model.PBXTarget
-import com.jetbrains.cidr.xcode.model.XCBuildConfiguration
-import com.jetbrains.cidr.xcode.plist.Plist
 import org.jetbrains.amper.frontend.Platform
 
 internal val Platform.isIosSimulator
@@ -19,33 +11,6 @@ internal val Platform.isIosSimulator
         Platform.IOS_X64, Platform.IOS_SIMULATOR_ARM64 -> true
         else -> false
     }
-
-internal fun Map<String, *>.toPlist(): Plist = Plist().also { plist ->
-    for ([k, v] in this) {
-        @Suppress("UNCHECKED_CAST") // non-string keys will fail in toPlist() when used as Strings
-        plist[k] = when (v) {
-            is Map<*, *> -> (v as Map<String, *>).toPlist()
-            else -> v
-        }
-    }
-}
-
-internal fun PBXBuildPhase.scriptText(): String? {
-    if (type != PBXBuildPhase.Type.SHELL_SCRIPT) {
-        return null
-    }
-    return (this["shellScript"] as? String).orEmpty()
-}
-
-internal class ConfigurationSettingsResolver(
-    override val target: PBXTarget,
-    override val buildConfiguration: XCBuildConfiguration,
-) : BuildSettingsResolver() {
-    override val projectFile: PBXProjectFile get() = target.file
-    override val architectures: Set<ArchitectureValue>? get() = null
-    override val sdk: AppleSdk? get() = null
-    override fun areSdkAndArchitectureOverridden() = true
-}
 
 internal fun generateDefaultBuildableSchemeContents(
     blueprintIdentifier: String,

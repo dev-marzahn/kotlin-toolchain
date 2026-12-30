@@ -106,6 +106,7 @@ fun ProjectTasksBuilder.setupSwiftPMTasks() {
                     task = IntegrateLinkagePackageIfNeededTask(
                         module = module,
                         taskName = ModuleTaskTypes.IntegrateSwiftPMPackageIfNeeded.getTaskName(module),
+                        userCacheRoot = context.userCacheRoot,
                         terminal = context.terminal,
                     ),
                     dependsOn = XcodeEnvironmentTask.TASK_NAME,

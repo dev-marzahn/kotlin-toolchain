@@ -206,6 +206,7 @@ abstract class AmperCliWithWrapperTestBase {
                         .filterNot { it.isJvmPickedUpOptionsMessage() }
                         // we can't really do anything about this one, see KT-88611
                         .filterNot { "warning: KLIB loader: The same 'unique_name=kotlin-stdlib-common' found in more than one library" in it }
+                        .filterNot { it.startsWith("Going on with the JVM, which is needed: ") }
                         .isEmpty(),
                     message = """
                         Process stderr must be empty for the Kotlin CLI call (PID ${result.pid}):

@@ -75,6 +75,9 @@ class IosProjectsTest : CliTestBase() {
             "build", "-p", "iosSimulatorArm64",
             assertEmptyStdErr = false,
         )
+        result.assertStderrContains(
+            "Going on with the JVM, which is needed: JetBrains' Xcode library, which iOS apps need, is loaded at run time"
+        )
         result.withTelemetrySpans {
             xcodeProjectGenSpans.assertNone()
             assertFalse { xcodeProjectManagementSpans.assertSingle().getAttribute(UpdatedAttribute) }
