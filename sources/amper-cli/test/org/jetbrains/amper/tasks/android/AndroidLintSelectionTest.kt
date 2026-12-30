@@ -111,7 +111,7 @@ class AndroidLintSelectionTest {
                 "The check 'tests' leaves out modules without the requested variant: library, other-app, smoke-tools",
                 "The check 'lint' leaves out modules without the requested variant: other-app",
             ],
-            logged("WARN"),
+            loggedWarnings(),
         )
     }
 
@@ -126,7 +126,7 @@ class AndroidLintSelectionTest {
         assertEquals([], tasksOfNamedDeviceTests)
         val reason = "The check 'lint' leaves out modules of device tests, because it doesn't check test sources: " +
                 "library-tests, walk"
-        assertEquals([reason, reason], logged("INFO"))
+        assertEquals([reason, reason], modulesLeftOutOfLint())
     }
 
     @Test
@@ -139,12 +139,22 @@ class AndroidLintSelectionTest {
         )
         assertEquals(
             ["The check 'tests' leaves out modules without the requested variant: library, smoke-tools"],
-            logged("WARN"),
+            loggedWarnings(),
         )
     }
 
     @Test
-    fun `a project without an Android module has no lint`()= runTestWithMdc {
+    fun `device tests are checked when their module is named`() = runTestWithMdc {
+        val backend = backendOfAndroidProjectWithDeviceTests()
+
+        assertEquals(
+            setOf(":walk:testAndroidSmoke"),
+            backend.tasksToCheck(modules = setOf("walk"), skip = setOf("lint"), variant = "smoke").names(),
+        )
+    }
+
+    @Test
+    fun `a project without an Android module has no lint`() =runTestWithMdc {
         val project = AndroidTestProject(tempDir)
         project.write("project.yaml", "modules: [ tool ]")
         project.write("tool/module.yaml", "product: jvm/app")
@@ -176,10 +186,14 @@ class AndroidLintSelectionTest {
         .filterIsInstance<JvmCompileTask>()
         .mapTo(mutableSetOf()) { it.taskName.id.value }
 
-    private fun logged(level: String): List<String> =
-        Path(MDC.get(LogFileExtension.MDC_TEST_LOG_FILE_KEY)).readLines()
-            .filter { " $level " in it && "AmperBackend" in it }
-            .map { it.substringAfter("AmperBackend").trim() }
+    private fun loggedWarnings(): List<String> =
+        logLines().filter { " WARN " in it }.map { it.substringAfter("AmperBackend").trim() }
+
+    private fun modulesLeftOutOfLint(): List<String> =
+        logLines().filter { " INFO " in it && "AndroidLintSelectionKt" in it }
+            .map { it.substringAfter("AndroidLintSelectionKt").trim() }
+
+    private fun logLines(): List<String> = Path(MDC.get(LogFileExtension.MDC_TEST_LOG_FILE_KEY)).readLines()
 
     private suspend fun backendOfAndroidProjectWithDeviceTests(): AmperBackend {
         writeAndroidProject()
