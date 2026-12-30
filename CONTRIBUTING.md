@@ -134,7 +134,8 @@ bun fork/check.ts
 It compares your work, uncommitted files included, with the commit where your branch left `origin/no-gradle`. Set
 `BASE_SHA` to compare with another commit. Then it runs:
 
-- the tests of the scripts, if a file under `fork/` changed;
+- the tests of the scripts: all of them if a file under `fork/` changed, otherwise only the one that checks the names in
+  `fork/slow-tests.ts`;
 - `./kotlin build`;
 - the fast tests of each module with a changed file, and those of `repository-restrictions`, which hold the
   repository's own rules. A changed file that belongs to no module, such as `libs.versions.toml`, runs the fast tests of
@@ -145,12 +146,40 @@ A change to Markdown files alone builds and tests nothing.
 The check leaves out:
 
 - the [integration tests](#integration-tests) and every test tagged `slow`;
+- the [slow test classes](#slow-test-classes);
 - the tests of modules that only depend on a changed one;
 - the native executables, which have [their own command](#checking-the-native-executables);
 - [the comparison and the benchmark](#comparing-and-measuring-builds).
 
 Run what your change needs of these yourself, a module's tests with
 `./kotlin test -m <module> --include-classes <class>`, where `<class>` includes the package.
+
+### Slow test classes
+
+The check leaves out these test classes, which download libraries, Android SDK packages or JDKs. With them, the check of
+a pull request can take more than 10 minutes.
+
+| Test class | Module |
+| --- | --- |
+| `org.jetbrains.amper.dependency.resolution.BuildGraphTest` | `dependency-resolution` |
+| `org.jetbrains.amper.android.sdk.provisioning.AndroidSdkProviderTest` | `amper-android-sdk-provisioning` |
+| `org.jetbrains.amper.jdk.provisioning.JdkProviderTest` | `amper-jdk-provisioning` |
+| `org.jetbrains.amper.frontend.dr.resolver.DiagnosticsTest` | `dr` |
+| `org.jetbrains.amper.frontend.dr.resolver.ModuleDependenciesGraphMultiplatformTest` | `dr` |
+| `org.jetbrains.amper.frontend.dr.resolver.DependencyInsightsTest` | `dr` |
+
+If a file in the module of such a class changed, Markdown aside, the check runs a few tests of the class: those that
+`fork/slow-tests.ts` lists as its `keptTests`. If you rename or remove one of the classes or of these tests, update that
+file, or the check fails.
+
+When you add, rename or remove a class in `fork/slow-tests.ts`, update the table above too: the check doesn't compare
+them. A change to the `keptTests` needs only that file.
+
+After a change to what one of the classes tests, run the whole class yourself:
+
+```bash
+./kotlin test -m dr --include-classes org.jetbrains.amper.frontend.dr.resolver.DependencyInsightsTest
+```
 
 ### What GitHub runs
 
@@ -162,7 +191,7 @@ The workflow "Nightly" does both, every night on `no-gradle`. Its jobs run on Li
 
 | Job | What it runs |
 | --- | --- |
-| `Check of every module` | `bun fork/check.ts`, as if every file had changed |
+| `Check of every module` | `bun fork/check.ts --every-test`: the build, all tests of the scripts and the fast tests of every module, with the [slow test classes](#slow-test-classes) in full |
 | `Native executables` | [the build and every check of the native executables](#checking-the-native-executables) |
 | `Integration tests` | the tests of `amper-cli-test` and `amper-wrapper-test` that can run on Linux |
 
@@ -222,6 +251,8 @@ GRAALVM_HOME=/path/to/graalvm ./kotlin test -m amper-cli-test --include-classes 
 
 The tests of `amper-cli-test`, `amper-wrapper-test` and `amper-mobile-test` first build the distribution with the native
 executables, so they need what [that build](#with-the-native-executables) needs. Those of `amper-backend-test` don't.
+On Ubuntu, those of `amper-cli-test` also need the package `libcurl4-openssl-dev`: `CinteropTest` compiles against its
+headers.
 
 A pull request runs none of them, and [the nightly](#what-github-runs) only some. Run the others yourself: those of
 `amper-backend-test`, and on a Mac those that need macOS, which include all of `amper-mobile-test`.
