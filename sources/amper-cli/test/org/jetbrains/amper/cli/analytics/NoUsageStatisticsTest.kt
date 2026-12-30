@@ -1,5 +1,6 @@
 package org.jetbrains.amper.cli.analytics
 
+import org.jetbrains.amper.cli.cliCommand
 import org.jetbrains.amper.processes.ProcessInput
 import org.jetbrains.amper.processes.output.ProcessOutputMode
 import org.jetbrains.amper.processes.runProcess
@@ -13,7 +14,6 @@ import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.NullSource
 import org.junit.jupiter.params.provider.ValueSource
 import java.nio.file.Path
-import kotlin.io.path.Path
 import kotlin.io.path.createDirectories
 import kotlin.io.path.createParentDirectories
 import kotlin.io.path.div
@@ -73,17 +73,9 @@ class NoUsageStatisticsTest {
     private fun currentConsent(): String? = if (consentFile.exists()) consentFile.readText() else null
 
     private suspend fun runCliInTerminal(vararg args: String): String {
-        val java = Path(System.getProperty("java.home")) / "bin/java"
-        val cli = [
-            java.pathString,
-            "-Duser.home=${home.pathString}",
-            "-Dtinylog.configuration=tinylog.properties",
-            "org.jetbrains.amper.cli.MainKt",
-            "--shared-cache-dir=${sharedCache.pathString}",
-        ] + args
         val result = runProcess(
             workingDir = tempDir,
-            command = inPseudoTerminal(cli),
+            command = inPseudoTerminal(cliCommand(home, sharedCache, *args)),
             configureEnvironment = {
                 put("CLASSPATH", System.getProperty("java.class.path"))
                 put("TERM", "xterm")

@@ -90,6 +90,7 @@ dependencies:
   - $libs.kotlinx.datetime
   - $libs.teamcity.serviceMessages
   - jakarta.xml.bind:jakarta.xml.bind-api:2.3.2 # required by Android SDK tools but somehow not brought transitively
+  - $libs.ktor.client.okhttp
   - $libs.ktor.server.cio
   - $libs.ktor.server.core
   - $libs.ktor.server.sse

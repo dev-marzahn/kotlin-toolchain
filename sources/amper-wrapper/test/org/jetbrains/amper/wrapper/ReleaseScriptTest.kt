@@ -1,15 +1,14 @@
 package org.jetbrains.amper.wrapper
 
-import com.sun.net.httpserver.SimpleFileServer
 import org.jetbrains.amper.stdlib.hashing.sha256String
+import org.jetbrains.amper.test.server.ForkReleaseServer
+import org.jetbrains.amper.test.server.PublishedRelease
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.condition.DisabledOnOs
 import org.junit.jupiter.api.condition.OS
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
-import java.net.InetAddress
-import java.net.InetSocketAddress
 import java.nio.file.Path
 import kotlin.io.path.Path
 import kotlin.io.path.createDirectories
@@ -29,26 +28,21 @@ class ReleaseScriptTest {
     @TempDir
     private lateinit var tempDir: Path
 
-    private val releases by lazy { (tempDir / "releases").createDirectory() }
-
-    private val server by lazy {
-        val anyLocalPort = InetSocketAddress(InetAddress.getLoopbackAddress(), 0)
-        SimpleFileServer.createFileServer(anyLocalPort, releases.toRealPath(), SimpleFileServer.OutputLevel.NONE)
-    }
+    private lateinit var releases: ForkReleaseServer
 
     @BeforeEach
     fun startServer() {
-        server.start()
+        releases = ForkReleaseServer(tempDir)
     }
 
     @AfterEach
     fun stopServer() {
-        server.stop(0)
+        releases.close()
     }
 
     @Test
     fun `each system runs the archive made for it`() {
-        val release = publish(version = "100.0.0", tag = "v100.0.0")
+        val release = releases.publish(version = "100.0.0", tag = "v100.0.0")
         val project = projectPinning(release)
 
         val archiveBySystem = mapOf(
@@ -64,7 +58,7 @@ class ReleaseScriptTest {
 
     @Test
     fun `an archive with another checksum is refused`() {
-        val release = publish(version = "100.0.0", tag = "v100.0.0")
+        val release = releases.publish(version = "100.0.0", tag = "v100.0.0")
         val project = projectPinning(release)
         val archive = release.archive("macos-aarch64")
         val expectedChecksum = archive.sha256String()
@@ -79,7 +73,7 @@ class ReleaseScriptTest {
 
     @Test
     fun `a replaced canary is named, with the way to update`() {
-        val release = publish(version = "100.0.0+5.abc1234", tag = "canary")
+        val release = releases.publish(version = "100.0.0+5.abc1234", tag = "canary")
         val project = projectPinning(release)
         release.archive("linux-x64").deleteExisting()
 
@@ -92,7 +86,7 @@ class ReleaseScriptTest {
 
     @Test
     fun `a server that can't be reached is not taken for a missing version`() {
-        val project = projectPinning(publish(version = "100.0.0", tag = "v100.0.0"))
+        val project = projectPinning(releases.publish(version = "100.0.0", tag = "v100.0.0"))
 
         val run = project.runScript(system = "Linux x86_64", downloadRoot = "http://127.0.0.1:1")
 
@@ -102,8 +96,8 @@ class ReleaseScriptTest {
 
     @Test
     fun `two projects run their own versions at the same time`() {
-        val release = publish(version = "100.0.0", tag = "v100.0.0")
-        val canary = publish(version = "100.0.0+5.abc1234", tag = "canary")
+        val release = releases.publish(version = "100.0.0", tag = "v100.0.0")
+        val canary = releases.publish(version = "100.0.0+5.abc1234", tag = "canary")
 
         val releaseRun = projectPinning(release).startScript(system = "Linux x86_64")
         val canaryRun = projectPinning(canary).startScript(system = "Linux x86_64")
@@ -114,8 +108,8 @@ class ReleaseScriptTest {
 
     @Test
     fun `a canary and a nightly of one version stay installed side by side`() {
-        val canary = publish(version = "100.0.0+5.abc1234", tag = "canary")
-        val nightly = publish(version = "100.0.0+5.abc1234", tag = "nightly")
+        val canary = releases.publish(version = "100.0.0+5.abc1234", tag = "canary")
+        val nightly = releases.publish(version = "100.0.0+5.abc1234", tag = "nightly")
         val canaryProject = projectPinning(canary)
         val nightlyProject = projectPinning(nightly)
         assertRan(canary, "linux-x64", canaryProject.runScript(system = "Linux x86_64"))
@@ -128,8 +122,8 @@ class ReleaseScriptTest {
 
     @Test
     fun `a global script runs the release that the project's script pins`() {
-        val globalInstallation = projectPinning(publish(version = "100.1.0", tag = "v100.1.0"))
-        val release = publish(version = "100.0.0", tag = "v100.0.0")
+        val globalInstallation = projectPinning(releases.publish(version = "100.1.0", tag = "v100.1.0"))
+        val release = releases.publish(version = "100.0.0", tag = "v100.0.0")
         val project = projectPinning(release)
         (project / "project.yaml").writeText("modules: []")
 
@@ -140,8 +134,8 @@ class ReleaseScriptTest {
 
     @Test
     fun `the CLI is told which script pins the version that runs`() {
-        val globalInstallation = projectPinning(publish(version = "100.1.0", tag = "v100.1.0"))
-        val project = projectPinning(publish(version = "100.0.0", tag = "v100.0.0"))
+        val globalInstallation = projectPinning(releases.publish(version = "100.1.0", tag = "v100.1.0"))
+        val project = projectPinning(releases.publish(version = "100.0.0", tag = "v100.0.0"))
         (project / "project.yaml").writeText("modules: []")
         val outsideAnyProject = (tempDir / "outside").createDirectory()
 
@@ -154,7 +148,7 @@ class ReleaseScriptTest {
 
     @Test
     fun `a script that lacks the checksum of an archive says so`() {
-        val project = projectPinning(publish(version = "100.0.0", tag = "v100.0.0"))
+        val project = projectPinning(releases.publish(version = "100.0.0", tag = "v100.0.0"))
         val script = project / "kotlin"
         script.writeText(script.readText().replace(Regex("(?m)^kotlin_cli_linux_x64_sha256=.*"), "kotlin_cli_linux_x64_sha256="))
 
@@ -166,7 +160,7 @@ class ReleaseScriptTest {
 
     @Test
     fun `a version of JetBrains is refused unless a download root is set`() {
-        val globalInstallation = projectPinning(publish(version = "100.1.0", tag = "v100.1.0"))
+        val globalInstallation = projectPinning(releases.publish(version = "100.1.0", tag = "v100.1.0"))
         val project = (tempDir / "project of JetBrains").createDirectory()
         AmperWrappers.generate(project, amperVersion = "0.15.0", amperDistTgzSha256 = "a".repeat(64))
         (project / "project.yaml").writeText("modules: []")
@@ -177,35 +171,9 @@ class ReleaseScriptTest {
         assertContains(run.output, "Kotlin Toolchain v0.15.0 is not a release of this fork")
     }
 
-    private class PublishedRelease(val version: String, val tag: String, private val folder: Path) {
-        fun archive(system: String): Path = folder / "kotlin-cli-$version-$system.tgz"
-    }
-
-    private fun publish(version: String, tag: String): PublishedRelease {
-        val release = PublishedRelease(version, tag, folder = (releases / tag).createDirectory())
-        listOf("macos-aarch64", "linux-x64", "jvm").forEach { system ->
-            val distribution = tempDir / "distributions" / tag / system
-            val launcher = (distribution / "bin").createDirectories() / "launcher.sh"
-            launcher.writeText("echo \"\$KOTLIN_CLI_PINNING_SCRIPT\"\necho \"$tag $version $system \$*\"")
-            val archive = release.archive(system).pathString
-            val tar = ProcessBuilder("tar", "-czf", archive, "-C", distribution.pathString, "bin").inheritIO().start()
-            assertEquals(0, tar.waitFor())
-        }
-        return release
-    }
-
     private fun projectPinning(release: PublishedRelease): Path {
         val project = (tempDir / "project pinning ${release.tag}").createDirectory()
-        AmperWrappers.generate(
-            targetDir = project,
-            amperVersion = release.version,
-            amperDistTgzSha256 = release.archive("jvm").sha256String(),
-            release = GitHubRelease(
-                tag = release.tag,
-                macosAarch64Sha256 = release.archive("macos-aarch64").sha256String(),
-                linuxX64Sha256 = release.archive("linux-x64").sha256String(),
-            ),
-        )
+        release.copyScriptsTo(project)
         return project
     }
 
@@ -221,13 +189,13 @@ class ReleaseScriptTest {
     private fun Path.runScript(
         system: String,
         script: Path = this / "kotlin",
-        downloadRoot: String = "http://127.0.0.1:${server.address.port}",
+        downloadRoot: String = releases.url,
     ): ScriptRun = startScript(system, script, downloadRoot).await()
 
     private fun Path.startScript(
         system: String,
         script: Path = this / "kotlin",
-        downloadRoot: String = "http://127.0.0.1:${server.address.port}",
+        downloadRoot: String = releases.url,
     ): Process {
         val processBuilder = ProcessBuilder(script.pathString, "build").directory(toFile()).redirectErrorStream(true)
         processBuilder.environment() += mapOf(
