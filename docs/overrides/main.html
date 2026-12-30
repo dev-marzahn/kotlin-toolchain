@@ -1,29 +1,10 @@
 {% extends "base.html" %}
 
-{# See ../README.md#search-engines-seo for why dev pages are noindexed. #}
 {% block extrahead %}
   {{ super() }}
   {% if config.extra.docs_version_id == "dev" %}
     <meta name="robots" content="noindex, follow">
   {% endif %}
-{% endblock %}
-
-{% block analytics %}
-  <!-- Google Tag Manager -->
-  <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
-          new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
-      j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
-      'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-  })(window,document,'script','dataLayer','GTM-5P98');</script>
-  <!-- End Google Tag Manager -->
-{% endblock %}
-
-{% block header %}
-  <!-- Google Tag Manager (noscript) -->
-  <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-5P98"
-                    height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
-  <!-- End Google Tag Manager (noscript) -->
-  {{ super() }}
 {% endblock %}
 
 {# Warning banner shown when the version the user sees is not the one aliased as 'latest'.

@@ -194,17 +194,21 @@ private fun printInternalError(e: Throwable, logsDir: Path?) {
     printRedToStderr("\nInternal error:")
     e.printStackTrace()
 
-    val message = buildString {
-        append("\nPlease file a bug report at https://youtrack.jetbrains.com/newIssue?project=KTC")
-        if (logsDir != null) {
-            appendLine(", and attach your logs from $logsDir")
-        }
-    }
-    printRedToStderr(message)
+    printRedToStderr(internalErrorAdvice(logsDir))
 
     withoutConsoleLogging {
         logger.error("Internal error:", e)
     }
+}
+
+internal fun internalErrorAdvice(logsDir: Path?): String = buildString {
+    appendLine()
+    if (logsDir != null) {
+        appendLine("The logs are in $logsDir")
+    }
+    appendLine("If you can fix this, open a pull request against this fork of the Kotlin Toolchain.")
+    appendLine("Report it to JetBrains only if it also happens with their release.")
+    append("See https://github.com/dev-marzahn/kotlin-toolchain/blob/no-gradle/CONTRIBUTING.md")
 }
 
 private fun printRedToStderr(message: String) {
