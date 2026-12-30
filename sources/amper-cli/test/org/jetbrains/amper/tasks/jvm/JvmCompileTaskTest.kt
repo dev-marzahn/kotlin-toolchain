@@ -1,22 +1,31 @@
 package org.jetbrains.amper.tasks.jvm
 
+import org.jetbrains.amper.cli.UserReadableError
 import org.jetbrains.amper.frontend.TaskId
 import org.jetbrains.amper.tasks.DownloadCompilerPluginsTask
+import org.jetbrains.amper.tasks.ResolveExternalDependenciesTask
 import org.jetbrains.amper.tasks.android.AndroidTestProject
 import org.jetbrains.amper.tasks.android.testExecutionContext
 import org.jetbrains.amper.test.runTestWithMdc
 import org.junit.jupiter.api.io.TempDir
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
+import org.junit.jupiter.params.provider.ValueSource
 import java.nio.file.Path
+import kotlin.io.path.copyTo
 import kotlin.io.path.deleteExisting
+import kotlin.io.path.deleteRecursively
 import kotlin.io.path.div
 import kotlin.io.path.extension
+import kotlin.io.path.invariantSeparatorsPathString
 import kotlin.io.path.name
+import kotlin.io.path.readBytes
 import kotlin.io.path.readText
 import kotlin.io.path.walk
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNotEquals
 
 class JvmCompileTaskTest {
     @TempDir
@@ -70,15 +79,161 @@ class JvmCompileTaskTest {
         assertEquals("module", compileWithoutAndroidSdk(project, "compileAndroidRelease").resource("greeting.txt"))
     }
 
+    @ParameterizedTest
+    @ValueSource(
+        strings = [
+            "-Xplugin=<plugin>",
+            "-Xplugin <plugin>",
+            "-Xcompiler-plugin=<plugin>",
+            "-Xcompiler-plugin <plugin>",
+        ],
+    )
+    fun `a module naming a plugin no native compiler contains is compiled`(arguments: String) = runTestWithMdc {
+        val project = AndroidTestProject(tempDir)
+        project.write("project.yaml", "modules: [ app ]")
+        val plugin = downloadPlugin(project, "dataframe").invariantSeparatorsPathString
+        val quotedArguments = arguments.split(" ").map { "\"${it.replace("<plugin>", plugin)}\"" }
+        project.write(
+            "app/module.yaml",
+            """
+            product: jvm/lib
+            settings:
+              kotlin:
+                freeCompilerArgs: $quotedArguments
+            """,
+        )
+        project.write("app/src/Page.kt", "class Page")
+
+        assertEquals(setOf("Page.class"), compiledClasses(project))
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+        "jvm/lib, jvm: {}, compileJvm",
+        "android/app, android: { applicationId: com.example.app }, compileAndroidDebug",
+    )
+    fun `a replaced plugin jar compiles the module that names it again`(
+        product: String,
+        platformSettings: String,
+        compileTask: String,
+    ) = runTestWithMdc {
+        val project = AndroidTestProject(tempDir)
+        project.write("project.yaml", "modules: [ app ]")
+        val pluginChangingNothing = downloadPlugin(project, "dataframe")
+        val pluginChangingAssertions = downloadPlugin(project, "powerAssert")
+        val plugin = pluginChangingNothing.copyTo(tempDir / "plugin.jar")
+        project.write(
+            "app/module.yaml",
+            """
+            product: $product
+            settings:
+              $platformSettings
+              kotlin:
+                freeCompilerArgs:
+                  - "-Xplugin=${plugin.invariantSeparatorsPathString}"
+                  - "-P"
+                  - "plugin:org.jetbrains.kotlin.powerassert:function=kotlin.assert"
+            """,
+        )
+        project.write("app/src/Page.kt", "class Page { fun check(title: String) = assert(title.length == 3) }")
+        project.write("app/src/Book.kt", "class Book { fun check(title: String) = assert(title.length == 4) }")
+        val classesOfFirstPlugin = compileWithoutAndroidSdk(project, compileTask).classes()
+
+        pluginChangingAssertions.copyTo(plugin, overwrite = true)
+        val classesOfSecondPlugin = compileWithoutAndroidSdk(project, compileTask).classes()
+        val unchangedBuild = compileWithoutAndroidSdk(project, compileTask)
+        val classesOfCleanBuild = cleanClasses(project, compileTask)
+
+        assertNotEquals(classesOfFirstPlugin, classesOfCleanBuild)
+        assertEquals(classesOfCleanBuild, classesOfSecondPlugin)
+        assertEquals([], unchangedBuild.changes)
+
+        project.write("app/src/Page.kt", "class Page { fun check(title: String) = assert(title.length == 5) }")
+        val buildAfterEdit = compileWithoutAndroidSdk(project, compileTask)
+        val classesAfterEdit = buildAfterEdit.classes()
+
+        assertEquals(setOf("Page.class"), buildAfterEdit.changedClasses())
+        assertEquals(cleanClasses(project, compileTask), classesAfterEdit)
+    }
+
+    @Test
+    fun `a replaced plugin jar compiles the Java classes that use its Kotlin classes again`() = runTestWithMdc {
+        val project = AndroidTestProject(tempDir)
+        project.write("project.yaml", "modules: [ app ]")
+        val pluginChangingNothing = downloadPlugin(project, "dataframe")
+        val pluginOpeningClasses = downloadPlugin(project, "allOpen")
+        val plugin = pluginOpeningClasses.copyTo(tempDir / "plugin.jar")
+        project.write(
+            "app/module.yaml",
+            """
+            product: jvm/lib
+            settings:
+              java:
+                compileIncrementally: true
+              kotlin:
+                freeCompilerArgs:
+                  - "-Xplugin=${plugin.invariantSeparatorsPathString}"
+                  - "-P"
+                  - "plugin:org.jetbrains.kotlin.allopen:annotation=Open"
+            """,
+        )
+        project.write("app/src/Page.kt", "annotation class Open\n\n@Open class Page")
+        project.write("app/src/TitlePage.java", "class TitlePage extends Page {}")
+        assertEquals(setOf("Open.class", "Page.class", "TitlePage.class"), compiledClasses(project))
+
+        pluginChangingNothing.copyTo(plugin, overwrite = true)
+
+        val incrementalFailure = assertFailsWith<UserReadableError> { compiledClasses(project) }
+        (tempDir / "build").deleteRecursively()
+        val cleanFailure = assertFailsWith<UserReadableError> { compiledClasses(project) }
+
+        assertEquals("Task ':app:compileJvm' failed: Java compilation failed (see errors above)", cleanFailure.message)
+        assertEquals(cleanFailure.message, incrementalFailure.message)
+    }
+
+    private suspend fun cleanClasses(project: AndroidTestProject, compileTask: String): Map<String, Int> {
+        (tempDir / "build").deleteRecursively()
+        return compileWithoutAndroidSdk(project, compileTask).classes()
+    }
+
+    private suspend fun downloadPlugin(project: AndroidTestProject, setting: String): Path {
+        project.write(
+            "app/module.yaml",
+            """
+            product: jvm/lib
+            settings:
+              kotlin:
+                $setting: enabled
+            """,
+        )
+        val backend = project.backend()
+        val downloadTask = backend.taskGraph.nameToTask.values.first { it is DownloadCompilerPluginsTask }
+        val result = backend.runTask(downloadTask.taskName.id) as DownloadCompilerPluginsTask.Result
+        return result.plugins.single().classpath.single { "compiler-plugin" in it.name }
+    }
+
     private suspend fun compileWithoutAndroidSdk(project: AndroidTestProject, taskName: String): JvmCompileTask.Result {
         val backend = project.backend()
         val compileTask = backend.taskGraph.nameToTask.getValue(TaskId(":app:$taskName")) as JvmCompileTask
         val compilerTasks = backend.taskGraph.dependencies.getValue(compileTask.taskName.id)
             .map(backend.taskGraph.nameToTask::getValue)
-            .filter { it is ProvideJdkTask || it is ProvideKotlinToolchainsTask || it is DownloadCompilerPluginsTask }
+            .filter {
+                it is ProvideJdkTask ||
+                        it is ProvideKotlinToolchainsTask ||
+                        it is DownloadCompilerPluginsTask ||
+                        it is ResolveExternalDependenciesTask
+            }
         val compilers = backend.runTasks(compilerTasks.mapTo(mutableSetOf()) { it.taskName.id }).values.toList()
         return with(testExecutionContext()) { compileTask.run(compilers) } as JvmCompileTask.Result
     }
+
+    private fun JvmCompileTask.Result.classes(): Map<String, Int> = classesOutputRoots
+        .flatMap { it.walk() }
+        .filter { it.extension == "class" }
+        .associate { it.name to it.readBytes().contentHashCode() }
+
+    private fun JvmCompileTask.Result.changedClasses(): Set<String> =
+        changes.map { it.path.name }.filterTo(mutableSetOf()) { it.endsWith(".class") }
 
     private fun JvmCompileTask.Result.resource(name: String): String =
         classesOutputRoots.flatMap { it.walk() }.single { it.name == name }.readText()
