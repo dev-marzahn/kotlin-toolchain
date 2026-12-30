@@ -15,6 +15,8 @@ my-android-app/
 ├─ src/
 │  ├─ AndroidManifest.xml # (4)!
 │  ╰─ MainActivity.kt # (5)!
+├─ src@debug/ # (7)!
+│  ╰─ DebugTools.kt
 ├─ test/
 │  ╰─ MainTest.kt
 ├─ module.yaml
@@ -27,3 +29,4 @@ my-android-app/
 4. The manifest file of your application.
 5. An activity (screen) of your application.
 6. Optional configuration for R8 code shrinking and obfuscation. See [code shrinking](/user-guide/product-types/android-app.md#code-shrinking).
+7. Optional code for one variant. `assets`, `jniLibs`, `res` and `resources` can have such a folder too. See [folders of one variant](/user-guide/product-types/android-app.md#folders-of-one-variant).
