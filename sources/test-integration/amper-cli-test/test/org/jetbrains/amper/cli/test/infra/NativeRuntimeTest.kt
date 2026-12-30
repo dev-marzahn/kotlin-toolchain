@@ -5,8 +5,10 @@ import org.jetbrains.amper.cli.test.utils.assertStderrContains
 import org.jetbrains.amper.cli.test.utils.runSlowTest
 import org.junit.jupiter.api.Tag
 import java.nio.file.Path
+import kotlin.io.path.createFile
 import kotlin.io.path.createParentDirectories
 import kotlin.io.path.div
+import kotlin.io.path.pathString
 import kotlin.io.path.writeText
 import kotlin.test.Test
 
@@ -42,6 +44,7 @@ class NativeRuntimeTest : CliTestBase() {
 
     @Test
     fun `a CLI that may not use the JVM refuses unknown plugins of the native compiler`() = runSlowTest {
+        val plugin = (tempRoot / "unknown-plugin.jar").createFile()
         val projectDir = newProject(
             module = """
                 product:
@@ -49,7 +52,7 @@ class NativeRuntimeTest : CliTestBase() {
                   platforms: [ macosArm64, linuxX64 ]
                 settings:
                   kotlin:
-                    freeCompilerArgs: [ "-Xplugin=unknown-plugin.jar" ]
+                    freeCompilerArgs: [ "-Xplugin=${plugin.pathString}" ]
             """.trimIndent(),
             sourceFile = "Greeting.kt",
             source = "fun greeting() = \"Hello\"",
@@ -57,7 +60,7 @@ class NativeRuntimeTest : CliTestBase() {
         assertRefusesTheJvm(
             projectDir = projectDir,
             command = ["build"],
-            reason = "the bundled Kotlin/Native compiler doesn't support the option -Xplugin=unknown-plugin.jar",
+            reason = "the bundled Kotlin/Native compiler doesn't contain the plugin ${plugin.pathString}",
         )
     }
 
