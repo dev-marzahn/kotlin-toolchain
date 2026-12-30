@@ -1,5 +1,6 @@
 modules:
   - app
+  - app-with-plugin-classpath
   - core
   - distribution-plugin
   - lib

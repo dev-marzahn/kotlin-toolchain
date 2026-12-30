@@ -3,6 +3,7 @@ modules:
   - app2
   - app3
   - build-konfig-plugin
+  - plugin-consumer
 
 plugins:
   - ./build-konfig-plugin

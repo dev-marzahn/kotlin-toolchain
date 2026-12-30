@@ -99,6 +99,29 @@ class PluginsTest : CliTestBase() {
     }
 
     @Test
+    fun `an app that depends on a plugin module has the plugin API at runtime`() = runSlowTest {
+        runCli(
+            projectDir = testProject("extensibility/single-local-plugin"),
+            "run", "-m", "plugin-consumer",
+        ).assertStdoutContains("Hello from the consumer, with org.jetbrains.amper.plugins.TaskAction")
+    }
+
+    @Test
+    fun `a classpath of a plugin module and a library has the plugin API`() = runSlowTest {
+        val classpathLine = runCli(
+            projectDir = testProject("extensibility/distribution"),
+            "task", ":app-with-plugin-classpath:build@distribution-plugin",
+        )
+            .extractCustomTaskStdout("app-with-plugin-classpath", "build", "distribution-plugin")
+            .lines()
+            .single { it.startsWith("classpath plugin-and-library.resolvedFiles") }
+
+        assertContains(classpathLine, "distribution-plugin-jvm.jar")
+        assertContains(classpathLine, "kotlinpoet-jvm-2.2.0.jar")
+        assertContains(classpathLine, "amper-extensibility-api")
+    }
+
+    @Test
     fun `sources injection test`() = runSlowTest {
         val r1 = runCli(
             projectDir = testProject("extensibility/sources"),

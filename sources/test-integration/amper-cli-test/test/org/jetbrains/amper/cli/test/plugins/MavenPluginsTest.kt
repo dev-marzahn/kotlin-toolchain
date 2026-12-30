@@ -58,6 +58,20 @@ class MavenPluginsTest : CliTestBase() {
     }
 
     @Test
+    fun `surefire runs the tests of a plugin module with the plugin API`() = runSlowTest {
+        runCli(
+            projectDir = testProject("extensibility-maven/surefire-plugin-toolchain-plugin"),
+            "task", ":plugin:maven-surefire-plugin.test",
+        ).assertStdoutContains("Hello from the plugin's test, with org.jetbrains.amper.plugins.TaskAction")
+    }
+
+    @Test
+    fun `surefire runs the tests of an app that depends on a plugin module with the plugin API`() = runSlowTest {
+        `run app-maven-surefire-plugin-test task`("surefire-plugin-toolchain-plugin")
+            .assertStdoutContains("Hello from the app's test, with org.jetbrains.amper.plugins.TaskAction")
+    }
+
+    @Test
     fun `surefire plugin test goal executes with junit assertion and test fails`() = runSlowTest {
         `run app-maven-surefire-plugin-test task`("surefire-plugin-junit-assertion", expectedExitCode = 1)
             .assertStderrContains("expected: <foo> but was: <bar>")

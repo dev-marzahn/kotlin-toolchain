@@ -119,10 +119,11 @@ plugins:
       "kotlin-build-tools-compat": [ $libs.kotlin.buildToolsCompat ]
     extraFilteredClasspaths:
       "extensibility-api":
-        classpath:
-          - //sources/extensibility/amper-extensibility-api
-          - //sources/extensibility/amper-extensibility-sdk-stub
-        includeIfFileNameContains: [ amper-extensibility ]
+        classpath: [ //sources/extensibility/amper-extensibility-api ]
+        includeIfFileNameContains: [ amper-extensibility-api ]
+      "extensibility-sdk-stub":
+        classpath: [ //sources/extensibility/amper-extensibility-sdk-stub ]
+        includeIfFileNameContains: [ amper-extensibility-sdk-stub ]
       "kotlin-abi-plugin":
         classpath: [ $libs.kotlin.plugins.abiGen ]
         includeIfFileNameContains: [ jvm-abi-gen ]
