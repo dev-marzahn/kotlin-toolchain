@@ -22,10 +22,10 @@ internal class NativeImage(
     val options: List<String> = emptyList(),
 )
 
-internal fun NativeImage.build(executable: Path) {
+internal fun NativeImage.build(executable: Path, environment: Map<String, String> = System.getenv()) {
     val compressedProfile = configurationDir / "profile.iprof.gz"
     if (!compressedProfile.exists()) {
-        runNativeImage(command(executable))
+        runNativeImage(command(executable, environment))
         return
     }
     val profile = createTempFile(suffix = ".iprof")
@@ -33,7 +33,7 @@ internal fun NativeImage.build(executable: Path) {
         GZIPInputStream(compressedProfile.inputStream()).use { input ->
             profile.outputStream().use { input.copyTo(it) }
         }
-        runNativeImage(command(executable, "--pgo=$profile"))
+        runNativeImage(command(executable, environment, "--pgo=$profile"))
     } finally {
         profile.deleteIfExists()
     }
@@ -47,9 +47,13 @@ private fun runNativeImage(command: List<String>) {
     check(exitCode == 0) { "native-image failed with exit code $exitCode" }
 }
 
-private fun NativeImage.command(executable: Path, vararg profileOptions: String): List<String> = buildList {
+private fun NativeImage.command(
+    executable: Path,
+    environment: Map<String, String>,
+    vararg profileOptions: String,
+): List<String> = buildList {
     val metadataDirs = configurationDir.listDirectoryEntries().filter { it.isDirectory() } + sharedMetadataDirs
-    add((graalVmHome() / "bin" / "native-image").pathString)
+    add((graalVmHome(environment) / "bin" / "native-image").pathString)
     add("--no-fallback")
     add("-H:+UnlockExperimentalVMOptions")
     add("-H:ConfigurationFileDirectories=${metadataDirs.joinToString(",") { it.pathString }}")
@@ -59,6 +63,7 @@ private fun NativeImage.command(executable: Path, vararg profileOptions: String)
     add("--enable-url-protocols=http,https")
     add("-J--sun-misc-unsafe-memory-access=allow")
     addAll(memoryOptionsFor16GigabyteMachines)
+    environment["BUILD_SLOT_CPUS"]?.let { add("--parallelism=$it") }
     addAll(profileOptions)
     addAll(options)
     add("-cp")
@@ -68,6 +73,6 @@ private fun NativeImage.command(executable: Path, vararg profileOptions: String)
     add(mainClass)
 }
 
-private fun graalVmHome(): Path = Path(checkNotNull(System.getenv("GRAALVM_HOME")) {
+private fun graalVmHome(environment: Map<String, String>): Path = Path(checkNotNull(environment["GRAALVM_HOME"]) {
     "GRAALVM_HOME must point to GraalVM 25 or newer to build the native executables"
 })
