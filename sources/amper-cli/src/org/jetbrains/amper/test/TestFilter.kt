@@ -178,10 +178,15 @@ internal fun List<TestFilter>.tagFiltersWouldMatchUntaggedTests(): Boolean {
 private fun TestFilter.TagExpression.wouldMatchUntaggedTest(): Boolean =
     parsedExpression.matches(tags = [])
 
+internal val TestFilter.SpecificTestInclude.classFqn: String
+    get() = listOfNotNull(suiteFqn, nestedClassName).joinToString("/")
+
 internal val TestFilter.SpecificTestInclude.binaryClassName: String
-    get() = listOfNotNull(suiteFqn, nestedClassName).joinToString("/").slashToDollar()
+    get() = classFqn.slashToDollar()
 
 internal fun String.slashToDollar(): String = replace('/', '$')
+
+internal fun String.slashToDot(): String = replace('/', '.')
 
 internal fun String.wildcardsToRegex(): String {
     val wildcardPattern = this
