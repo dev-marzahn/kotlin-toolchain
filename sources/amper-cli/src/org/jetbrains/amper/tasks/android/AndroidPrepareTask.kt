@@ -50,6 +50,9 @@ internal class AndroidPrepareTask(
     override val executionPool: ExecutionPool
         get() = ExecutionPool.CpuIntensive
 
+    private val googleServicesResources: Path?
+        get() = (taskOutputRoot.path / "google-services-res").takeIf { app.googleServicesConfiguration.exists() }
+
     context(executionContext: TaskGraphExecutionContext)
     override suspend fun run(dependenciesResult: List<TaskResult>): Result {
         val androidJar = dependenciesResult.androidJar()
@@ -80,18 +83,9 @@ internal class AndroidPrepareTask(
                 linkResources(Aapt2(buildTools), androidJar, buildTools, mergedManifest, aars, appResources, linkedResources)
                 writeRClasses(app.identity.namespace, appResources, linkedResources.symbols, aars, rClasses)
             }
-            IncrementalCache.ExecutionResult(
-                [
-                    linkedResources.archive,
-                    linkedResources.symbols,
-                    linkedResources.keepRules,
-                    rClasses,
-                    mergedManifest,
-                    manifestOrigins,
-                ],
-            )
+            IncrementalCache.ExecutionResult([taskOutputRoot.path])
         }
-        return Result(linkedResources, rClasses, mergedManifest, manifestOrigins)
+        return Result(linkedResources, rClasses, mergedManifest, manifestOrigins, googleServicesResources)
     }
 
     private fun checkRequirements(aars: List<ExtractedAar>) = checkAarMetadata(
@@ -131,8 +125,7 @@ internal class AndroidPrepareTask(
         val directories = app.foldersByDecreasingPriority.asReversed()
             .map { it.androidResources }
             .filter { it.isDirectory() }
-        if (!app.googleServicesConfiguration.exists()) return directories
-        val googleServicesResources = taskOutputRoot.path / "google-services-res"
+        val googleServicesResources = googleServicesResources ?: return directories
         writeGoogleServicesResources(app.googleServicesConfiguration, app.identity.applicationId, googleServicesResources)
         return [googleServicesResources] + directories
     }
@@ -177,6 +170,7 @@ internal class AndroidPrepareTask(
         val rClasses: Path,
         val mergedManifest: Path,
         val manifestOrigins: Path,
+        val googleServicesResources: Path?,
     ) : TaskResult, ClasspathProvider {
         override val compileClasspath: List<Path>
             get() = [rClasses]

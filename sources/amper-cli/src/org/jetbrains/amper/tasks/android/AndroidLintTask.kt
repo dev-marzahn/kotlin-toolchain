@@ -49,7 +49,7 @@ internal class AndroidLintTask(
 ) : ArtifactTaskBase(), ModuleAware, BuildVariantAware {
     override val module: AmperModule = target.module
     val isOfApp: Boolean = target.type == LintModuleType.Application
-    val usedModules:Set<AmperModule> = classpaths.modules
+    val usedModules: Set<AmperModule> = classpaths.modules
 
     override val executionPool: ExecutionPool
         get() = ExecutionPool.IoIntensive
@@ -102,7 +102,7 @@ internal class AndroidLintTask(
             compileClasspath = classpath.compile,
             runtimeClasspath = classpath.runtime,
             debuggable = variant.buildType == BuildType.Debug,
-            shrunk = target.shrunk,
+            shrunk = isOfApp && variant.buildType == BuildType.Release,
             coreLibraryDesugaring = android.desugaring.enabled,
         )
     }
