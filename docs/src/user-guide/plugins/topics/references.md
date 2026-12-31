@@ -127,7 +127,7 @@ tasks:
 | `module.name`              | `string`                                                      | Module display name.                                                                                                  |
 | `module.rootDir`           | `path`                                                        | Absolute path to the module root (where `module.yaml` is).                                                            |
 | `module.runtimeClasspath`  | `Classpath`                                                   | Resolved runtime classpath (JVM, main).                                                                               |
-| `module.compileClasspath`  | `Classpath`                                                   | Compile classpath plus the module’s compilation result.                                                               |
+| `module.compileClasspath`  | `Classpath`                                                   | Resolved compile classpath (JVM, main), without the JARs of the module and of the local modules it depends on.        |
 | `module.kotlinJavaSources` | `ModuleSources`                                               | Kotlin and Java sources (JVM, main).                                                                                  |
 | `module.resources`         | `ModuleSources`                                               | Resources (JVM, main).                                                                                                |
 | `module.jar`               | `CompilationArtifact`                                         | Compiled JAR (JVM, main).                                                                                             |

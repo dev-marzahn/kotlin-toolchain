@@ -1,0 +1,15 @@
+product: jvm/lib
+
+description: The program that runs the tasks of plugins in a Java process of its own, and what it exchanges with the CLI.
+
+apply:
+  - //sources/common.module-template.yaml
+
+dependencies:
+  - //sources/libraries/serialization-extended
+  - $kotlin.reflect
+  - $kotlin.serialization.json
+
+settings:
+  kotlin:
+    serialization: enabled

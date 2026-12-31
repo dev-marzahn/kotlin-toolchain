@@ -16,11 +16,17 @@ fun task() {
     if (classLoader !== Thread.currentThread().contextClassLoader) {
         error("ClassLoader mismatch!")
     }
-    val amperInternals = try {
-        classLoader.loadClass("org.jetbrains.amper.tasks.custom.TaskFromPlugin")
-        error("Amper internals should not be acccessible!")
-    } catch (e: ClassNotFoundException) {
-        // Expected!
-    }
+    checkNotAccessible(classLoader, "org.jetbrains.amper.tasks.custom.TaskFromPlugin")
+    checkNotAccessible(classLoader, "org.jetbrains.amper.plugins.runner.MainKt")
     println("Everything is in order")
+}
+
+private fun checkNotAccessible(classLoader: ClassLoader, className: String) {
+    val isAccessible = try {
+        classLoader.loadClass(className)
+        true
+    } catch (_: ClassNotFoundException) {
+        false
+    }
+    check(!isAccessible) { "$className should not be accessible!" }
 }

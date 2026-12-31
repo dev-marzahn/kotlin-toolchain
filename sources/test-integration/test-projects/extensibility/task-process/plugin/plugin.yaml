@@ -1,0 +1,38 @@
+tasks:
+  describe:
+    action: !com.example.describe
+      text: "one\ntwo \"quoted\" ü"
+      count: 7
+      flag: true
+      names: [ first, second ]
+      ports: { http: 80, https: 443 }
+      owner: ${pluginSettings.owner}
+      directory: ${module.rootDir}/src
+      sources: ${module.kotlinJavaSources}
+      classpath: ${module.runtimeClasspath}
+      jar: ${module.jar}
+  linger:
+    action: !com.example.linger {}
+  lingerAndFail:
+    action: !com.example.lingerAndFail {}
+  leaveThread:
+    action: !com.example.leaveThread
+      marker: ${taskOutputDir}/marker
+  waitForLeftThread:
+    action: !com.example.waitForLeftThread
+      marker: ${tasks.leaveThread.action.marker}
+  exit:
+    action: !com.example.exit {}
+  exitToo:
+    action: !com.example.exit {}
+  exitAsWell:
+    action: !com.example.exit {}
+  exitWithChild:
+    action: !com.example.exitWithChild {}
+  waitForever:
+    action: !com.example.waitForever {}
+
+checks:
+  - exit
+  - exitToo
+  - exitAsWell

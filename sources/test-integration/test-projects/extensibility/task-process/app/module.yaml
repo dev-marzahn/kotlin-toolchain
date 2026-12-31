@@ -1,0 +1,8 @@
+product: jvm/app
+
+plugins:
+  plugin:
+    enabled: true
+    owner:
+      name: Ada
+      level: High

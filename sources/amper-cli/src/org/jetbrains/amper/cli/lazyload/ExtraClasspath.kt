@@ -38,6 +38,7 @@ internal fun findDistributionFile(relativePath: String): Path? =
  */
 internal enum class ExtraClasspath(private val classpathName: String) {
     PLUGINS_PROCESSOR(classpathName = "plugins-processor"),
+    PLUGIN_TASK_RUNNER(classpathName = "plugin-task-runner"),
     EXTENSIBILITY_API(classpathName = "extensibility-api"),
     EXTENSIBILITY_SDK_STUB(classpathName = "extensibility-sdk-stub"),
     AMPER_JIC_RUNNER(classpathName = "amper-jic-runner"),

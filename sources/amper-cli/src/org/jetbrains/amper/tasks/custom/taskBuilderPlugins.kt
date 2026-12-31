@@ -25,6 +25,7 @@ fun ProjectTasksBuilder.setupTasksFromPlugins(moduleDependenciesMap: Map<AmperMo
         return
     }
 
+    val pluginTaskProcesses = PluginTaskProcesses(context.processRunner, context.jdkProvider)
     allModules().withEach {
         module.tasksFromPlugins.forEach { taskDescription ->
             val taskDependencies = mutableListOf<TaskName<*>>()
@@ -105,6 +106,7 @@ fun ProjectTasksBuilder.setupTasksFromPlugins(moduleDependenciesMap: Map<AmperMo
                     description = taskDescription,
                     buildOutputRoot = context.buildOutputRoot,
                     terminal = context.terminal,
+                    pluginTaskProcesses = pluginTaskProcesses,
                     incrementalCache = context.incrementalCache,
                     compilationResults = buildMap {
                         for (request in taskDescription.requestedCompilationArtifacts) {
