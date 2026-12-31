@@ -251,14 +251,20 @@ that the JVM target uses, such as `src` and `src@jvm`, and the JAR, classes and 
 - the compiled code of another target;
 - the classpath of another target or of the tests.
 
-`PlatformSources` covers the sources and resources of every target, main and test, see
-[Requesting the sources of every platform](#requesting-the-sources-of-every-platform). A plugin can't request the compiled
-code or the classpath of another target or of the tests.
+Other types cover more. This is what a plugin can request for each platform, for the main code and for the tests:
+
+| Request                                                                                                                                         | JVM           | Android       | Other platforms |
+|-------------------------------------------------------------------------------------------------------------------------------------------------|---------------|---------------|-----------------|
+| Sources and resources, with [`PlatformSources`](#requesting-the-sources-of-every-platform)                                                      | main and test | main and test | main and test   |
+| Compile classpath, with [`PlatformClasspaths`](#requesting-the-compile-classpaths-of-jvm-and-android-code)                                      | main and test | main and test | no              |
+| Compile classpath without the project's own modules, with [`Classpath`](#requesting-classpathad-hoc-dependency-resolution) and `scope: compile` | main          | no            | no              |
+| Runtime classpath, with [`Classpath`](#requesting-classpathad-hoc-dependency-resolution)                                                        | main          | no            | no              |
+| JAR or classes, with [`CompilationArtifact`](#requesting-a-module-compilation-result)                                                           | main          | no            | no              |
 
 In a module without a JVM target, such as one for only Android and iOS, `ModuleSources` has no source directories, not even
-`src`, and the build warns about it when the requesting task runs. If a plugin enabled in such a module requests
-`${module.jar}`, `${module.classes}` or `${module.runtimeClasspath}`, every command that runs tasks fails. If it requests
-`${module.compileClasspath}`, only the commands that run the requesting task fail.
+`src`, and the build warns about it when the requesting task runs. If a plugin requests the JAR, the classes or a `Classpath`
+of such a module, the requesting task fails. The error names the task, the module and the property in `plugin.yaml`. Commands
+that don't need the task work.
 
 ### Requesting layout-agnostic module sources
 
@@ -397,6 +403,65 @@ but one can also construct a `Classpath` spec to request an ad hoc dependency re
 
         1.    A convenience value for the `#!yaml { dependencies: [ ${module.self} ], scope: runtime }`
         2.    Resolves arbitrary dependencies (local, Maven) in the specified scope (`runtime` by default)
+
+### Requesting the compile classpaths of JVM and Android code
+
+A tool that resolves types in the sources needs the classes that the code is compiled against. To get them for the JVM and
+Android code of a module, main and test, use the built‑in `org.jetbrains.amper.plugins.PlatformClasspaths` configurable. With
+only `from` set, it covers every compile classpath that the module has, so the same `plugin.yaml` works in modules with
+different platforms. In a module with neither platform, the list of classpaths is empty.
+
+!!! example
+
+    === "typeChecker.kt"
+        ```kotlin
+        @TaskAction
+        fun typeChecker(
+            @Input sources: PlatformSources,
+            @Input classpaths: PlatformClasspaths,
+        ) {
+            for (classpath in classpaths.classpaths) {
+                val checkedSources = sources.sources.single {
+                    it.platform == classpath.platform && it.compilation == classpath.compilation
+                }
+                println("${classpath.platform} ${classpath.compilation}:")
+                println("  sources: ${checkedSources.sourceDirectories}")
+                println("  classpath: ${classpath.resolvedFiles}")
+            }
+        }
+        ```
+    === "plugin.yaml"
+        ```yaml
+        tasks:
+          check:
+            action: !typeChecker
+              sources:
+                from: ${module.self}
+              classpaths:
+                from: ${module.self}
+        ```
+
+`PlatformClasspaths` has these properties besides `from`:
+
+| Property       | Default                                      | Description                    |
+|----------------|----------------------------------------------|--------------------------------|
+| `platforms`    | `jvm` and `android`, if the module has them  | `jvm`, `android` or both.      |
+| `compilations` | both                                         | `main`, `test` or both.        |
+
+The task gets one element in `classpaths` for each platform and compilation. Its `resolvedFiles` are JARs and directories with
+the classes of:
+
+- the external dependencies;
+- the modules in the project that the code depends on;
+- the Android platform, for Android code;
+- the main code of the module, for tests.
+
+Requesting them compiles the modules that the classpath contains.
+
+For Android, the whole classpath is that of the `debug` variant, libraries included. `PlatformSources` returns the folders of
+all variants, so sources in a folder of another variant, such as `src@release`, may need classes that the classpath lacks.
+
+If `platforms` names a platform that the module has no compile classpath for, the task fails.
 
 ### Requesting a module compilation result
 

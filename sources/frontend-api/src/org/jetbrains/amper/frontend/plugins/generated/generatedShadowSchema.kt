@@ -76,6 +76,23 @@ public class ShadowCompilationArtifact : SchemaNode() {
 
 /**
  * Generated!
+ * Shadow for `org.jetbrains.amper.plugins.CompilationClasspath`
+ */
+@SchemaDoc(doc = "The compile classpath that belongs to one [platform], either to its main code or to its tests.\nOnly comes from [PlatformClasspaths.classpaths], a plugin can't use it in its own configuration.\n\n")
+public class ShadowCompilationClasspath : SchemaNode() {
+    @IgnoreForSchema
+    public lateinit var platform: ShadowPlatform
+
+    @IgnoreForSchema
+    public lateinit var compilation: ShadowCompilationType
+
+    @IgnoreForSchema
+    @SchemaDoc(doc = "JARs and directories with the classes of all dependencies, also of other modules in the project.\n\nFor tests, this includes the main classes of the module.\nFor Android, this includes the classes of the Android platform. All classes, also those of libraries, are\nthe ones that the `debug` variant uses. Sources in the folders of other variants may need classes that are\nmissing here.")
+    public lateinit var resolvedFiles: List<Path>
+}
+
+/**
+ * Generated!
  * Shadow for `org.jetbrains.amper.plugins.CompilationSources`
  */
 @SchemaDoc(doc = "The source directories that belong to one [platform], either to its main code or to its tests.\nOnly comes from [PlatformSources.sources], a plugin can't use it in its own configuration.\n\n")
@@ -152,6 +169,29 @@ public class ShadowModuleSources : SchemaNode() {
     @IgnoreForSchema
     @SchemaDoc(doc = "Resulting source directories for the [module][from].\nNot all of them may exist.")
     public lateinit var sourceDirectories: List<Path>
+}
+
+/**
+ * Generated!
+ * Shadow for `org.jetbrains.amper.plugins.PlatformClasspaths`
+ */
+@SchemaDoc(doc = "Use to get the compile classpaths of a [module][from] for its JVM and Android code, of the main code and of the\ntests. Code for other platforms has no compile classpath.\n\nWith only [from] set, it covers every compile classpath that the module has.")
+public class ShadowPlatformClasspaths : SchemaNode() {
+    @CanBeReferenced
+    @SchemaDoc(doc = "Module to get compile classpaths for.")
+    public val from: ShadowDependencyLocal by nested()
+
+    @CanBeReferenced
+    @SchemaDoc(doc = "Platforms to get compile classpaths for: `jvm`, `android` or both. If empty, those that the [module][from] has.\nThe task fails if this list has a platform that the module has no compile classpath for.")
+    public val platforms: List<ShadowPlatform> by value(default = emptyList())
+
+    @CanBeReferenced
+    @SchemaDoc(doc = "Whether to get the classpath of the main code, of the tests or both. If empty, both.")
+    public val compilations: List<ShadowCompilationType> by value(default = emptyList())
+
+    @IgnoreForSchema
+    @SchemaDoc(doc = "The compile classpaths, with one element for each requested platform and compilation.\nThe source directories it belongs to are in the element of [PlatformSources.sources] with the same platform and\ncompilation.")
+    public lateinit var classpaths: List<ShadowCompilationClasspath>
 }
 
 /**
@@ -279,10 +319,12 @@ public object ShadowMaps {
     public val PublicInterfaceToShadowNodeClass: Map<String, KClass<*>> = mapOf(
             "org.jetbrains.amper.plugins.Classpath" to ShadowClasspath::class,
             "org.jetbrains.amper.plugins.CompilationArtifact" to ShadowCompilationArtifact::class,
+            "org.jetbrains.amper.plugins.CompilationClasspath" to ShadowCompilationClasspath::class,
             "org.jetbrains.amper.plugins.CompilationSources" to ShadowCompilationSources::class,
             "org.jetbrains.amper.plugins.Dependency.Local" to ShadowDependencyLocal::class,
             "org.jetbrains.amper.plugins.Dependency.Maven" to ShadowDependencyMaven::class,
             "org.jetbrains.amper.plugins.ModuleSources" to ShadowModuleSources::class,
+            "org.jetbrains.amper.plugins.PlatformClasspaths" to ShadowPlatformClasspaths::class,
             "org.jetbrains.amper.plugins.PlatformSources" to ShadowPlatformSources::class,
             "org.jetbrains.amper.plugins.Dependency" to ShadowDependency::class,
             "org.jetbrains.amper.plugins.CompilationArtifact.Kind" to ShadowCompilationArtifactKind::class,
@@ -295,10 +337,12 @@ public object ShadowMaps {
     public val ShadowNodeClassToPublicReflectionName: Map<KClass<*>, String> = mapOf(
             ShadowClasspath::class to "org.jetbrains.amper.plugins.Classpath",
             ShadowCompilationArtifact::class to "org.jetbrains.amper.plugins.CompilationArtifact",
+            ShadowCompilationClasspath::class to "org.jetbrains.amper.plugins.CompilationClasspath",
             ShadowCompilationSources::class to "org.jetbrains.amper.plugins.CompilationSources",
             ShadowDependencyLocal::class to "org.jetbrains.amper.plugins.Dependency${'$'}Local",
             ShadowDependencyMaven::class to "org.jetbrains.amper.plugins.Dependency${'$'}Maven",
             ShadowModuleSources::class to "org.jetbrains.amper.plugins.ModuleSources",
+            ShadowPlatformClasspaths::class to "org.jetbrains.amper.plugins.PlatformClasspaths",
             ShadowPlatformSources::class to "org.jetbrains.amper.plugins.PlatformSources",
             ShadowDependency::class to "org.jetbrains.amper.plugins.Dependency",
             ShadowCompilationArtifactKind::class to "org.jetbrains.amper.plugins.CompilationArtifact${'$'}Kind",

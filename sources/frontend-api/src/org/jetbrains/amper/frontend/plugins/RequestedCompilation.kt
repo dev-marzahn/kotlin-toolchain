@@ -12,8 +12,11 @@ class RequestedCompilation(
     val platform: ShadowPlatform,
     val type: ShadowCompilationType,
 ) {
+    val isTest: Boolean
+        get() = type == ShadowCompilationType.Test
+
     val fragments: List<Fragment>
-        get() = module.fragmentsTargeting(platform.inModel, isTest = type == ShadowCompilationType.Test)
+        get() = module.fragmentsTargeting(platform.inModel, isTest)
 }
 
 fun AmperModule.requestedCompilations(

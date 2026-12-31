@@ -25,7 +25,6 @@ import org.jetbrains.amper.tasks.compose.isComposeEnabledFor
 import org.jetbrains.amper.tasks.composeHotReloadMode
 import org.jetbrains.amper.tasks.getModuleDependencies
 import org.jetbrains.amper.tasks.java.JavaAnnotationProcessorClasspathTask
-import org.jetbrains.amper.tasks.ksp.KspTask
 import org.jetbrains.amper.tasks.maven.AfterMavenPhaseTask
 import org.jetbrains.amper.tasks.maven.KnownMavenPhase
 
@@ -51,24 +50,7 @@ fun ProjectTasksBuilder.setupJvmTasks(moduleDependenciesMap: Map<AmperModule, Mo
                     processRunner = context.processRunner,
                     terminal = context.terminal,
                     openTelemetry = context.openTelemetry,
-                    classpathElements = buildList {
-                        add(dependOn(ResolveExternalDependenciesTask.Name(Compilation(module, platform, isTest))))
-                        if (isTest) {
-                            // test compilation depends on main classes
-                            add(dependOn(JvmCompileTask.Name(Compilation(module, platform, isTest = false))))
-                        }
-                        val moduleDependencies = moduleDependenciesMap[module]!!
-                        moduleDependencies.getModuleDependencies(
-                            isTest = isTest,
-                            platform = platform,
-                            dependencyReason = ResolutionScope.COMPILE,
-                        ).forEach {
-                            add(dependOn(JvmCompileTask.Name(Compilation(it, platform, isTest = false))))
-                        }
-                        if (fragments.any { it.settings.kotlin.ksp.enabled }) {
-                            add(dependOn(KspTask.Name(Compilation(module, platform, isTest))))
-                        }
-                    },
+                    classpathElements = compileClasspathOf(this@withEach),
                     jdkDependency = dependOn(ProvideJdkTask.Name(module.jdkSettings)),
                     kotlinToolchainsDependency = dependOn(ProvideKotlinToolchainsTask.Name(leafFragment.settings.kotlin.version)),
                     compilerPluginsDependency = dependOn(DownloadCompilerPluginsTask.Name(leafFragment)),

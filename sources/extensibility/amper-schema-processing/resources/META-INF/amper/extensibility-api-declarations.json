@@ -246,6 +246,46 @@
             "internalAttributes": {}
         },
         {
+            "name": "org.jetbrains.amper.plugins/CompilationClasspath",
+            "properties": [
+                {
+                    "name": "platform",
+                    "type": {
+                        "type": "enum",
+                        "schemaName": "org.jetbrains.amper.plugins/Platform"
+                    },
+                    "internalAttributes": {
+                        "isProvided": true
+                    }
+                },
+                {
+                    "name": "compilation",
+                    "type": {
+                        "type": "enum",
+                        "schemaName": "org.jetbrains.amper.plugins/CompilationType"
+                    },
+                    "internalAttributes": {
+                        "isProvided": true
+                    }
+                },
+                {
+                    "name": "resolvedFiles",
+                    "type": {
+                        "type": "list",
+                        "elementType": {
+                            "type": "path"
+                        }
+                    },
+                    "doc": "JARs and directories with the classes of all dependencies, also of other modules in the project.\n\nFor tests, this includes the main classes of the module.\nFor Android, this includes the classes of the Android platform. All classes, also those of libraries, are\nthe ones that the `debug` variant uses. Sources in the folders of other variants may need classes that are\nmissing here.",
+                    "internalAttributes": {
+                        "isProvided": true
+                    }
+                }
+            ],
+            "doc": "The compile classpath that belongs to one [platform], either to its main code or to its tests.\nOnly comes from [PlatformClasspaths.classpaths], a plugin can't use it in its own configuration.\n\n",
+            "internalAttributes": {}
+        },
+        {
             "name": "org.jetbrains.amper.plugins/CompilationSources",
             "properties": [
                 {
@@ -406,6 +446,68 @@
                 }
             ],
             "doc": "Use to get module [source directories][sourceDirectories] from the module.\nTakes the source layout option into account.\n\nUse [kind] to get different kinds of module sources.\n\nCurrently, only JVM non-test sources are supported.",
+            "internalAttributes": {}
+        },
+        {
+            "name": "org.jetbrains.amper.plugins/PlatformClasspaths",
+            "properties": [
+                {
+                    "name": "from",
+                    "type": {
+                        "type": "object",
+                        "schemaName": "org.jetbrains.amper.plugins/Dependency/Local"
+                    },
+                    "doc": "Module to get compile classpaths for.",
+                    "internalAttributes": {}
+                },
+                {
+                    "name": "platforms",
+                    "type": {
+                        "type": "list",
+                        "elementType": {
+                            "type": "enum",
+                            "schemaName": "org.jetbrains.amper.plugins/Platform"
+                        }
+                    },
+                    "default": {
+                        "type": "list",
+                        "value": []
+                    },
+                    "doc": "Platforms to get compile classpaths for: `jvm`, `android` or both. If empty, those that the [module][from] has.\nThe task fails if this list has a platform that the module has no compile classpath for.",
+                    "internalAttributes": {}
+                },
+                {
+                    "name": "compilations",
+                    "type": {
+                        "type": "list",
+                        "elementType": {
+                            "type": "enum",
+                            "schemaName": "org.jetbrains.amper.plugins/CompilationType"
+                        }
+                    },
+                    "default": {
+                        "type": "list",
+                        "value": []
+                    },
+                    "doc": "Whether to get the classpath of the main code, of the tests or both. If empty, both.",
+                    "internalAttributes": {}
+                },
+                {
+                    "name": "classpaths",
+                    "type": {
+                        "type": "list",
+                        "elementType": {
+                            "type": "object",
+                            "schemaName": "org.jetbrains.amper.plugins/CompilationClasspath"
+                        }
+                    },
+                    "doc": "The compile classpaths, with one element for each requested platform and compilation.\nThe source directories it belongs to are in the element of [PlatformSources.sources] with the same platform and\ncompilation.",
+                    "internalAttributes": {
+                        "isProvided": true
+                    }
+                }
+            ],
+            "doc": "Use to get the compile classpaths of a [module][from] for its JVM and Android code, of the main code and of the\ntests. Code for other platforms has no compile classpath.\n\nWith only [from] set, it covers every compile classpath that the module has.",
             "internalAttributes": {}
         },
         {

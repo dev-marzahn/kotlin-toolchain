@@ -219,6 +219,7 @@ class PlatformSourcesTest {
         requestedModuleSources = moduleSources,
         requestedPlatformSources = platformSources,
         requestedClasspaths = [],
+        requestedPlatformClasspaths = [],
         requestedCompilationArtifacts = [],
         outputs = [],
         codeSource = this,

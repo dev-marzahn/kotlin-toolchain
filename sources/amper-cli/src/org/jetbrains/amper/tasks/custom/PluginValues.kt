@@ -3,9 +3,11 @@ package org.jetbrains.amper.tasks.custom
 import org.jetbrains.amper.frontend.api.toStableJsonLikeString
 import org.jetbrains.amper.frontend.plugins.generated.ShadowClasspath
 import org.jetbrains.amper.frontend.plugins.generated.ShadowCompilationArtifact
+import org.jetbrains.amper.frontend.plugins.generated.ShadowCompilationClasspath
 import org.jetbrains.amper.frontend.plugins.generated.ShadowCompilationSources
 import org.jetbrains.amper.frontend.plugins.generated.ShadowMaps
 import org.jetbrains.amper.frontend.plugins.generated.ShadowModuleSources
+import org.jetbrains.amper.frontend.plugins.generated.ShadowPlatformClasspaths
 import org.jetbrains.amper.frontend.plugins.generated.ShadowPlatformSources
 import org.jetbrains.amper.frontend.tree.BooleanNode
 import org.jetbrains.amper.frontend.tree.CompleteListNode
@@ -63,6 +65,8 @@ internal class PluginValues {
             is ShadowClasspath -> mapOf("resolvedFiles" to add(instance.resolvedFiles))
             is ShadowModuleSources -> mapOf("sourceDirectories" to add(instance.sourceDirectories))
             is ShadowPlatformSources -> mapOf("sources" to add(PluginValue.ListValue(instance.sources.map(::add))))
+            is ShadowPlatformClasspaths ->
+                mapOf("classpaths" to add(PluginValue.ListValue(instance.classpaths.map(::add))))
             is ShadowCompilationArtifact -> mapOf("artifact" to add(instance.artifact))
             else -> emptyMap()
         }
@@ -79,12 +83,27 @@ internal class PluginValues {
         )
     )
 
+    private fun add(classpath: ShadowCompilationClasspath): IndexInValues = add(
+        PluginValue.ObjectValue(
+            interfaceName = classpath::class.publicClassName(),
+            properties = mapOf(
+                "platform" to add(classpath.platform),
+                "compilation" to add(classpath.compilation),
+                "resolvedFiles" to add(classpath.resolvedFiles),
+            ),
+            stringRepresentation = classpath.toUserReadableString(),
+        )
+    )
+
     private fun add(constant: Enum<*>): IndexInValues =
         add(PluginValue.EnumValue(constant::class.publicClassName(), constant.name))
 }
 
 internal fun ShadowCompilationSources.toUserReadableString(): String =
     "{platform: ${platform.schemaValue}, compilation: ${compilation.schemaValue}, sourceDirectories: $sourceDirectories}"
+
+internal fun ShadowCompilationClasspath.toUserReadableString(): String =
+    "{platform: ${platform.schemaValue}, compilation: ${compilation.schemaValue}, resolvedFiles: $resolvedFiles}"
 
 private fun KClass<*>.publicClassName(): String = ShadowMaps.ShadowNodeClassToPublicReflectionName.getValue(this)
 

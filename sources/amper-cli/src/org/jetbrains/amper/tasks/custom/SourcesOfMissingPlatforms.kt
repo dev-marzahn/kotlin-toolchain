@@ -28,12 +28,17 @@ internal class SourcesOfMissingPlatforms(
 
     override val message: String = "The task '${task.backendTaskId.value}' gets no ${kind.userReadableName} of " +
             "${missingPlatforms.joinToString { it.schemaValue }} for " +
-            "'tasks.${task.name}.action.${propertyLocation.joinToString(".")}', because the module " +
-            "'${module.userReadableName}' only has these platforms: " +
-            module.platformsForPlugins.joinToString { it.schemaValue }
+            "'${task.settingAt(propertyLocation)}', because ${module.itsOnlyPlatforms}"
 
     object Id : DiagnosticId
 }
+
+internal fun TaskFromPluginDescription.settingAt(propertyLocation: List<String>): String =
+    "tasks.$name.action.${propertyLocation.joinToString(".")}"
+
+internal val AmperModule.itsOnlyPlatforms: String
+    get() = "the module '$userReadableName' only has these platforms: " +
+            platformsForPlugins.joinToString { it.schemaValue }
 
 internal fun TaskFromPluginDescription.sourcesOfMissingPlatforms(): List<SourcesOfMissingPlatforms> =
     requestedModuleSources.filter { ShadowPlatform.Jvm !in it.from.platformsForPlugins }.map {

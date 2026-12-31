@@ -22,6 +22,12 @@ public final class org/jetbrains/amper/plugins/CompilationArtifact$Kind : java/l
 	public static fun values ()[Lorg/jetbrains/amper/plugins/CompilationArtifact$Kind;
 }
 
+public abstract interface class org/jetbrains/amper/plugins/CompilationClasspath {
+	public abstract fun getCompilation ()Lorg/jetbrains/amper/plugins/CompilationType;
+	public abstract fun getPlatform ()Lorg/jetbrains/amper/plugins/Platform;
+	public abstract fun getResolvedFiles ()Ljava/util/List;
+}
+
 public abstract interface class org/jetbrains/amper/plugins/CompilationSources {
 	public abstract fun getCompilation ()Lorg/jetbrains/amper/plugins/CompilationType;
 	public abstract fun getPlatform ()Lorg/jetbrains/amper/plugins/Platform;
@@ -113,6 +119,18 @@ public final class org/jetbrains/amper/plugins/Platform : java/lang/Enum {
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Lorg/jetbrains/amper/plugins/Platform;
 	public static fun values ()[Lorg/jetbrains/amper/plugins/Platform;
+}
+
+public abstract interface class org/jetbrains/amper/plugins/PlatformClasspaths {
+	public abstract fun getClasspaths ()Ljava/util/List;
+	public fun getCompilations ()Ljava/util/List;
+	public abstract fun getFrom ()Lorg/jetbrains/amper/plugins/Dependency$Local;
+	public fun getPlatforms ()Ljava/util/List;
+}
+
+public final class org/jetbrains/amper/plugins/PlatformClasspaths$DefaultImpls {
+	public static fun getCompilations (Lorg/jetbrains/amper/plugins/PlatformClasspaths;)Ljava/util/List;
+	public static fun getPlatforms (Lorg/jetbrains/amper/plugins/PlatformClasspaths;)Ljava/util/List;
 }
 
 public abstract interface class org/jetbrains/amper/plugins/PlatformSources {

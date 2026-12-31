@@ -50,7 +50,10 @@ fun ProjectTasksBuilder.setupTasksFromPlugins(moduleDependenciesMap: Map<AmperMo
                 tasks.registerTask { PlatformSourcesResolveTask(taskName, sourcesRequest) }
                 taskName
             }
-            taskDependencies += taskDescription.requestedClasspaths.map { classpathRequest ->
+            taskDependencies += taskDescription.requestedPlatformClasspaths.map { classpathsRequest ->
+                registerPlatformClasspathsTask(taskDescription, classpathsRequest)
+            }
+            taskDependencies += taskDescription.requestedClasspaths.filter { it.existsInModules }.map { classpathRequest ->
                 val resolutionScope = when(classpathRequest.node.scope) {
                     ShadowResolutionScope.Runtime -> ResolutionScope.RUNTIME
                     ShadowResolutionScope.Compile -> ResolutionScope.COMPILE
@@ -108,7 +111,7 @@ fun ProjectTasksBuilder.setupTasksFromPlugins(moduleDependenciesMap: Map<AmperMo
                     pluginTaskProcesses = pluginTaskProcesses,
                     incrementalCache = context.incrementalCache,
                     compilationResults = buildMap {
-                        for (request in taskDescription.requestedCompilationArtifacts) {
+                        for (request in taskDescription.requestedCompilationArtifacts.filter { it.existsInModule }) {
                             val compilation = Compilation(request.from, Platform.JVM)
                             this[request.node] = when (request.node.kind) {
                                 ShadowCompilationArtifactKind.Jar ->

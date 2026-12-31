@@ -107,3 +107,7 @@ sources/frontend-api/src/org/jetbrains/amper/frontend/plugins/generated/generate
 sources/extensibility/amper-extensibility-api/src/org/jetbrains/amper/plugins/Platform.kt	*
 sources/extensibility/amper-extensibility-api/src/org/jetbrains/amper/plugins/CompilationType.kt	*
 sources/extensibility/amper-extensibility-api/src/org/jetbrains/amper/plugins/PlatformSources.kt	*
+sources/extensibility/amper-extensibility-api/src/org/jetbrains/amper/plugins/PlatformClasspaths.kt	*
+sources/amper-cli/src/org/jetbrains/amper/tasks/jvm/compileClasspath.kt	/*
+sources/amper-cli/src/org/jetbrains/amper/tasks/jvm/compileClasspath.kt	* Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
+sources/amper-cli/src/org/jetbrains/amper/tasks/jvm/compileClasspath.kt	*/

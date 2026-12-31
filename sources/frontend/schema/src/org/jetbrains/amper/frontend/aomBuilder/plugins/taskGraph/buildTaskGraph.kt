@@ -107,6 +107,11 @@ internal fun buildTaskGraph(
             dependencies += request.edgesToGeneratingTasks(tasks)
         }
 
+        for (request in task.requestedPlatformClasspaths) {
+            dependencies += request.edgesToMainCode()
+            dependencies += request.edgesToTasksGeneratingSourcesForKsp(tasks)
+        }
+
         for ((path, outputMark) in task.outputs) {
             if (outputMark == null || outputMark.associateWith.isTest) {
                 // Skip test sources/resources because they can't yet form a loop

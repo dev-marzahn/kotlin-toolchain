@@ -1,0 +1,32 @@
+tasks:
+  classpaths:
+    action: !com.example.printPlatformClasspaths
+      classpaths:
+        from: ${module.self}
+      sources:
+        from: ${module.self}
+  report:
+    action: !com.example.writeClasspathReport
+      classpaths:
+        from: ${module.self}
+        compilations: [ main ]
+      report: ${taskOutputDir}/report.txt
+  jar:
+    action: !com.example.printCompilationArtifact
+      artifact: ${module.jar}
+  classes:
+    action: !com.example.printCompilationArtifact
+      artifact: ${module.classes}
+  runtimeClasspath:
+    action: !com.example.printClasspath
+      classpath: ${module.runtimeClasspath}
+  compileClasspath:
+    action: !com.example.printClasspath
+      classpath: ${module.compileClasspath}
+
+checks:
+  - classpaths
+  - jar
+  - classes
+  - runtimeClasspath
+  - compileClasspath

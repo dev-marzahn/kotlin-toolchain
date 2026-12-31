@@ -58,8 +58,8 @@ import org.jetbrains.amper.tasks.artifacts.Selectors
 import org.jetbrains.amper.tasks.artifacts.api.Quantifier
 import org.jetbrains.amper.tasks.artifacts.generatedCodeRoot
 import org.jetbrains.amper.tasks.identificationPhrase
-import org.jetbrains.amper.tasks.jvm.JvmCompileTask
 import org.jetbrains.amper.tasks.jvm.ProvideJdkTask
+import org.jetbrains.amper.tasks.jvm.compilerClasspathWithoutAars
 import org.jetbrains.amper.tasks.native.NativeCompileKlibTask
 import org.jetbrains.amper.tasks.native.ProvideKotlinNativeCompilerTask
 import org.jetbrains.amper.tasks.web.WebCompileKlibTask
@@ -72,7 +72,6 @@ import java.io.IOException
 import java.nio.file.Path
 import kotlin.io.path.div
 import kotlin.io.path.exists
-import kotlin.io.path.extension
 
 internal class KspTask(
     override val taskName: Name,
@@ -157,20 +156,15 @@ internal class KspTask(
         val kspProcessorClasspath = processorClasspathDependency.result.processorClasspath
 
         val classpathElementResults = classpathElements.map { it.result }
-        val compileJvmModuleDependencies = classpathElementResults.filterIsInstance<JvmCompileTask.Result>()
-            .flatMap { it.abiRoots }
         val compilationDependencyResults = compilationDependencies.map { it.result }
         val compileNativeModuleDependencies = compilationDependencyResults.filterIsInstance<NativeCompileKlibTask.Result>()
             .flatMap { it.dependencyKlibs + listOfNotNull(it.compiledKlib) }
         val compileWebModuleDependencies = compilationDependencyResults.filterIsInstance<WebCompileKlibTask.Result>()
             .mapNotNull { it.compiledKlib }
-        val additionalClasspath = classpathElementResults.flatMap { it.compileClasspath }
-            .filter { it.extension != "aar" } // we get the extracted classes instead
         val compileLibraries = buildList {
-            addAll(compileJvmModuleDependencies)
             addAll(compileNativeModuleDependencies)
             addAll(compileWebModuleDependencies)
-            addAll(additionalClasspath)
+            addAll(classpathElementResults.compilerClasspathWithoutAars())
         }
 
         val kspOutputs = KspOutputPaths(

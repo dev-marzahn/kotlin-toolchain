@@ -17,7 +17,7 @@ internal fun PlatformSourcesRequest.edgesToGeneratingTasks(tasks: List<TaskFromP
     }
 }
 
-private fun TaskFromPluginDescription.generates(kind: ShadowSourcesKind, fragments: Set<Fragment>): Boolean =
+internal fun TaskFromPluginDescription.generates(kind: ShadowSourcesKind, fragments: Set<Fragment>): Boolean =
     outputs.mapNotNull { it.outputMark }.any { it.kind.sourcesKind == kind && it.associateWith in fragments }
 
 private val GeneratedPathKind.sourcesKind: ShadowSourcesKind?
