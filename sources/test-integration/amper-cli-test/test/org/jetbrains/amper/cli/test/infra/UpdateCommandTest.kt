@@ -39,7 +39,6 @@ import kotlin.time.Duration.Companion.milliseconds
 
 private const val someOldVersion = "100.0.0"
 private const val newestVersion = "100.1.0"
-private const val nightlyVersion = "100.1.0+7.abc1234"
 
 @Tag("cli-test-group-infra")
 class UpdateCommandTest : CliTestBase() {
@@ -53,8 +52,7 @@ class UpdateCommandTest : CliTestBase() {
     fun publishReleases() {
         releases = ForkReleaseServer(tempRoot / "fork")
         releases.publish(someOldVersion)
-        releases.publishNewestStable(newestVersion)
-        releases.publish(nightlyVersion, tag = "nightly")
+        releases.publishNewest(newestVersion)
     }
 
     @AfterEach
@@ -280,17 +278,6 @@ class UpdateCommandTest : CliTestBase() {
         assertTrue(commandResult.stdout.contains("Update successful"), "Update should be successful")
         assertEquals(newestVersion, bashVersion, "kotlin bash script should have the new version")
         assertEquals(newestVersion, batVersion, "kotlin bat script should have the new version")
-    }
-
-    @Test
-    fun `update --dev command replaces existing wrappers with the nightly`() = runSlowTest {
-        val projectDir = testProject("jvm-hello-world")
-
-        val (bashVersion, batVersion, commandResult) = runAmperUpdateAndAwaitWinWrapper(projectDir, "--dev")
-
-        assertTrue(commandResult.stdout.contains("Update successful"), "Update should be successful")
-        assertEquals(nightlyVersion, bashVersion, "kotlin bash script should have the new version")
-        assertEquals(nightlyVersion, batVersion, "kotlin bat script should have the new version")
     }
 
     @Test

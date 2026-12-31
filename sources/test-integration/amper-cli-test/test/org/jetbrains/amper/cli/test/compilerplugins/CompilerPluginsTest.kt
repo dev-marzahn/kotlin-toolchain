@@ -8,6 +8,7 @@ import org.jetbrains.amper.cli.test.CliTestBase
 import org.jetbrains.amper.cli.test.utils.assertStdoutContains
 import org.jetbrains.amper.cli.test.utils.runSlowTest
 import org.jetbrains.amper.frontend.schema.DefaultVersions
+import org.jetbrains.amper.test.NeedsExecutables
 import org.junit.jupiter.api.Tag
 import kotlin.io.path.div
 import kotlin.io.path.exists
@@ -27,6 +28,7 @@ class CompilerPluginsTest : CliTestBase() {
     }
 
     @Test
+    @NeedsExecutables
     fun `koin in the bundled compiler`() = runSlowTest {
         val projectRoot = testProject("compiler-plugin-koin")
         val moduleFile = projectRoot / "module.yaml"

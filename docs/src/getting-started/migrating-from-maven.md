@@ -20,11 +20,7 @@ cd /path/to/your/maven/project
 
 ```
 
-Install the [Kotlin CLI](../cli/index.md#installation):
-
---8<-- "includes/cli-install.md"
-
-Then run:
+Install the [Kotlin CLI for all projects](../cli/index.md#for-all-projects), then run:
 
 ```bash
 kotlin tool convert-project

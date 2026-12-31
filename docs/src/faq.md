@@ -62,10 +62,7 @@ still in the experimental phase, and we cannot guarantee that all scenarios can 
 
 ### How do I report a bug?
 
-Please report problems to our [:jetbrains-youtrack: YouTrack issue tracker](https://youtrack.jetbrains.com/issues/KTC).
-Since this project is in the experimental phase, we would also greatly appreciate feedback and suggestions regarding 
-the configuration experience – join our 
-[:material-slack: Slack channel](https://kotlinlang.slack.com/archives/C062WG3A7T8) for discussion.
+This is a fork of JetBrains' Kotlin Toolchain. See [If something breaks](cli/index.md#if-something-breaks).
 
 ### Why don’t you use Kotlin for the Kotlin Toolchain's configuration files?
 
@@ -106,11 +103,10 @@ plugins in IntelliJ IDEA, see the [IDE setup instructions](getting-started/ide-s
 
 ### How do I create a new Kotlin project?
 
-You have several options:
+You have two options:
 
-* Open IntelliJ IDEA and create a new Kotlin project with the Kotlin Toolchain
-
-* Kick-start your project using one of the [examples]({{ examples_base_url }})
+* Kick-start your project using one of the [examples]({{ examples_base_url }}). Their scripts install JetBrains' version:
+  [replace them](cli/index.md#in-a-project-that-uses-jetbrains-version) with the fork's.
 
 * Download Kotlin CLI by following the [CLI instructions](cli/index.md), and generate a project 
   from a template using the `./kotlin init` command.
@@ -130,11 +126,8 @@ with the [Kotlin Toolchain skills](https://github.com/singleton11/kotlin-toolcha
 
 ### Feature X is not yet supported, what can I do?
 
-Please let us know about it! We're eager to hear what you're trying to do, because we plan to expand the list of
-supported use cases based on demand.
-Please submit your requests and suggestions in the
-[:jetbrains-youtrack: YouTrack issue tracker](https://youtrack.jetbrains.com/issues/KTC) or join the
-[:material-slack: Slack channel](https://kotlinlang.slack.com/archives/C062WG3A7T8) for discussions.
+[Open a pull request](https://github.com/dev-marzahn/kotlin-toolchain/blob/no-gradle/CONTRIBUTING.md) that adds it to this
+fork.
 
 ### Can I write a custom task or use a plugin?
 

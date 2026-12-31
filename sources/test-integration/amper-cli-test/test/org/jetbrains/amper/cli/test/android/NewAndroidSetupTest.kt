@@ -1,8 +1,9 @@
 package org.jetbrains.amper.cli.test.android
 
 import org.jetbrains.amper.cli.test.CliTestBase
-import org.jetbrains.amper.cli.test.utils.noJvmToFallBackTo
+import org.jetbrains.amper.cli.test.utils.javaHomeOfTestedDistribution
 import org.jetbrains.amper.cli.test.utils.runSlowTest
+import org.jetbrains.amper.test.NeedsExecutables
 import org.jetbrains.amper.test.android.AndroidTools
 import org.junit.jupiter.api.Tag
 import kotlin.io.path.copyToRecursively
@@ -15,6 +16,7 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 @Tag("cli-test-group-android")
+@NeedsExecutables
 class NewAndroidSetupTest : CliTestBase() {
 
     @Test
@@ -27,7 +29,7 @@ class NewAndroidSetupTest : CliTestBase() {
         runCli(
             projectDir = testProject("android/simple"),
             "task", ":simple:buildAndroidDebug",
-            amperJavaHomeMode = noJvmToFallBackTo,
+            amperJavaHomeMode = javaHomeOfTestedDistribution,
             configureAndroidHome = true,
             configureEnvironment = {
                 put("ANDROID_HOME", sdkWithOnlyLicenses.pathString)

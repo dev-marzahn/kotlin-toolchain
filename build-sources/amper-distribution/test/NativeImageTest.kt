@@ -1,6 +1,7 @@
 import java.nio.file.Path
 import java.nio.file.attribute.PosixFilePermissions
 import kotlin.io.path.createDirectories
+import kotlin.io.path.createFile
 import kotlin.io.path.createTempDirectory
 import kotlin.io.path.deleteRecursively
 import kotlin.io.path.div
@@ -41,7 +42,8 @@ class NativeImageTest {
         )
         val compilers = ["konan-compiler", "kotlin-compiler"]
 
-        compilers.forEach { nativeImage().buildInOwnFolder(it, tempDir / "compilers", graalVm) }
+        (tempDir / "main.jar").createFile()
+        compilers.forEach { nativeImage().takeFromLastVersionOrBuild(it, tempDir / "compilers", graalVm) }
 
         assertEquals(
             compilers.map { "made for $it\n" },

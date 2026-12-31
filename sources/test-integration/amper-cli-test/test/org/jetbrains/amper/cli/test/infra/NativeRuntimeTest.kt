@@ -5,6 +5,7 @@ import org.jetbrains.amper.cli.test.utils.assertStderrContains
 import org.jetbrains.amper.cli.test.utils.assertStdoutContains
 import org.jetbrains.amper.cli.test.utils.runSlowTest
 import org.jetbrains.amper.test.MacOnly
+import org.jetbrains.amper.test.NeedsExecutables
 import org.junit.jupiter.api.Tag
 import java.nio.file.Path
 import kotlin.io.path.createFile
@@ -16,6 +17,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 @Tag("cli-test-group-infra")
+@NeedsExecutables
 class NativeRuntimeTest : CliTestBase() {
 
     @Test

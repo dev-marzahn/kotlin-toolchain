@@ -53,9 +53,8 @@ object AmperWrappers {
             "KOTLIN_TOOLCHAIN_DIST_TGZ_SHA256" to amperDistTgzSha256,
             "KOTLIN_TOOLCHAIN_RELEASE_ARCHIVE_PREFIX" to releaseArchivePrefix,
             "KOTLIN_TOOLCHAIN_RELEASE_TAG" to release?.tag.orEmpty(),
-            "KOTLIN_TOOLCHAIN_MACOS_AARCH64_SHA256" to release?.macosAarch64Pin.orEmpty(),
+            "KOTLIN_TOOLCHAIN_MACOS_AARCH64_SHA256" to release?.macosAarch64Sha256.orEmpty(),
             "KOTLIN_TOOLCHAIN_LINUX_X64_SHA256" to release?.linuxX64Sha256.orEmpty(),
-            "KOTLIN_TOOLCHAIN_PIN_WITHOUT_EXECUTABLES" to pinWithoutExecutables,
         )
 
         return GeneratedWrappers(

@@ -49,10 +49,9 @@ fun main() {
 ```
 </div>
 
-You also need to add the Kotlin CLI wrapper scripts to your root project folder.
-
-* If you're in IntelliJ IDEA, you can simply use the quick fix in `module.yaml` to "Configure the Kotlin Toolchain".
-* If not, follow the [CLI installation instructions](./../cli/index.md#installation) to download them.
+You also need to add the Kotlin CLI wrapper scripts to your root project folder. Download them as for
+[a new project](./../cli/index.md#in-a-new-project), without running `init`. The quick fix "Configure the Kotlin Toolchain" in
+IntelliJ IDEA adds those of JetBrains' version instead.
 
 Your project should now look like this:
 ``` hl_lines="3 4"

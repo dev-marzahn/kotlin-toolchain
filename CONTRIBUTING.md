@@ -37,8 +37,7 @@ The result is in `build/tasks/_amper-cli_buildUnpacked@amper-distribution/dist` 
 
 The distribution contains three native executables: `kotlin-cli`, `kotlin-compiler` (Kotlin/JVM and Java) and
 `konan-compiler` (Kotlin/Native). They are built for macOS on Apple Silicon and for Linux x64, each on a machine of that
-kind. If the [fork's releases page](https://github.com/dev-marzahn/kotlin-toolchain/releases) has no archive with them for
-your system, build them yourself.
+kind. A [version](#making-a-version) contains both.
 
 Building them needs:
 
@@ -80,7 +79,8 @@ that one. A project created with `init` or `new` through the launcher gets no `k
 ### The archives and scripts of a version
 
 A project's `kotlin` and `kotlin.bat` name one version of the toolchain. They download its archive for the machine they
-run on and check the archive's checksum. A version has three archives:
+run on and check the archive's checksum. A version has three archives, which [a workflow](#making-a-version) builds and
+publishes. These commands build them yourself:
 
 | Archive | For | Command |
 | --- | --- | --- |
@@ -88,8 +88,8 @@ run on and check the archive's checksum. A version has three archives:
 | `kotlin-cli-<version>-linux-x64.tgz` | Linux x64, with the native executables | `packNativeArchive`, on such a machine |
 | `kotlin-cli-<version>-jvm.tgz` | every other system, runs on the JVM | `packJvmArchive`, on any machine |
 
-`KOTLIN_TOOLCHAIN_VERSION` sets the version, which looks like `100.0.0` or `100.0.0+5.abc1234`. `packNativeArchive` needs
-what [the native executables](#with-the-native-executables) need:
+`KOTLIN_TOOLCHAIN_VERSION` sets the version, which looks like `100.0.0`. `packNativeArchive` needs what
+[the native executables](#with-the-native-executables) need:
 
 ```bash
 export KOTLIN_TOOLCHAIN_VERSION=100.0.0
@@ -97,12 +97,17 @@ export KOTLIN_TOOLCHAIN_VERSION=100.0.0
 GRAALVM_HOME=/path/to/graalvm ./kotlin do packNativeArchive
 ```
 
-Each command writes its archive to `build/tasks/_amper-cli_<command>@amper-distribution`. The scripts contain the
-checksums of all three archives, and `generateReleaseScripts` fails if one is missing. `packNativeArchive` makes only the
-archive of the system it runs on, so run it on both kinds of machine and copy the three archives to one folder.
+Each command writes its archive to `build/tasks/_amper-cli_<command>@amper-distribution`. `packNativeArchive` makes
+only the archive of the system it runs on.
 
-To try a version without the archive of the other system, put a copy of the JVM archive under the missing name. Then use
-the scripts only on systems whose archive is real.
+If `KOTLIN_TOOLCHAIN_LAST_VERSION_DIR` names a folder with the unpacked native archive of an earlier version,
+`packNativeArchive` takes `kotlin-compiler` and `konan-compiler` from it, each only if nothing that goes into it changed:
+its libraries, metadata, profile and options, and GraalVM. The archive lists these in `compilers/<name>/inputs.txt`.
+Otherwise the command builds the compiler and prints what changed.
+
+Copy the archives to one folder, from which `generateReleaseScripts` takes the checksums for the scripts. It fails if one
+of the three is missing. To try a version without the archive of another system, put any file there under the missing
+name. Then use the scripts only on systems whose archive is real.
 
 Generate the scripts with the same version, and with the tag that is part of the address they download from:
 
@@ -126,6 +131,18 @@ Then copy both scripts into a project and run this from its folder:
 ```bash
 KOTLIN_CLI_DOWNLOAD_ROOT=http://127.0.0.1:8099 ./kotlin build
 ```
+
+Two scripts check the generated scripts before a version is published. Both need Bun, take the folder with the scripts and
+the archives, and serve the archives themselves:
+
+```bash
+bun fork/release/check-kotlin.ts <folder> --tag v100.0.0 --version 100.0.0
+bun fork/windows/check-kotlin-bat.ts <folder>
+```
+
+The first installs the version with `kotlin` on a Mac, then builds and runs an app for the JVM and a Kotlin/Native app with
+the native executables. With `--image almalinux:9` it does that in a container of that image for Linux x64. The second
+checks `kotlin.bat` and runs on Windows.
 
 ### The licenses of the parts
 
@@ -248,13 +265,13 @@ On every pull request to `no-gradle`, GitHub runs `bun fork/check.ts` and a chec
 lines; the `oversize` label lifts that limit. A pull request can't be merged until both pass. It doesn't build the native
 executables or run an integration test.
 
-The workflow "Nightly" does both, every night on `no-gradle`. Its jobs run on Linux x64:
+The workflow "Nightly" runs these two jobs every night on `no-gradle`, on Linux x64. It builds no native executable and
+publishes nothing:
 
 | Job | What it runs |
 | --- | --- |
 | `Check of every module` | `bun fork/check.ts --every-test`: the build, all tests of the scripts and the fast tests of every module, with the [slow test classes](#slow-test-classes) in full |
-| `Native executables` | [the build and every check of the native executables](#checking-the-native-executables) |
-| `Integration tests` | the tests of `amper-cli-test` and `amper-wrapper-test` that can run on Linux |
+| `Integration tests` | the tests of `amper-cli-test` and `amper-wrapper-test` that can run on Linux, on the JVM distribution |
 
 The nightly skips a commit that already passed one. You can also start it by hand, for example to test your branch before
 you merge it. A run started by hand never skips the commit:
@@ -266,8 +283,44 @@ gh workflow run nightly.yml --repo dev-marzahn/kotlin-toolchain --ref <branch>
 Without `--ref` it tests `no-gradle`. Only one nightly runs at a time, whatever its branch, and only one more can wait:
 starting another cancels the waiting one, which can be the scheduled run.
 
-The run's summary names the failed and skipped Kotlin tests of the first and the last job. Failures of the scripts' tests
-are only in the first job's log, and the results of `Native executables` only in that job's.
+The run's summary names the failed and skipped Kotlin tests of both jobs. Failures of the scripts' tests are only in the
+first job's log.
+
+### Making a version
+
+The fork's maintainer makes a version by starting the workflow "Version". Nothing else starts it.
+
+1. Look at the last [nightly](#what-github-runs) of `no-gradle`. The workflow doesn't run its tests again, so make a version
+   only of a commit that passed it.
+2. Choose a version of the form `X.Y.Z`, `100.0.0` or higher, that has no tag yet.
+3. Start the workflow. It builds the newest commit of `no-gradle` at that moment:
+
+   ```bash
+   gh workflow run version.yml --repo dev-marzahn/kotlin-toolchain --ref no-gradle -f version=100.0.0
+   ```
+
+4. Open the run on GitHub. Its title names the version and the commit. Approve it once, with "Review deployments" for the
+   environment `release`. Nothing is built before that.
+5. Don't merge a change to a workflow file until the run has ended: GitHub can then refuse to tag the older commit.
+
+After the approval, the run does this, and stops at the first job that fails:
+
+| Job | What it does |
+| --- | --- |
+| `Archive for Linux x64` | builds the archive, runs [every check of the native executables](#checking-the-native-executables) and the [integration tests](#integration-tests) that need them |
+| `Archive for the JVM and scripts to check` | builds the archive, and `kotlin` and `kotlin.bat` with a stand-in for the Mac's checksum |
+| `Build a project in …`, `Check kotlin.bat on Windows` | [check the scripts](#the-archives-and-scripts-of-a-version) in AlmaLinux 9, Ubuntu 22.04, 24.04 and 26.04, and on Windows |
+| `Archive for the Mac and final scripts` | builds the archive and the final scripts, installs the version with `kotlin`, builds apps with it and runs the integration tests that need both a Mac and the native executables |
+| `Publish the version` | publishes the release `v<version>` with the three archives, `kotlin`, `kotlin.bat`, `SHA256SUMS` and notes, and [attests](docs/src/cli/index.md#checking-a-download) the files |
+
+The job for the Mac runs on a machine of [Blacksmith](https://www.blacksmith.sh), which costs 20 of the 3,000 free minutes
+that a month has for each minute of the job. A job that builds both compilers takes about 18 minutes and costs 360; one that
+takes them from the last version is about 7 minutes shorter. It is stopped after 25 minutes, so it costs 500 at most. It
+starts only when everything before it has passed. All other jobs run on GitHub's free machines.
+
+A run that fails or that you cancel before its last step publishes nothing and leaves no tag. Start the failed jobs again
+from the run's page, or start the workflow again with the same version. If the job for the Mac runs again, it costs its
+minutes again.
 
 ### Checking the native executables
 
@@ -307,16 +360,28 @@ bun fork/native/build-and-check.ts --launcher build/tasks/_amper-cli_buildNative
 The integration tests are in the modules in `sources/test-integration`. This runs one test class, named with its package:
 
 ```bash
-GRAALVM_HOME=/path/to/graalvm ./kotlin test -m amper-cli-test --include-classes org.jetbrains.amper.cli.test.core.TypoTest
+./kotlin test -m amper-cli-test --include-classes org.jetbrains.amper.cli.test.core.TypoTest
 ```
 
-The tests of `amper-cli-test`, `amper-wrapper-test` and `amper-mobile-test` first build the distribution with the native
-executables, so they need what [that build](#with-the-native-executables) needs. Those of `amper-backend-test` don't.
-On Ubuntu, those of `amper-cli-test` also need the package `libcurl4-openssl-dev`: `CinteropTest` compiles against its
+The tests of `amper-cli-test`, `amper-wrapper-test` and `amper-mobile-test` first build the JVM distribution and run the CLI
+from it. With `KOTLIN_TOOLCHAIN_TEST_EXECUTABLES=true` they use the distribution with the native executables instead, and
+need what [that build](#with-the-native-executables) needs. The tests that check the native executables have the tag
+`executables`, and those of them that make no sense without them are skipped on the JVM distribution:
+
+```bash
+export GRAALVM_HOME=/path/to/graalvm KOTLIN_TOOLCHAIN_TEST_EXECUTABLES=true
+./kotlin test --include-module=amper-cli-test --include-module=amper-wrapper-test --include-tag=executables
+```
+
+On Ubuntu, the tests of `amper-cli-test` also need the package `libcurl4-openssl-dev`: `CinteropTest` compiles against its
 headers.
 
-A pull request runs none of them, and [the nightly](#what-github-runs) only some. Run the others yourself: those of
-`amper-backend-test`, and on a Mac those that need macOS, which include all of `amper-mobile-test`.
+A pull request runs none of them, and [the nightly](#what-github-runs) only some. Run the others yourself:
+
+- those of `amper-backend-test`;
+- those that need the native executables, with the command above;
+- on a Mac, those that need macOS, which include all of `amper-mobile-test`. Set `KOTLIN_TOOLCHAIN_TEST_EXECUTABLES=true`
+  for them too: some also need the native executables and are skipped without it.
 
 ## Comparing and measuring builds
 
@@ -655,9 +720,8 @@ Two lists are written by hand: the message bundles in
 ```
 
 Golden files that only the fork has never conflict, so only their tests show that the merge changed the output. The
-command also builds the native executables, for the tests of `amper-cli-test`. It can succeed although a test failed, so
-check that it prints "All gold file tests passed." Then read the changes: each must come from something that JetBrains or
-the fork changed.
+command can succeed although a test failed, so check that it prints "All gold file tests passed." Then read the changes:
+each must come from something that JetBrains or the fork changed.
 
 ### 9. Check, then commit
 
@@ -670,16 +734,23 @@ If the first command reports something missing from the metadata of `kotlin-cli`
 [recording it](#7-record-the-metadata-of-kotlin-cli). Run the [slow test classes](#slow-test-classes) of the modules that
 the merge changed too.
 
-Then run the integration tests that neither the pull request nor the [nightly](#what-github-runs) runs. These are two
-whole modules:
+Then run the integration tests that neither the pull request nor the [nightly](#what-github-runs) runs. Set this variable
+for all of them. Without it, those that need the native executables are skipped, and the run still passes:
+
+```bash
+export KOTLIN_TOOLCHAIN_TEST_EXECUTABLES=true
+```
+
+They are two whole modules and the tests that need the native executables:
 
 ```bash
 ./kotlin test -m amper-backend-test
 ./kotlin test -m amper-mobile-test
+./kotlin test --include-module=amper-cli-test --include-module=amper-wrapper-test --include-tag=executables
 ```
 
 and the tests of `amper-cli-test` that need macOS. This lists the files that contain them. Run
-[each class](#integration-tests):
+[each class](#integration-tests) in the same terminal:
 
 ```bash
 grep -rl '@MacOnly' sources/test-integration/amper-cli-test/test

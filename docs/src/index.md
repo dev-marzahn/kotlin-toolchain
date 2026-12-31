@@ -20,9 +20,7 @@ applications with a simple declarative configuration.
 
 ### :octicons-terminal-16: Command Line
 
-<div class="method-label">Install the CLI</div>
-
---8<-- "includes/cli-install.md"
+[Install the CLI](cli/index.md#installation)
 
 <div class="method-label">Create your first project</div>
 
@@ -43,6 +41,8 @@ kotlin new
 Install the [Kotlin Toolchain plugin](https://plugins.jetbrains.com/plugin/31850-kotlin-toolchain/) in IntelliJ IDEA 2026.2.3+
 
 **File → New → Project → Kotlin**
+
+The plugin is JetBrains'. [Replace the scripts](getting-started/ide-setup.md) that it adds to a project with the fork's.
 
 <img src="images/ij-new-kotlin-project-light.png#only-light" width="100%" alt="New Kotlin project in IntelliJ IDEA">
 <img src="images/ij-new-kotlin-project-dark.png#only-dark" width="100%" alt="New Kotlin project in IntelliJ IDEA">
@@ -147,10 +147,10 @@ Install the [Kotlin Toolchain plugin](https://plugins.jetbrains.com/plugin/31850
 
 <div class="status-section" markdown>
 
-The Kotlin Toolchain is [Alpha](https://kotlinlang.org/docs/components-stability.html#stability-levels-explained). We'd love your feedback!
+The Kotlin Toolchain is [Alpha](https://kotlinlang.org/docs/components-stability.html#stability-levels-explained). This is a fork
+that JetBrains doesn't make or endorse.
 
-[:jetbrains-youtrack: Report an issue](https://youtrack.jetbrains.com/newIssue?project=KTC){ .md-button }
-[:material-slack: Join Slack](https://kotlinlang.slack.com/archives/C062WG3A7T8){ .md-button }
+[If something breaks](cli/index.md#if-something-breaks){ .md-button }
 
 </div>
 

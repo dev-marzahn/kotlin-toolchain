@@ -11,8 +11,7 @@ internal const val RELEASES_PAGE = "https://github.com/dev-marzahn/kotlin-toolch
 internal const val GITHUB_DOWNLOAD_ROOT = "$RELEASES_PAGE/download"
 
 internal sealed interface DesiredRelease {
-    data object NewestStable : DesiredRelease
-    data object Nightly : DesiredRelease
+    data object Newest : DesiredRelease
     data class Version(val version: String) : DesiredRelease
 }
 
@@ -25,9 +24,8 @@ internal class DownloadRoot(url: String, val customizedBy: String?) {
     }
 
     fun folderOf(desired: DesiredRelease): String = when (desired) {
-        DesiredRelease.NewestStable if url.endsWith("/download") -> "${url.removeSuffix("/download")}/latest/download"
-        DesiredRelease.NewestStable -> "$url/latest"
-        DesiredRelease.Nightly -> "$url/nightly"
+        DesiredRelease.Newest if url.endsWith("/download") -> "${url.removeSuffix("/download")}/latest/download"
+        DesiredRelease.Newest -> "$url/latest"
         is DesiredRelease.Version ->
             URLBuilder(url).appendPathSegments([releaseTag(desired.version)], encodeSlash = true).buildString()
     }

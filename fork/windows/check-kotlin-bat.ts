@@ -3,9 +3,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { atExit } from "../benchmark/atExit";
 import { exitWith, parseCommandLine } from "../commandLine";
+import { serveRelease } from "../releaseServer";
 import { checks } from "./checks";
 import { FreshMachine } from "./freshMachine";
-import { findRelease, serve } from "./release";
+import { readScriptWithArchive } from "./release";
 
 const usage = `Usage: bun fork/windows/check-kotlin-bat.ts <folder>
 
@@ -22,8 +23,9 @@ const folderNames = ["plain", "R & D"];
 const { positionals } = parseCommandLine(usage, { allowPositionals: true });
 if (positionals.length !== 1) exitWith(usage);
 
-const release = findRelease(positionals[0]);
-const server = serve(release);
+const [folder] = positionals;
+const script = readScriptWithArchive(folder);
+const server = serveRelease({ folder, tag: script.releaseTag, hostname: "127.0.0.1" });
 const workspace = realpathSync.native(mkdtempSync(join(tmpdir(), "kotlin-bat-")));
 atExit(() => rmSync(workspace, { recursive: true, force: true, maxRetries: 5 }));
 
@@ -32,8 +34,8 @@ let allPassed = true;
 for (const folderName of folderNames) {
   const machine = new FreshMachine(
     join(workspace, folderName),
-    release.script,
-    release.script.pinning(versionThatIsNotServed),
+    script,
+    script.pinning(versionThatIsNotServed),
     server.url.origin,
   );
   for (const [name, check] of checks) {

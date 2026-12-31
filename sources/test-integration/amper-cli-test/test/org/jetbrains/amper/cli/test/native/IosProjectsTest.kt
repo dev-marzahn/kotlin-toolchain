@@ -23,6 +23,7 @@ import org.jetbrains.amper.test.Dirs
 import org.jetbrains.amper.test.LocalAmperPublication
 import org.jetbrains.amper.test.MacOnly
 import org.jetbrains.amper.test.spans.FilteredSpans
+import org.jetbrains.amper.test.testedDistributionHasExecutables
 import org.junit.jupiter.api.Disabled
 import org.junit.jupiter.api.Tag
 import java.nio.file.Path
@@ -76,9 +77,11 @@ class IosProjectsTest : CliTestBase() {
             "build", "-p", "iosSimulatorArm64",
             assertEmptyStdErr = false,
         )
-        result.assertStderrContains(
-            "Going on with the JVM, which is needed: JetBrains' Xcode library, which iOS apps need, is loaded at run time"
-        )
+        if (testedDistributionHasExecutables) {
+            result.assertStderrContains(
+                "Going on with the JVM, which is needed: JetBrains' Xcode library, which iOS apps need, is loaded at run time"
+            )
+        }
         result.withTelemetrySpans {
             xcodeProjectGenSpans.assertNone()
             assertFalse { xcodeProjectManagementSpans.assertSingle().getAttribute(UpdatedAttribute) }

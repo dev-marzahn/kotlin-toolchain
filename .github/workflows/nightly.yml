@@ -30,15 +30,9 @@ jobs:
             "junit": ["build/reports/*/*/TEST-*.xml"]
           },
           {
-            "name": "Native executables",
-            "run": "bash fork/native/on-github-runner.sh bun fork/native/build-and-check.ts",
-            "system-packages": ["build-essential", "zlib1g-dev"],
-            "timeout-minutes": 90
-          },
-          {
             "name": "Integration tests",
-            "run": "bash fork/native/on-github-runner.sh ./kotlin test --include-module=amper-cli-test --include-module=amper-wrapper-test",
-            "system-packages": ["build-essential", "zlib1g-dev", "libcurl4-openssl-dev"],
+            "run": "./kotlin test --include-module=amper-cli-test --include-module=amper-wrapper-test",
+            "system-packages": ["libcurl4-openssl-dev"],
             "timeout-minutes": 300,
             "junit": ["build/reports/*/*/TEST-*.xml"]
           }

@@ -14,12 +14,13 @@ import org.jetbrains.amper.cli.test.utils.assertFileContentEquals
 import org.jetbrains.amper.cli.test.utils.assertStderrContains
 import org.jetbrains.amper.cli.test.utils.assertStdoutContains
 import org.jetbrains.amper.cli.test.utils.getTaskOutputPath
-import org.jetbrains.amper.cli.test.utils.noJvmToFallBackTo
+import org.jetbrains.amper.cli.test.utils.javaHomeOfTestedDistribution
 import org.jetbrains.amper.cli.test.utils.runSlowTest
 import org.jetbrains.amper.processes.output.ProcessOutputMode
 import org.jetbrains.amper.processes.runProcess
 import org.jetbrains.amper.system.info.SystemInfo
 import org.jetbrains.amper.test.MacOnly
+import org.jetbrains.amper.test.NeedsExecutables
 import org.jetbrains.amper.test.processes.LineAwaitingProcessOutputListener
 import org.jetbrains.amper.test.processes.TestReporterProcessOutputListener
 import org.jetbrains.amper.test.processes.checkExitCodeIsZero
@@ -40,13 +41,14 @@ class ComposeDesktopDmgTest : CliTestBase() {
 
     @Test
     @MacOnly
+    @NeedsExecutables
     fun `package command makes a DMG without a JVM, and its app starts without an installed Java`() = runSlowTest {
         val projectDir = testProject("compose-desktop-dmg")
 
         val result = runCli(
             projectDir = projectDir,
             "package", "--format=dmg",
-            amperJavaHomeMode = noJvmToFallBackTo,
+            amperJavaHomeMode = javaHomeOfTestedDistribution,
         )
 
         val dmg = result.getTaskOutputPath(":desktop-app:dmgJvm") / "Example App-1.2.0.dmg"

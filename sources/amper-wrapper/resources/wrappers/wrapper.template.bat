@@ -290,7 +290,7 @@ set "kotlin_cli_url=%release_root%/%kotlin_cli_release_tag%/%kotlin_cli_dist_nam
 
 :provision_distribution
 set "kotlin_cli_target_dir=%KOTLIN_CLI_BOOTSTRAP_CACHE_DIR%\%kotlin_cli_dist_name%-%kotlin_cli_sha256:~0,12%"
-set way_to_update=To update, replace the scripts kotlin and kotlin.bat with those of a version from https://github.com/dev-marzahn/kotlin-toolchain/releases. A canary or nightly is only there until the next one.
+set way_to_update=To update, replace the scripts kotlin and kotlin.bat with those of a version from https://github.com/dev-marzahn/kotlin-toolchain/releases.
 call :download_and_extract "Kotlin Toolchain distribution v%kotlin_cli_version%" "%%kotlin_cli_url%%" "%kotlin_cli_target_dir%" "%kotlin_cli_sha256%" "256" "true" "%way_to_update%"
 if errorlevel 1 goto fail
 

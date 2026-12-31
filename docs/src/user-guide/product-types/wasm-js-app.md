@@ -108,4 +108,5 @@ There are no extra packaging facilities at the moment, and the `package` command
 
 ## Testing
 
-Tests targeting Wasm JS target are not supported yet, but we are [working on it](https://youtrack.jetbrains.com/issue/KTC-5576).
+Tests targeting Wasm JS target are not supported. JetBrains tracks this for their version in
+[KTC-5576](https://youtrack.jetbrains.com/issue/KTC-5576).

@@ -19,10 +19,24 @@ internal class NativeImage(
     val preservedPackages: List<String>,
     val classesInitializedAtBuildTime: List<String>,
     val options: List<String> = emptyList(),
-)
+) {
+    val compressedProfile: Path = configurationDir / "profile.iprof.gz"
+
+    val metadataDirs: List<Path>
+        get() = configurationDir.listDirectoryEntries().filter { it.isDirectory() }.sorted() + sharedMetadataDirs
+
+    val everyOption: List<String> = [
+        "--no-fallback",
+        "-H:+UnlockExperimentalVMOptions",
+        "-H:Preserve=${preservedPackages.joinToString(",") { "package=$it" }}",
+        "--initialize-at-build-time=${classesInitializedAtBuildTime.joinToString(",")}",
+        "--enable-native-access=ALL-UNNAMED",
+        "--enable-url-protocols=http,https",
+        "-J--sun-misc-unsafe-memory-access=allow",
+    ] + memoryOptionsFor16GigabyteMachines + options
+}
 
 internal fun NativeImage.build(executable: Path, environment: Map<String, String> = System.getenv()) {
-    val compressedProfile = configurationDir / "profile.iprof.gz"
     if (!compressedProfile.exists()) {
         runNativeImage(command(executable, environment))
         return
@@ -51,20 +65,11 @@ private fun NativeImage.command(
     environment: Map<String, String>,
     vararg profileOptions: String,
 ): List<String> = buildList {
-    val metadataDirs = configurationDir.listDirectoryEntries().filter { it.isDirectory() } + sharedMetadataDirs
     add((pinnedGraalVmHome(environment) / "bin" / "native-image").pathString)
-    add("--no-fallback")
-    add("-H:+UnlockExperimentalVMOptions")
+    addAll(everyOption)
     add("-H:ConfigurationFileDirectories=${metadataDirs.joinToString(",") { it.pathString }}")
-    add("-H:Preserve=${preservedPackages.joinToString(",") { "package=$it" }}")
-    add("--initialize-at-build-time=${classesInitializedAtBuildTime.joinToString(",")}")
-    add("--enable-native-access=ALL-UNNAMED")
-    add("--enable-url-protocols=http,https")
-    add("-J--sun-misc-unsafe-memory-access=allow")
-    addAll(memoryOptionsFor16GigabyteMachines)
     environment["BUILD_SLOT_CPUS"]?.let { add("--parallelism=$it") }
     addAll(profileOptions)
-    addAll(options)
     add("-cp")
     add(classpath.joinToString(File.pathSeparator))
     add("-o")

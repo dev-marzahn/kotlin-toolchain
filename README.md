@@ -18,6 +18,23 @@ configuration.
 
 [`CHANGES.txt`](CHANGES.txt) has the full list.
 
+## Installing
+
+If the [releases page](https://github.com/dev-marzahn/kotlin-toolchain/releases) lists a release, run this on macOS or Linux
+in an empty folder:
+
+```shell
+curl -fLO https://github.com/dev-marzahn/kotlin-toolchain/releases/latest/download/kotlin
+curl -fLO https://github.com/dev-marzahn/kotlin-toolchain/releases/latest/download/kotlin.bat
+chmod +x kotlin
+./kotlin init
+```
+
+[Installation](docs/src/cli/index.md#installation) has the commands for Windows and for a project that uses JetBrains'
+version. It also says how to choose a version, which systems get native executables, how to check a download, and which
+licenses apply. One of them matters for iOS apps: their build downloads a library that JetBrains licenses only for use
+in its own products.
+
 ## Documentation
 
 The [website](https://kotlin-toolchain.org/dev) is JetBrains' and describes their version. For what differs in the fork,

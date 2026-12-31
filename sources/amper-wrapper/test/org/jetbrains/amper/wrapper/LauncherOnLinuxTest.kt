@@ -37,18 +37,18 @@ class LauncherOnLinuxTest {
 
     @Test
     fun `the executables run with the glibc they need or a newer one`() {
-        listOf("2.35", "2.39", "2.100").forEach { glibc ->
+        listOf("2.34", "2.39", "2.100").forEach { glibc ->
             assertEquals("kotlin-cli build", launchWithGlibc(glibc).output)
         }
     }
 
     @Test
     fun `an older glibc runs the CLI and the compilers on the JVM and is named`() {
-        listOf("2.4", "2.31", "2.34").forEach { glibc ->
+        listOf("2.4", "2.31", "2.33").forEach { glibc ->
             val launch = launchWithGlibc(glibc)
 
             assertRanWithoutExecutables(launch)
-            assertContains(launch.output, "need glibc 2.35 or newer, and this Linux has glibc $glibc")
+            assertContains(launch.output, "need glibc 2.34 or newer, and this Linux has glibc $glibc")
         }
     }
 
@@ -60,7 +60,7 @@ class LauncherOnLinuxTest {
         val launch = launch()
 
         assertRanWithoutExecutables(launch)
-        assertContains(launch.output, "need glibc 2.35 or newer, and this Linux has no glibc")
+        assertContains(launch.output, "need glibc 2.34 or newer, and this Linux has no glibc")
     }
 
     @Test
@@ -96,7 +96,7 @@ class LauncherOnLinuxTest {
         assertContains(
             launch.output,
             "KOTLIN_CLI_RUNTIME=native forbids the JVM, which is needed: " +
-                    "the executables of this version need glibc 2.35 or newer, and this Linux has glibc 2.31",
+                    "the executables of this version need glibc 2.34 or newer, and this Linux has glibc 2.31",
         )
     }
 

@@ -36,24 +36,23 @@ class ForkReleaseServer(
 
     val url: String = "http://127.0.0.1:${server.address.port}"
 
-    fun publish(version: String, tag: String = releaseTag(version), macExecutables: Boolean = true): PublishedRelease {
+    fun publish(version: String, tag: String = releaseTag(version)): PublishedRelease {
         val release = PublishedRelease(version, tag, folder = (releases / tag).createDirectories())
-        val archives = if (macExecutables) ReleaseArchive.entries else ReleaseArchive.entries - ReleaseArchive.MacosAarch64
-        archives.forEach { archive -> pack(release, archive) }
+        ReleaseArchive.entries.forEach { archive -> pack(release, archive) }
         AmperWrappers.generate(
             targetDir = release.folder,
             amperVersion = version,
             amperDistTgzSha256 = release.archive(ReleaseArchive.Jvm).sha256String(),
             release = GitHubRelease(
                 tag = tag,
-                macosAarch64Sha256 = if (macExecutables) release.archive(ReleaseArchive.MacosAarch64).sha256String() else null,
+                macosAarch64Sha256 = release.archive(ReleaseArchive.MacosAarch64).sha256String(),
                 linuxX64Sha256 = release.archive(ReleaseArchive.LinuxX64).sha256String(),
             ),
         )
         return release
     }
 
-    fun publishNewestStable(version: String): PublishedRelease {
+    fun publishNewest(version: String): PublishedRelease {
         val release = publish(version)
         release.copyScriptsTo((releases / "latest").createDirectories())
         return release

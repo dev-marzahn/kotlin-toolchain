@@ -71,14 +71,12 @@ internal class ForkReleases(
         }
 
     private fun whyMissingOnGitHub(desired: DesiredRelease): String = when (desired) {
-        DesiredRelease.NewestStable -> "This fork has no stable release yet. `kotlin update --dev` installs the nightly."
-        DesiredRelease.Nightly -> "This fork has no nightly at the moment. If one is being published, try again in a few minutes."
+        DesiredRelease.Newest -> "This fork has no release yet."
         is DesiredRelease.Version -> "This fork never released version ${desired.version}. Its releases are listed on $RELEASES_PAGE."
     }
 
     private fun nameOf(desired: DesiredRelease): String = when (desired) {
-        DesiredRelease.NewestStable -> "the newest stable release"
-        DesiredRelease.Nightly -> "the nightly"
+        DesiredRelease.Newest -> "the newest release"
         is DesiredRelease.Version -> "version ${desired.version}"
     }
 

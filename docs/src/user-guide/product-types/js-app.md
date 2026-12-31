@@ -16,9 +16,7 @@ These applications can be run in browsers or Node.js.
     For example, running a JavaScript application is not supported out of the box at the moment like other application 
     types, and needs some manual work (see the [Running your application](#running-your-application)).
 
-    We're eager to hear more about your use cases and how we can improve this experience!
-    Please let us know in a [:jetbrains-youtrack: YouTrack](https://youtrack.jetbrains.com/issues/KTC) issue, or in
-    our [:material-slack: Slack channel](https://kotlinlang.slack.com/archives/C062WG3A7T8).
+    For a problem, see [If something breaks](../../cli/index.md#if-something-breaks).
 
 !!! tip "Using IntelliJ IDEA?"
 

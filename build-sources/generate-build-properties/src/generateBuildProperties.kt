@@ -156,7 +156,7 @@ internal fun extractMajorAndMinorVersion(version: String): String =
     version.split("-")[0].split(".").take(2).joinToString(".")
 
 internal fun extractPatchVersion(version: String): String? =
-    version.split("-", "+")[0].split(".").getOrNull(2)
+    version.split("-")[0].split(".").getOrNull(2)
 
 private fun isDevVersion(version: String): Boolean = version.contains("-dev-")
 private fun isSnapshot(version: String): Boolean = version.contains("-SNAPSHOT")

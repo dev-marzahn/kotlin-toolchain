@@ -32,7 +32,7 @@ fun buildDist(
     val cliTgzPath = distribution.cliTgz.createParentDirectories()
 
     println("Writing CLI distribution to $cliTgzPath")
-    packArchive(unpackedDistDir, cliTgzPath, noticesOfNativeArchives)
+    packArchive(unpackedDistDir, cliTgzPath, noticesOfEveryArchive)
 
     val wrappers = AmperWrappers.generate(
         targetDir = distribution.wrappersDir.createDirectories(),

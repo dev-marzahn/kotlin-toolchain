@@ -1,8 +1,9 @@
 package org.jetbrains.amper.cli.test.android
 
 import org.jetbrains.amper.cli.test.CliTestBase
-import org.jetbrains.amper.cli.test.utils.noJvmToFallBackTo
+import org.jetbrains.amper.cli.test.utils.javaHomeOfTestedDistribution
 import org.jetbrains.amper.cli.test.utils.runSlowTest
+import org.jetbrains.amper.test.EXECUTABLES_TAG
 import org.junit.jupiter.api.Tag
 import java.nio.file.Path
 import kotlin.test.Test
@@ -14,6 +15,7 @@ private const val LIBRARY = "Lcom/example/greeting/GreetingKt;"
 private const val TESTED_APP = "Lcom/example/greeter/MainActivity;"
 
 @Tag("cli-test-group-android")
+@Tag(EXECUTABLES_TAG)
 class AndroidDeviceTestsTest : CliTestBase() {
 
     @Test
@@ -21,7 +23,7 @@ class AndroidDeviceTestsTest : CliTestBase() {
         val result = runCli(
             testProject("android/device-tests"),
             "build", "-m", "walk", "-m", "greeting-tests",
-            amperJavaHomeMode = noJvmToFallBackTo,
+            amperJavaHomeMode = javaHomeOfTestedDistribution,
             configureAndroidHome = true,
         )
 
