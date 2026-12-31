@@ -273,7 +273,7 @@ executable and publishes nothing:
 | `Check of every module` | `bun fork/check.ts --every-test`: the build, all tests of the scripts and the fast tests of every module, with the [slow test classes](#slow-test-classes) in full |
 | `Integration tests of core, compose and dependencies` | the tests of `amper-cli-test` in these packages |
 | `Integration tests of testing and publication` | the tests of `amper-cli-test` in these packages |
-| `Integration tests of android, smoke, web and tools` | the tests of `amper-cli-test` in these packages |
+| `Integration tests of android and smoke` | the tests of `amper-cli-test` in these packages |
 | `Integration tests of everything else` | the tests of `amper-cli-test` in all other packages, and those of `amper-wrapper-test` |
 
 The integration tests run on the JVM distribution, and those that can't run on Linux are skipped. The packages in the
