@@ -190,8 +190,8 @@ class ReleasedScriptsTest {
 }
 
 private fun releasedScriptFolders(): List<Path> {
-    if (!releasedScripts.exists()) return []
     val folders = releasedScripts.listDirectoryEntries().filter { it.isDirectory() }
+    assertTrue(folders.isNotEmpty(), "$releasedScripts has no folder with the scripts of a released version")
     folders.forEach { folder ->
         assertTrue((folder / "kotlin").exists(), "$folder lacks the release's kotlin")
         assertTrue((folder / "kotlin.bat").exists(), "$folder lacks the release's kotlin.bat")

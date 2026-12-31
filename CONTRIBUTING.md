@@ -217,7 +217,7 @@ It compares your work, uncommitted files included, with the commit where your br
 - `./kotlin build`;
 - the fast tests of each module with a changed file, and those of `repository-restrictions`, which hold the
   repository's own rules. A changed file that belongs to no module, such as `libs.versions.toml`, runs the fast tests of
-  every module, except in folders that no fast test reads, such as `docs/`, `examples/` and `.github/`.
+  every module, except in folders that no other fast test reads, such as `docs/`, `examples/` and `.github/`.
 
 A change to Markdown files alone builds and tests nothing.
 
@@ -321,6 +321,27 @@ starts only when everything before it has passed. All other jobs run on GitHub's
 A run that fails or that you cancel before its last step publishes nothing and leaves no tag. Start the failed jobs again
 from the run's page, or start the workflow again with the same version. If the job for the Mac runs again, it costs its
 minutes again.
+
+After the run has published the version, add its scripts to the repository in a pull request:
+
+```bash
+version=100.0.0
+released=sources/amper-wrapper/testResources/released-scripts/v$version
+gh release download "v$version" --repo dev-marzahn/kotlin-toolchain --dir "$released" \
+  --pattern kotlin --pattern kotlin.bat --pattern SHA256SUMS &&
+  (cd "$released" && shasum -a 256 --check --ignore-missing SHA256SUMS && rm SHA256SUMS) &&
+  chmod +x "$released/kotlin" &&
+  for example in examples/*/; do cp "$released/kotlin" "$released/kotlin.bat" "$example"; done
+```
+
+If a checksum doesn't match, the examples stay as they are. Delete the version's folder in `released-scripts` and run the
+commands again.
+
+- `released-scripts` holds the scripts of every released version, unchanged. `ReleasedScriptsTest` checks that each of them
+  can start the archives of later versions. Never remove or edit one: projects use them.
+- Every example has the scripts of the newest version. `ExampleScriptsTest` fails if one has others.
+
+Then build each example on a Mac with `./kotlin build`, from its folder.
 
 ### Checking the native executables
 
@@ -529,6 +550,16 @@ For a part of a split merge, name its last commit in place of `origin/main`.
   Read what JetBrains changed in each with `git log -p HEAD..MERGE_HEAD -- <file>`. If the fork does the same work in a
   file of its own, make the change there if it applies. Then delete the file again with `git rm <file>`.
 - **What only serves JetBrains' Android build through Gradle stays out.**
+- **The examples keep the fork's `kotlin` and `kotlin.bat`.** JetBrains changes these scripts with almost every build of
+  theirs, so they conflict in most merges. This takes the fork's again, also where Git merged JetBrains' changes without a
+  conflict:
+
+  ```bash
+  git checkout HEAD -- 'examples/*/kotlin' 'examples/*/kotlin.bat'
+  ```
+
+  If JetBrains added an example, copy both scripts into it from another one. The `kotlin` and `kotlin.bat` in the root of
+  the repository are JetBrains', which build the fork: take their version.
 - **For every other conflict**, take JetBrains' version and put the fork's change back in.
 - **The fork's own files move to JetBrains' new APIs.** Git reports no conflict when a file that only the fork has uses
   something that JetBrains removed, such as a function or a setting in `module.yaml`. The build does:

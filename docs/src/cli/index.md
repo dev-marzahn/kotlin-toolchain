@@ -13,8 +13,7 @@ SDKMAN and the IDE install JetBrains' version instead.
 
 A project contains two scripts, `kotlin` for macOS and Linux and `kotlin.bat` for Windows. Each names one version of the
 fork, which it downloads on its first run. Commit both. The commands below take them from the newest release on
-[the fork's releases page](https://github.com/dev-marzahn/kotlin-toolchain/releases). They work once the page lists a
-release.
+[the fork's releases page](https://github.com/dev-marzahn/kotlin-toolchain/releases).
 
 ### In a new project
 
