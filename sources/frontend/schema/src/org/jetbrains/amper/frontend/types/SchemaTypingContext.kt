@@ -295,6 +295,7 @@ private fun Defaults.toValue(): Any? = when(this) {
 }
 
 private fun SourceLocation?.toPluginOrigin(pluginSource: PluginData.Source): SchemaOrigin {
+    if (pluginSource is PluginData.Source.Published) return pluginSource.toOrigin()
     if (this == null) return SchemaOrigin.Builtin
     return when (pluginSource) {
         is PluginData.Source.Local -> SchemaOrigin.LocalPlugin(
@@ -307,4 +308,5 @@ private fun SourceLocation?.toPluginOrigin(pluginSource: PluginData.Source): Sch
 private fun PluginData.Source.toOrigin(): SchemaOrigin = when (this) {
     // Should point to a directory
     is PluginData.Source.Local -> SchemaOrigin.LocalPlugin(path, sourceCodeLocation = null)
+    is PluginData.Source.Published -> SchemaOrigin.PublishedPlugin(coordinates)
 }

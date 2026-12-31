@@ -30,6 +30,8 @@ sealed interface SchemaOrigin {
         )
     }
 
+    data class PublishedPlugin(val coordinates: String) : SchemaOrigin
+
     /**
      * Entity comes from the maven plugin.
      */

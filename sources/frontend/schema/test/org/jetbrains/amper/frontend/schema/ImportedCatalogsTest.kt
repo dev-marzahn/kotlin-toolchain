@@ -199,8 +199,8 @@ class ImportedCatalogsTest : FrontendTestCaseBase(Path("testResources") / "catal
     fun `a version that can change is refused`(version: String) {
         assertEquals(
             [
-                "project.yaml:3:11: `$version` is not an exact version. Set one that always stands for the same " +
-                        "catalog, for example `1.2.0`.",
+                "project.yaml:3:11: The version of `com.example:catalog:$version` is not exact. Set one that always " +
+                        "stands for the same catalog, for example `1.2.0`.",
             ],
             problemsOfImport("from: 'com.example:catalog:$version'\n    repository: https://repo.example.com/maven"),
         )

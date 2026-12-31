@@ -5,6 +5,8 @@ import org.jetbrains.amper.frontend.schema.Repository
 
 class ImportedCatalog(
     val name: String,
-    val coordinates: MavenCoordinates,
-    val repository: Repository,
-)
+    override val coordinates: MavenCoordinates,
+    override val repository: Repository,
+) : PublishedReference {
+    override val kind = PublishedKind.Catalog
+}

@@ -170,14 +170,15 @@ class FetchImportedCatalogsTest(private val testReporter: TestReporter) {
 
     private suspend fun fetch(): List<VersionCatalog> = context(CollectingProblemReporter()) {
         checkNotNull(AmperProjectContext.create(rootDir = project, buildDir = null))
-            .fetchImportedCatalogs(userCacheRoot)
+            .fetchPublishedReferences(userCacheRoot)
+            .catalogs
     }
 
     private suspend fun problemOfFetch(): String {
         val problemReporter = CollectingProblemReporter()
         val _ = context(problemReporter) {
             val projectContext = checkNotNull(AmperProjectContext.create(rootDir = project, buildDir = null))
-            assertFailsWith<UserReadableError> { projectContext.fetchImportedCatalogs(userCacheRoot) }
+            assertFailsWith<UserReadableError> { projectContext.fetchPublishedReferences(userCacheRoot) }
         }
         return renderMessage(problemReporter.problems.single()).replace("$project/", "")
     }
