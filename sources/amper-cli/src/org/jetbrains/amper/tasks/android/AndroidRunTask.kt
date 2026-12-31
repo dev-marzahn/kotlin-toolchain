@@ -26,10 +26,12 @@ import org.jetbrains.amper.android.tools.awaitBootCompleted
 import org.jetbrains.amper.android.tools.manifest.findMainLauncherActivity
 import org.jetbrains.amper.cli.userReadableError
 import org.jetbrains.amper.engine.BuildVariantAware
+import org.jetbrains.amper.engine.Compilation
+import org.jetbrains.amper.engine.CompilationTaskName
 import org.jetbrains.amper.engine.RunTask
+import org.jetbrains.amper.engine.TaskDependency
 import org.jetbrains.amper.engine.TaskGraphExecutionContext
-import org.jetbrains.amper.engine.TaskName
-import org.jetbrains.amper.engine.requireSingleDependency
+import org.jetbrains.amper.engine.result
 import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.frontend.Platform
 import org.jetbrains.amper.processes.ProcessLeak
@@ -38,6 +40,7 @@ import org.jetbrains.amper.tasks.TaskResult
 import org.jetbrains.amper.util.BuildVariant
 import org.slf4j.LoggerFactory
 import java.nio.file.Path
+import kotlin.io.path.div
 import kotlin.io.path.exists
 import kotlin.io.path.pathString
 import org.jetbrains.amper.frontend.schema.AndroidVersion as AmperAndroidVersion
@@ -45,12 +48,15 @@ import org.jetbrains.amper.frontend.schema.AndroidVersion as AmperAndroidVersion
 const val headlessEmulatorModePropertyName = "org.jetbrains.amper.android.emulator.headless"
 
 internal class AndroidRunTask(
-    override val taskName: TaskName,
+    override val taskName: Name,
     private val app: AndroidApp,
     private val runSettings: MobileRunSettings,
     private val androidSdkPath: Path,
     private val avdPath: Path,
-) : RunTask, BuildVariantAware {
+    private val emulator: TaskDependency<GetAndroidPlatformFileFromPackageTask.Result>,
+    private val resources: TaskDependency<AndroidResourcesTask.Result>,
+    private val androidBuild: TaskDependency<AndroidApkTask.Result>,
+) : RunTask<AndroidRunTask.Result>, BuildVariantAware {
     override val module: AmperModule
         get() = app.module
     override val variant: BuildVariant
@@ -61,11 +67,8 @@ internal class AndroidRunTask(
     private val logger = LoggerFactory.getLogger(javaClass)
 
     context(executionContext: TaskGraphExecutionContext)
-    override suspend fun run(dependenciesResult: List<TaskResult>): TaskResult {
-        val emulatorExecutable = (dependenciesResult
-            .filterIsInstance<GetAndroidPlatformFileFromPackageTask.Result>()
-            .flatMap { it.outputs.filter { it.endsWith("emulator") } }.singleOrNull()
-            ?: error("Emulator not found")).resolve("emulator")
+    override suspend fun run(): Result {
+        val emulatorExecutable = emulator.result.packageDirectory / "emulator"
 
         val androidTools = AndroidTools(androidSdkPath, avdPath, emulatorExecutable)
         val adb = androidTools.getOrCreateDebugBridge()
@@ -78,7 +81,7 @@ internal class AndroidRunTask(
             userReadableError(message = e.message, cause = e.cause)
         }
 
-        val apk = dependenciesResult.requireSingleDependency<AndroidBuildTask.Result>().apk
+        val apk = androidBuild.result.apk
 
         // https://developer.android.com/about/versions/14/behavior-changes-all
         val unsupportedMinSdk = app.settings.minSdk <= AmperAndroidVersion(23)
@@ -91,8 +94,8 @@ internal class AndroidRunTask(
 
         device.installPackage(apk.pathString, true, *extraArgs)
 
-        val mergedManifest = dependenciesResult.requireSingleDependency<AndroidPrepareTask.Result>().mergedManifest
-        val activityName = findMainLauncherActivity(mergedManifest) ?: userReadableError("Could not find activity to launch")
+        val activityName = findMainLauncherActivity(resources.result.mergedManifest)
+            ?:userReadableError("Could not find activity to launch")
 
         val outputReceiver = CollectingOutputReceiver()
         device.executeShellCommand(
@@ -187,4 +190,10 @@ internal class AndroidRunTask(
     }
 
     data class Result(val device: IDevice) : TaskResult
+
+    class Name(compilation: Compilation) : CompilationTaskName<Result>(
+        compilation = compilation,
+        internalName = "run",
+        operationMoniker = "running the app",
+    )
 }

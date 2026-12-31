@@ -11,11 +11,14 @@ import org.jetbrains.amper.cli.telemetry.setAmperModule
 import org.jetbrains.amper.cli.userReadableError
 import org.jetbrains.amper.core.AmperUserCacheRoot
 import org.jetbrains.amper.engine.ExecutionPool
+import org.jetbrains.amper.engine.ModuleTaskName
+import org.jetbrains.amper.engine.TaskDependency
 import org.jetbrains.amper.engine.TaskGraphExecutionContext
-import org.jetbrains.amper.engine.TaskName
+import org.jetbrains.amper.engine.result
 import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.frontend.schema.ProductType
 import org.jetbrains.amper.frontend.singleSourceRoot
+import org.jetbrains.amper.stdlib.collections.joinToString
 import org.jetbrains.amper.tasks.TaskResult
 import org.jetbrains.amper.tasks.artifacts.ArtifactTaskBase
 import org.jetbrains.amper.tasks.ios.IosConventions.SCHEME_NAME
@@ -51,11 +54,12 @@ import kotlin.io.path.writeText
  * * If the project exists, checks the Amper integration there and makes adjustments where possible;
  *   if not possible, errors are reported.
  */
-class ManageXCodeProjectTask(
-    override val taskName: TaskName,
+class ManageXCodeProjectTask internal constructor(
+    override val taskName: Name,
     private val module: AmperModule,
     private val userCacheRoot: AmperUserCacheRoot,
-) : ArtifactTaskBase() {
+    private val xcodeEnvironmentDependency: TaskDependency<XcodeEnvironmentTask.Result>,
+) : ArtifactTaskBase<ManageXCodeProjectTask.Result>() {
     override val executionPool: ExecutionPool
         get() = ExecutionPool.IoIntensive
 
@@ -70,8 +74,8 @@ class ManageXCodeProjectTask(
         get() = XCODE_LIBRARY_LOADED_AT_RUN_TIME
 
     context(executionContext: TaskGraphExecutionContext)
-    override suspend fun run(dependenciesResult: List<TaskResult>): TaskResult {
-        val xcodeModel = context(executionContext.eventSink, dependenciesResult.xcodeEnvironment()) {
+    override suspend fun run(): Result {
+        val xcodeModel = context(executionContext.eventSink, xcodeEnvironmentDependency.result.environment) {
             loadXcodeModel(userCacheRoot)
         }
         return context(xcodeModel) { manageProject() }
@@ -350,4 +354,10 @@ class ManageXCodeProjectTask(
                     ?.let { amperPhase -> target to amperPhase }
             }.singleOrNull()
     }
+
+    class Name(module: AmperModule) : ModuleTaskName<Result>(
+        module = module,
+        internalName = "manageXCodeProject",
+        operationMoniker = "working with the Xcode project",
+    )
 }

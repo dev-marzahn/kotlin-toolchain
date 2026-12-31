@@ -7,23 +7,34 @@ package org.jetbrains.amper.dependency.resolution
 import org.jetbrains.amper.dependency.resolution.diagnostics.DependencyResolutionDiagnostics
 import org.jetbrains.amper.dependency.resolution.diagnostics.Severity
 import org.jetbrains.amper.dependency.resolution.diagnostics.SimpleMessage
+import org.jetbrains.amper.dependency.resolution.files.extractedFileLine
 import org.jetbrains.amper.test.TempDirTestClassExtension
 import org.jetbrains.amper.test.dr.toMavenNode
+import org.jetbrains.kotlin.archive.KotlinArchive
+import org.jetbrains.kotlin.archive.KotlinArchiveLayout
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.RegisterExtension
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 import java.util.*
+import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
+import java.util.zip.ZipOutputStream
 import kotlin.io.path.copyToRecursively
 import kotlin.io.path.createDirectories
 import kotlin.io.path.deleteExisting
 import kotlin.io.path.div
+import kotlin.io.path.exists
+import kotlin.io.path.invariantSeparatorsPathString
+import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.name
+import kotlin.io.path.outputStream
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -92,7 +103,7 @@ class KarTest : BaseDRTest() {
         val karSample = root.children.single() as MavenDependencyNode
         assertEquals(
             ["kar-sample-1.2.0-mingwX64.kotlin_resources.zip"],
-            karSample.dependency.kmpResourcesFiles.mapNotNull { it.path?.name },
+            karSample.dependency.kmpResourcesFiles.mapNotNull { it.resolvedPath?.name },
         )
     }
 
@@ -118,11 +129,11 @@ class KarTest : BaseDRTest() {
         // The files are asserted raw, not through a helper that deduplicates them.
         assertEquals(
             ["kar-sample-1.2.0-mingwX64.klib", "kar-sample-1.2.0-mingwX64-kar-sample-cinterop-answer.klib"],
-            karSample.dependency.files().mapNotNull { it.path?.name },
+            karSample.dependency.files().mapNotNull { it.resolvedPath?.name },
         )
         assertEquals(
             ["kar-sample-1.2.0-mingwX64.kotlin_resources.zip"],
-            karSample.dependency.kmpResourcesFiles.mapNotNull { it.path?.name },
+            karSample.dependency.kmpResourcesFiles.mapNotNull { it.resolvedPath?.name },
         )
     }
 
@@ -142,6 +153,63 @@ class KarTest : BaseDRTest() {
         val karSample = root.children.single() as MavenDependencyNode
         val files = karSample.dependency.files(withSources = true) + karSample.dependency.kmpResourcesFiles
         assertTrue(files.filterIsInstance<DependencyFileImpl>().none { it.fileName.endsWith(".kar.xz") })
+    }
+
+    /**
+     * A LOCAL resolution of a fresh graph picks up the files that a previous full resolution extracted
+     * from the Kotlin Archive: nothing is downloaded, and every file is reachable from the graph
+     * with a resolved path to an existing local file.
+     */
+    @Test
+    fun `local resolution picks up files extracted from the archive before`() = runDrTest {
+        val testCacheRoot = (tmpDir / UUID.randomUUID().toString().substring(0, 8)).createDirectories()
+        // Both resolutions share the repository and the local storage, like two resolutions of one project do.
+        val repository = (testCacheRoot / ".m2.test").createDirectories()
+        karFixtureRepositoryPath().copyToRecursively(repository, followLinks = false, overwrite = false)
+        val mavenLocalRepository = MavenLocalRepository(repository)
+        val coordinates = "org.jetbrains.amper.test:kar-sample:1.2.0"
+
+        fun freshRoot(): RootDependencyNodeWithContext {
+            val context = Context {
+                scope = ResolutionScope.COMPILE
+                platforms = setOf(ResolutionPlatform.MINGW_X64)
+                repositories = [MAVEN_LOCAL]
+                cache = mavenLocalCacheBuilder(testCacheRoot, mavenLocalRepository)
+            }
+            return RootDependencyNodeWithContext(
+                children = [coordinates.toMavenNode(context)],
+                templateContext = context,
+            )
+        }
+
+        // The full resolution downloads the archive and extracts the files of the platform from it.
+        val networkRoot = freshRoot()
+        Resolver().buildGraph(networkRoot, transitive = false)
+        Resolver().downloadDependencies(networkRoot)
+        val networkKarSample = networkRoot.children.single() as MavenDependencyNode
+        val networkFiles = networkKarSample.dependency.files() + networkKarSample.dependency.kmpResourcesFiles
+        assertTrue(networkFiles.isNotEmpty())
+
+        val localRoot = freshRoot()
+        Resolver().buildGraph(localRoot, ResolutionLevel.LOCAL, transitive = false)
+        Resolver().downloadDependencies(localRoot, ResolutionLevel.LOCAL)
+
+        val karSample = localRoot.children.single() as MavenDependencyNode
+        val localFiles = karSample.dependency.files() + karSample.dependency.kmpResourcesFiles
+        assertEquals(
+            networkFiles.mapNotNull { it.resolvedPath?.name }.sorted(),
+            localFiles.mapNotNull { it.resolvedPath?.name }.sorted(),
+            "The LOCAL resolution must pick up the files extracted by the full resolution",
+        )
+        assertTrue(localFiles.all { it.resolvedPath?.exists() == true },
+            "Every file of the LOCAL resolution must be resolved to an existing local file")
+
+        val errors = localRoot.distinctBfsSequence()
+            .flatMap { it.messages }
+            .filter { it.severity >= Severity.ERROR }
+            .map { it.message }
+            .toList()
+        assertEquals([], errors)
     }
 
     /**
@@ -211,7 +279,7 @@ class KarTest : BaseDRTest() {
         val karSample = root.children.single() as MavenDependencyNode
         assertEquals(
             ["kar-sample-1.2.0-linuxX64.kotlin_resources.zip"],
-            karSample.dependency.kmpResourcesFiles.mapNotNull { it.path?.name },
+            karSample.dependency.kmpResourcesFiles.mapNotNull { it.resolvedPath?.name },
         )
     }
 
@@ -244,7 +312,7 @@ class KarTest : BaseDRTest() {
         val sourcesJar = karSample.dependency.files(withSources = true)
             .filterIsInstance<DependencyFileImpl>()
             .single { it.fileName == "kar-sample-1.2.0-sources.jar" }
-            .getPath()
+            .getOrResolvePath()
         assertNotNull(sourcesJar)
         val entries = sourcesJar.entryNames()
         // The sources of the resolved platform are picked up from the jar of all of them:
@@ -377,6 +445,82 @@ class KarTest : BaseDRTest() {
             "reason: org.jetbrains.kotlin.archive.InvalidKotlinArchiveException: kar-sample-1.2.0.kar.xz: it isn't an xz file",
             simpleMessage.extra,
         )
+    }
+
+    /**
+     * DR extracts the files of the archive into a directory named after the sha1 hash of the archive.
+     * DR ignores a sha1 in the module metadata that isn't a hex string, for example, a path outside of the cache.
+     */
+    @Test
+    fun `archive with non-hex sha1 is extracted into cache`() = runDrTest {
+        val outside = tmpDir / "outside of the cache with a name longer than a sha1 hash"
+        val platformDirectory = (outside / "1/mingwX64").createDirectories()
+        (platformDirectory / "marker.txt").writeText("marker")
+        val root = rootOfKarPublication(
+            "org.jetbrains.amper.test:kar-sample:1.2.0",
+            setOf(ResolutionPlatform.MINGW_X64),
+            mutateModuleMetadata = { it.withEverySha1ReplacedWith(outside.invariantSeparatorsPathString) },
+        )
+
+        doTest(root, verifyMessages = false, transitive = false)
+        downloadAndAssertFiles(
+            [
+                "kar-sample-1.2.0-mingwX64-kar-sample-cinterop-answer.klib",
+                "kar-sample-1.2.0-mingwX64.klib",
+                "kar-sample-1.2.0-mingwX64.kotlin_resources.zip",
+            ],
+            root,
+        )
+        assertEquals(["marker.txt"], platformDirectory.listDirectoryEntries().map { it.name })
+    }
+
+    /**
+     * DR names a repacked source set file after the source set.
+     */
+    @Test
+    fun `source set name leading outside of cache is rejected`() = runDrTest {
+        // In the path of the repacked file, `kar-sample-desktopMain` is 7 levels below the cache root.
+        // 8 levels up is the parent of the cache root.
+        val escapingName = "desktopMain/" + "../".repeat(8) + "outside/desktopMain"
+        val root = rootOfKarPublication(
+            "org.jetbrains.amper.test:kar-sample:1.2.0",
+            setOf(ResolutionPlatform.LINUX_X64, ResolutionPlatform.MINGW_X64),
+            mutateRepository = { repository ->
+                repository.resolve("org/jetbrains/amper/test/kar-sample/1.2.0/kar-sample-1.2.0.kar.xz")
+                    .renameMetadataDirectory("desktopMain", escapingName)
+            },
+        )
+
+        doTest(root, verifyMessages = false, transitive = false)
+
+        val message = assertTheOnlyNonInfoMessage(root, DependencyResolutionDiagnostics.InvalidValueInMetadata)
+        assertContains(message.message, "'$escapingName'")
+        assertFalse((tmpDir / "outside").exists(), "Nothing must be written outside of the cache")
+    }
+
+    /**
+     * DR names a repacked cinterop file after its directory in the archive.
+     */
+    @Test
+    fun `cinterop directory name leading outside of cache is rejected`() = runDrTest {
+        // On Windows, `\` separates the segments of a path.
+        // In the path of the repacked file, the directory of the cinterop files is 7 levels below the cache root.
+        // The name adds 1 level, so 9 levels up is the parent of the cache root.
+        val escapingName = "cinterop" + "\\..".repeat(9) + "\\outside\\cinterop"
+        val root = rootOfKarPublication(
+            "org.jetbrains.amper.test:kar-sample:1.2.0",
+            setOf(ResolutionPlatform.LINUX_X64, ResolutionPlatform.MINGW_X64),
+            mutateRepository = { repository ->
+                repository.resolve("org/jetbrains/amper/test/kar-sample/1.2.0/kar-sample-1.2.0.kar.xz")
+                    .renameMetadataDirectory("org.jetbrains.amper.test_kar-sample-cinterop-answer", escapingName)
+            },
+        )
+
+        doTest(root, verifyMessages = false, transitive = false)
+
+        val message = assertTheOnlyNonInfoMessage(root, DependencyResolutionDiagnostics.InvalidValueInMetadata)
+        assertContains(message.message, "'$escapingName'")
+        assertFalse((tmpDir / "outside").exists(), "Nothing must be written outside of the cache")
     }
 
     /**
@@ -522,7 +666,7 @@ class KarTest : BaseDRTest() {
         assertEquals("1.3.0", library.dependency.version)
         val legacyJsModule = root.children[1] as MavenDependencyNode
         assertNull(legacyJsModule.dependency.substitutedBy)
-        assertEquals(["kar-sample-js-1.3.0.klib"], legacyJsModule.dependency.files().mapNotNull { it.path?.name })
+        assertEquals(["kar-sample-js-1.3.0.klib"], legacyJsModule.dependency.files().mapNotNull { it.resolvedPath?.name })
     }
 
     /**
@@ -763,6 +907,40 @@ class KarTest : BaseDRTest() {
         val fileEntry = substring(filesOpen + 1, filesClose)
         require(fileEntry.contains("kar-sample-1.2.0.kar.xz")) { "No archive entry in the variant $variantName" }
         return substring(0, filesClose) + ",$fileEntry" + substring(filesClose)
+    }
+
+    private fun String.withEverySha1ReplacedWith(value: String): String =
+        replace(Regex("\"sha1\": \"[0-9a-fA-F]+\""), "\"sha1\": \"$value\"")
+
+    /**
+     * Renames the directory [directoryName] to [newDirectoryName] in the decompressed copy of the compressed archive
+     * at this path.
+     * The rename changes the paths of the entries in the directory and the names in the project structure metadata.
+     * DR reads the decompressed copy instead of the compressed archive while the `.info` file next to the copy
+     * matches it.
+     */
+    private fun Path.renameMetadataDirectory(directoryName: String, newDirectoryName: String) {
+        val original = resolveSibling("original.kar")
+        KotlinArchive.decompressKarXz(this, original)
+        val kar = resolveSibling(name.removeSuffix(".xz"))
+        ZipFile(original.toFile()).use { zip ->
+            ZipOutputStream(kar.outputStream()).use { output ->
+                for (entry in zip.entries()) {
+                    val content = zip.getInputStream(entry).use { it.readBytes() }
+                    output.putNextEntry(ZipEntry(entry.name.replace("/$directoryName/", "/$newDirectoryName/")))
+                    if (entry.name == KotlinArchiveLayout.PROJECT_STRUCTURE_METADATA_PATH) {
+                        val jsonName = newDirectoryName.replace("\\", "\\\\")
+                        val metadata = content.decodeToString().replace("\"$directoryName\"", "\"$jsonName\"")
+                        output.write(metadata.encodeToByteArray())
+                    } else {
+                        output.write(content)
+                    }
+                    output.closeEntry()
+                }
+            }
+        }
+        original.deleteExisting()
+        kar.resolveSibling("${kar.name}.info").writeText(kar.extractedFileLine())
     }
 
     private fun Path.entryNames(): Set<String> =

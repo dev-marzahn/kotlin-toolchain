@@ -82,7 +82,7 @@ class TaskExecutor(
      * fails with a [UserReadableError] in [FAIL_FAST][Mode.FAIL_FAST] mode.
      */
     // Dispatch on default dispatcher, execute on tasks dispatcher
-    suspend fun run(tasksToRun: Set<TaskId>): Map<TaskId, ExecutionResult> = withContext(Dispatchers.Default) {
+    suspend fun run(tasksToRun: Set<TaskId>): ExecutionResults = withContext(Dispatchers.Default) {
         require(tasksToRun.isNotEmpty()) { "tasksToRun cannot be empty" }
         spanBuilder("Run tasks")
             .setAttribute("root-tasks", tasksToRun.joinToString { it.value })
@@ -101,7 +101,7 @@ class TaskExecutor(
                         }
 
                         // this is just to unpack results (by that point, all tasks must have finished executing already)
-                        results.mapValues { it.value.await() }
+                        ExecutionResults(results.mapValues { it.value.await() })
                     } finally {
                         spanBuilder("Post graph execution hooks").use {
                             hookManager.runPostGraphExecutionHooks()
@@ -167,11 +167,11 @@ class TaskExecutor(
 
     private fun List<ExecutionResult>.partitionDependencyResults(): DependencyResults {
         // we don't use the stdlib's partition() here because we want to be type-safe and avoid casts
-        val successful = mutableListOf<TaskResult>()
+        val successful = mutableMapOf<TaskId, TaskResult>()
         val unsuccessful = mutableSetOf<ExecutionResult.Unsuccessful>()
         forEach {
             when (it) {
-                is ExecutionResult.Success -> successful.add(it.result)
+                is ExecutionResult.Success -> successful[it.taskId] = it.result
                 is ExecutionResult.Unsuccessful -> unsuccessful.add(it)
             }
         }
@@ -179,7 +179,7 @@ class TaskExecutor(
     }
 
     private data class DependencyResults(
-        val successful: List<TaskResult>,
+        val successful: Map<TaskId, TaskResult>,
         val unsuccessful: Set<ExecutionResult.Unsuccessful>,
     )
 
@@ -189,7 +189,7 @@ class TaskExecutor(
     context(_: BuildEventSink, _: TaskGraphExecutionUtils)
     private suspend fun runSingleTaskSafely(
         taskId: TaskId,
-        dependencyResults: List<TaskResult>,
+        dependencyResults: Map<TaskId, TaskResult>,
     ): ExecutionResult = try {
         val taskResult = runSingleTask(taskId, dependencyResults)
         ExecutionResult.Success(taskId, taskResult)
@@ -211,24 +211,24 @@ class TaskExecutor(
     context(_: BuildEventSink, executionUtils: TaskGraphExecutionUtils)
     private suspend fun runSingleTask(
         taskId: TaskId,
-        dependencyResults: List<TaskResult>,
+        dependencyResults: Map<TaskId, TaskResult>,
     ): TaskResult {
         val task = graph.nameToTask[taskId] ?: error("Unable to find task by name: ${taskId.value}")
         return withTaskSemaphore(task) {
             spanBuilder("task ${taskId.value}").use {
                 taskEventScope(
                     moniker = task.taskName.spec,
-                    isInteractive = task is RunTask,
+                    isInteractive = task is RunTask<*>,
                 ) {
                     val mdcWithTaskName = MDCContext(MDC.getCopyOfContextMap() + ("amper-task-name" to taskId.value))
                     withContext(tasksDispatcher + mdcWithTaskName + CoroutineName("task:${taskId.value}")) {
                         task.run(
-                            dependenciesResult = dependencyResults,
                             executionContext = TaskGraphExecutionContext(
                                 // TODO: Introduce a scoped event-based problem reporter?
                                 problemReporter = problemReporter,
                                 eventSink = contextOf<OperationEventSink>(),
                                 executionUtils = executionUtils,
+                                dependencyResultProvider = MapDependencyResultProvider(dependencyResults),
                             ),
                         )
                     }
@@ -237,13 +237,13 @@ class TaskExecutor(
         }
     }
 
-    private fun withDependencies(initialTaskNames: Collection<TaskId>): List<Task> =
+    private fun withDependencies(initialTaskNames: Collection<TaskId>): List<Task<*>> =
         depthFirstNodeSequence(
             roots = initialTaskNames,
             adjacent = { graph.dependencies[it] ?: emptyList() }
         ).onEach(::assertTaskIsKnown).map(graph.nameToTask::getValue).toList()
 
-    private fun requireJvmRuntimeIfNeededBy(tasks: List<Task>) {
+    private fun requireJvmRuntimeIfNeededBy(tasks: List<Task<*>>) {
         for (task in tasks) {
             val reason = task.reasonForJvmRuntime ?: continue
             requireJvmRuntime("$reason (task ${task.taskName.id.value})")
@@ -251,7 +251,7 @@ class TaskExecutor(
     }
 
     private suspend inline fun <R> withTaskSemaphore(
-        task: Task,
+        task: Task<*>,
         action: () -> R,
     ): R = when (task.executionPool) {
         ExecutionPool.CpuIntensive -> cpuTaskSemaphore.withPermit(action)

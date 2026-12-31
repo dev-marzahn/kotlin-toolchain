@@ -17,8 +17,7 @@ dependencies:
   - //sources/libraries/incremental-cache
   - //sources/libraries/maven-central-configuration
   - //sources/libraries/maven-plugin-xml-parser
-  - //sources/libraries/stdlib-extended
+  - $libs.aalto.xml: runtime-only
   - $libs.maven.compat: runtime-only
   - $libs.maven.core
   - $libs.slf4j.api
-  - $libs.xmlutil.serialization

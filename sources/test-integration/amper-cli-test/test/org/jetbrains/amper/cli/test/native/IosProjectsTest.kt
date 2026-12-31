@@ -9,6 +9,7 @@ import org.jetbrains.amper.cli.test.CliTestBase
 import org.jetbrains.amper.cli.test.utils.UpdatedAttribute
 import org.jetbrains.amper.cli.test.utils.assertStderrContains
 import org.jetbrains.amper.cli.test.utils.assertStdoutContains
+import org.jetbrains.amper.cli.test.utils.assertStdoutDoesNotContain
 import org.jetbrains.amper.cli.test.utils.konancSpans
 import org.jetbrains.amper.cli.test.utils.readTelemetrySpans
 import org.jetbrains.amper.cli.test.utils.runSlowTest
@@ -141,6 +142,7 @@ class IosProjectsTest : CliTestBase() {
             assertEmptyStdErr = false,
         )
         firstBuildResult.readTelemetrySpans().xcodeProjectGenSpans.assertSingle()
+        firstBuildResult.assertStdoutDoesNotContain("Processing xcspec file")
 
         val secondBuildResult = runCli(
             projectDir = firstBuildResult.projectDir, // new root in temp dir

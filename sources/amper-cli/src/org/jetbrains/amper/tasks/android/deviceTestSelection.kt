@@ -11,7 +11,7 @@ import org.slf4j.LoggerFactory
 
 private val logger = LoggerFactory.getLogger("org.jetbrains.amper.tasks.android.deviceTestSelection")
 
-internal fun List<TestTask>.withoutUnselectedDeviceTests(selectedModules: Set<String>?): List<TestTask> {
+internal fun List<TestTask<*>>.withoutUnselectedDeviceTests(selectedModules: Set<String>?): List<TestTask<*>> {
     val [leftOut, testsToRun] = partition {
         it is AndroidDeviceTestTask && it.module.userReadableName !in selectedModules.orEmpty()
     }

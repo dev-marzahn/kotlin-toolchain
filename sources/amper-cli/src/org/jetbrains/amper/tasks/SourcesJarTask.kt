@@ -4,13 +4,14 @@
 
 package org.jetbrains.amper.tasks
 
-import org.jetbrains.amper.engine.TaskName
+import org.jetbrains.amper.engine.Compilation
+import org.jetbrains.amper.engine.CompilationTaskName
+import org.jetbrains.amper.engine.TaskGraphExecutionContext
 import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.frontend.Platform
 import org.jetbrains.amper.incrementalcache.IncrementalCache
 import org.jetbrains.amper.jar.JarConfig
 import org.jetbrains.amper.jar.ZipInput
-import org.jetbrains.amper.problems.reporting.ProblemReporter
 import org.jetbrains.amper.tasks.artifacts.KotlinJavaSourceDirArtifact
 import org.jetbrains.amper.tasks.artifacts.Selectors
 import org.jetbrains.amper.tasks.artifacts.api.Quantifier
@@ -26,12 +27,12 @@ import kotlin.io.path.exists
  * Creates a jar file containing all the main sources of the given [module] that are relevant to the given [platform].
  */
 class SourcesJarTask(
-    override val taskName: TaskName,
+    taskName: Name,
     private val module: AmperModule,
     private val platform: Platform,
     private val taskOutputRoot: TaskOutputRoot,
     incrementalCache: IncrementalCache,
-) : AbstractJarTask(taskName, incrementalCache) {
+) : AbstractJarTask<SourcesJarTask.Result>(taskName, incrementalCache) {
 
     private val generatedSourceDirs by Selectors.fromMatchingFragments(
         type = KotlinJavaSourceDirArtifact::class,
@@ -41,8 +42,8 @@ class SourcesJarTask(
         quantifier = Quantifier.AnyOrNone,
     ).usableIn(BuildVariant.Release)
 
-    context(_: ProblemReporter)
-    override suspend fun assembleInputDirs(dependenciesResult: List<TaskResult>): List<ZipInput> {
+    context(_: TaskGraphExecutionContext)
+    override suspend fun assembleInputDirs(): List<ZipInput> {
         val generatedRootsByFragment = generatedSourceDirs.groupBy { it.fragment }
         return module.fragments
             .asSequence()
@@ -65,7 +66,13 @@ class SourcesJarTask(
 
     override fun jarConfig(): JarConfig = JarConfig()
 
-    override fun createResult(jarPath: Path): AbstractJarTask.Result = Result(jarPath, platform)
+    override fun createResult(jarPath: Path): Result = Result(jarPath, platform)
 
     class Result(jarPath: Path, val platform: Platform) : AbstractJarTask.Result(jarPath)
+
+    class Name(compilation: Compilation) : CompilationTaskName<Result>(
+        compilation = compilation,
+        internalName = "sourcesJar",
+        operationMoniker = "writing source JAR",
+    )
 }

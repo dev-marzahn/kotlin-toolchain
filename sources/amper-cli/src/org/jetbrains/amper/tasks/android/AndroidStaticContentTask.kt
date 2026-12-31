@@ -2,40 +2,44 @@ package org.jetbrains.amper.tasks.android
 
 import org.jetbrains.amper.android.packaging.StaticContentRequest
 import org.jetbrains.amper.android.packaging.packageStaticContent
+import org.jetbrains.amper.engine.Compilation
+import org.jetbrains.amper.engine.CompilationTaskName
 import org.jetbrains.amper.engine.ExecutionPool
 import org.jetbrains.amper.engine.Task
+import org.jetbrains.amper.engine.TaskDependency
 import org.jetbrains.amper.engine.TaskGraphExecutionContext
-import org.jetbrains.amper.engine.TaskName
+import org.jetbrains.amper.engine.result
 import org.jetbrains.amper.incrementalcache.IncrementalCache
+import org.jetbrains.amper.tasks.ResolveExternalDependenciesTask
 import org.jetbrains.amper.tasks.TaskOutputRoot
 import org.jetbrains.amper.tasks.TaskResult
 import java.nio.file.Path
 import kotlin.io.path.div
 
 internal class AndroidStaticContentTask(
-    override val taskName: TaskName,
+    override val taskName: Name,
     private val app: AndroidApp,
     private val incrementalCache: IncrementalCache,
     private val taskOutputRoot: TaskOutputRoot,
-) : Task {
+    private val externalDependencies: TaskDependency<ResolveExternalDependenciesTask.Result>,
+    private val generatedAssetsProviders: List<TaskDependency<AdditionalAndroidAssetsProvider>>,
+) : Task<AndroidStaticContentTask.Result> {
     override val executionPool: ExecutionPool
         get() = ExecutionPool.IoIntensive
 
     context(executionContext: TaskGraphExecutionContext)
-    override suspend fun run(dependenciesResult: List<TaskResult>): Result {
+    override suspend fun run(): Result {
         val output = taskOutputRoot.path / "static-content.zip"
-        val generatedAssets = dependenciesResult
-            .filterIsInstance<AdditionalAndroidAssetsProvider>()
-            .flatMap { it.assetsRoots }
-            .map { it.path }
+        val generatedAssets = generatedAssetsProviders.flatMap { it.result.assetsRoots }.map { it.path }
+        val resolvedDependencies = externalDependencies.result
 
         incrementalCache.execute(
             key = taskName.id.value,
             inputValues = app.cacheValues,
-            inputFiles = dependenciesResult.externalLibraryArchives() + generatedAssets +
+            inputFiles = resolvedDependencies.libraryArchives + generatedAssets +
                     app.foldersByDecreasingPriority.flatMap { [it.assets, it.nativeLibraries] },
         ) {
-            val libraries = dependenciesResult.externalAndroidLibraries()
+            val libraries = resolvedDependencies.androidLibraries()
             reportingPackagingErrors {
                 packageStaticContent(
                     StaticContentRequest(
@@ -57,4 +61,10 @@ internal class AndroidStaticContentTask(
     }
 
     class Result(val content: Path) : TaskResult
+
+    class Name(compilation: Compilation) : CompilationTaskName<Result>(
+        compilation = compilation,
+        internalName = "staticContent",
+        operationMoniker = "packaging Android assets and native libraries",
+    )
 }

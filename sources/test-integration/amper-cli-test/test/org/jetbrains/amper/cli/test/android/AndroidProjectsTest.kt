@@ -11,6 +11,7 @@ import com.google.devrel.gmscore.tools.apk.arsc.BinaryResourceIdentifier
 import com.google.devrel.gmscore.tools.apk.arsc.ResourceTableChunk
 import org.jetbrains.amper.cli.test.CliTestBase
 import org.jetbrains.amper.cli.test.utils.assertStderrContains
+import org.jetbrains.amper.cli.test.utils.assertStderrDoesNotContain
 import org.jetbrains.amper.cli.test.utils.assertStdoutContains
 import org.jetbrains.amper.cli.test.utils.getTaskOutputPath
 import org.jetbrains.amper.cli.test.utils.runSlowTest
@@ -20,11 +21,13 @@ import org.jetbrains.amper.jar.useZipEntryStream
 import org.jetbrains.amper.jar.useZipFile
 import org.jetbrains.amper.test.AmperCliResult
 import org.jetbrains.amper.test.Dirs
+import org.jetbrains.amper.test.TempDirExtension
 import org.jetbrains.amper.test.android.AndroidTools
 import org.jetbrains.amper.test.processes.checkExitCodeIsZero
 import org.jf.dexlib2.DexFileFactory
 import org.jf.dexlib2.Opcodes
 import org.junit.jupiter.api.Tag
+import org.junit.jupiter.api.extension.RegisterExtension
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
 import java.nio.file.Path
@@ -50,6 +53,11 @@ import kotlin.test.fail
 
 @Tag("cli-test-group-android")
 class AndroidProjectsTest : CliTestBase() {
+
+    @RegisterExtension
+    val tempDirExt = TempDirExtension()
+    val tempDir: Path
+        get() = tempDirExt.path
 
     @Test
     fun `simple tests debug`() = runSlowTest {
@@ -239,6 +247,41 @@ class AndroidProjectsTest : CliTestBase() {
         assertEquals(unacceptedLicenses.map { it.requiredBy }.sorted(), expectedComponents)
     }
 
+    @Test
+    fun `should fail with a user-readable error when ANDROID_HOME cannot be created`() = runSlowTest {
+        val regularFile = (tempDir / "file-instead-of-dir").also {
+            it.writeText("this is a file, not a directory")
+        }
+        // broken situation, can happen with /home on macOS being a system-managed link to /System/Volumes/Data/home
+        val androidHome = regularFile / "sdk"
+        val result = runCli(
+            projectDir = testProject("android/simple"),
+            "build",
+            configureAndroidHome = false,
+            configureEnvironment = { put("ANDROID_HOME", androidHome.absolutePathString()) },
+            expectedExitCode = 1,
+            assertEmptyStdErr = false,
+        )
+
+        result.assertStderrContains("Could not create the Android SDK directory at '${androidHome.absolutePathString()}'")
+        result.assertStderrContains("Make sure the ANDROID_HOME (or ANDROID_SDK_ROOT) environment variable points to a valid, writable location")
+        result.assertStderrDoesNotContain("Internal error")
+    }
+
+    @Test
+    fun `should build a project without android targets even when ANDROID_HOME cannot be created`() = runSlowTest {
+        val regularFile = (tempDir / "file-instead-of-dir").also {
+            it.writeText("this is a file, not a directory")
+        }
+        val androidHome = regularFile / "sdk"
+        runCli(
+            projectDir = testProject("jvm-hello-world"),
+            "build",
+            configureAndroidHome = false,
+            configureEnvironment = { put("ANDROID_HOME", androidHome.absolutePathString()) },
+        )
+    }
+
     private val unacceptedLicenseLine = Regex("""• (?<licenseName>\S+) \(required by: \[(?<packages>[^]]+)]\)""")
     private val unacceptedLicensesErrorMessage = Regex("""ERROR: Some licenses have not been accepted in the Android SDK:\s+(${unacceptedLicenseLine.pattern}\s+)+These licenses are required to proceed with the command.""")
 
@@ -279,13 +322,13 @@ class AndroidProjectsTest : CliTestBase() {
         )
         // debug
         result.assertStdoutContains("task :simple:buildAndroidDebug -> :simple:checkForbiddenDependenciesAndroidDebug, :simple:codeAndroidDebug, :simple:staticContentAndroidDebug")
-        result.assertStdoutContains("task :simple:compileAndroidDebug -> provideJdk25-auto-distributions-any, :simple:installPlatformAndroid, provideKotlinToolchains${DefaultVersions.kotlin}, :simple:downloadCompilerPluginsMain, :simple:transformDependenciesAndroid, :simple:resolveDependenciesAndroid, :simple:prepareAndroidDebug")
-        result.assertStdoutContains("task :simple:prepareAndroidDebug -> :simple:installBuildToolsAndroid, :simple:installPlatformAndroid, :simple:resolveDependenciesAndroid")
+        result.assertStdoutContains("task :simple:compileAndroidDebug -> provideJdk25-auto-distributions-any, provideKotlinToolchains${DefaultVersions.kotlin}, :simple:downloadCompilerPluginsMain, :simple:installPlatformAndroid, :simple:transformDependenciesAndroid, :simple:resolveDependenciesAndroid, :simple:prepareAndroidDebug")
+        result.assertStdoutContains("task :simple:prepareAndroidDebug -> :simple:checkVariantsAndroid, :simple:installBuildToolsAndroid, :simple:installPlatformAndroid, :simple:resolveDependenciesAndroid")
         result.assertStdoutContains("task :simple:runAndroidDebug -> :simple:installSystemImageAndroid, installCmdlineTools, installPlatformTools, installEmulator, :simple:prepareAndroidDebug, :simple:buildAndroidDebug")
         // release
         result.assertStdoutContains("task :simple:buildAndroidRelease -> :simple:checkForbiddenDependenciesAndroidRelease, :simple:codeAndroidRelease, :simple:staticContentAndroidRelease")
-        result.assertStdoutContains("task :simple:compileAndroidRelease -> provideJdk25-auto-distributions-any, :simple:installPlatformAndroid, provideKotlinToolchains${DefaultVersions.kotlin}, :simple:downloadCompilerPluginsMain, :simple:transformDependenciesAndroid, :simple:resolveDependenciesAndroid, :simple:prepareAndroidRelease")
-        result.assertStdoutContains("task :simple:prepareAndroidRelease -> :simple:installBuildToolsAndroid, :simple:installPlatformAndroid, :simple:resolveDependenciesAndroid")
+        result.assertStdoutContains("task :simple:compileAndroidRelease -> provideJdk25-auto-distributions-any, provideKotlinToolchains${DefaultVersions.kotlin}, :simple:downloadCompilerPluginsMain, :simple:installPlatformAndroid, :simple:transformDependenciesAndroid, :simple:resolveDependenciesAndroid, :simple:prepareAndroidRelease")
+        result.assertStdoutContains("task :simple:prepareAndroidRelease -> :simple:checkVariantsAndroid, :simple:installBuildToolsAndroid, :simple:installPlatformAndroid, :simple:resolveDependenciesAndroid")
         result.assertStdoutContains("task :simple:runAndroidRelease -> :simple:installSystemImageAndroid, installCmdlineTools, installPlatformTools, installEmulator, :simple:prepareAndroidRelease, :simple:buildAndroidRelease")
 
         // transform dependencies

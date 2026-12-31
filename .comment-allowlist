@@ -5,6 +5,24 @@ sources/libraries/path-watching-service/test/PathWatchingServiceTest.kt	// This 
 sources/libraries/xcode-model-ext/src/org/jetbrains/amper/xcode/model/ext/*.kt	/*
 sources/libraries/xcode-model-ext/src/org/jetbrains/amper/xcode/model/ext/*.kt	* Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 sources/libraries/xcode-model-ext/src/org/jetbrains/amper/xcode/model/ext/*.kt	*/
+sources/amper-cli/src/org/jetbrains/amper/cli/taskSelection.kt	/*
+sources/amper-cli/src/org/jetbrains/amper/cli/taskSelection.kt	* Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
+sources/amper-cli/src/org/jetbrains/amper/cli/taskSelection.kt	*/
+sources/amper-cli/src/org/jetbrains/amper/tasks/android/AndroidApkTask.kt	/*
+sources/amper-cli/src/org/jetbrains/amper/tasks/android/AndroidApkTask.kt	* Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
+sources/amper-cli/src/org/jetbrains/amper/tasks/android/AndroidApkTask.kt	*/
+sources/amper-cli/src/org/jetbrains/amper/tasks/android/AndroidAppBundleTask.kt	/*
+sources/amper-cli/src/org/jetbrains/amper/tasks/android/AndroidAppBundleTask.kt	* Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
+sources/amper-cli/src/org/jetbrains/amper/tasks/android/AndroidAppBundleTask.kt	*/
+sources/amper-cli/src/org/jetbrains/amper/tasks/android/AndroidResourcesTask.kt	/*
+sources/amper-cli/src/org/jetbrains/amper/tasks/android/AndroidResourcesTask.kt	* Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
+sources/amper-cli/src/org/jetbrains/amper/tasks/android/AndroidResourcesTask.kt	*/
+sources/amper-cli/src/org/jetbrains/amper/tasks/android/MockableAndroidJarTask.kt	/*
+sources/amper-cli/src/org/jetbrains/amper/tasks/android/MockableAndroidJarTask.kt	* Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
+sources/amper-cli/src/org/jetbrains/amper/tasks/android/MockableAndroidJarTask.kt	*/
+sources/amper-cli/src/org/jetbrains/amper/tasks/jvm/jvmCompilerOutput.kt	/*
+sources/amper-cli/src/org/jetbrains/amper/tasks/jvm/jvmCompilerOutput.kt	* Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
+sources/amper-cli/src/org/jetbrains/amper/tasks/jvm/jvmCompilerOutput.kt	*/
 sources/amper-cli/src/org/jetbrains/amper/tasks/android/Android*Task.kt	/*
 sources/amper-cli/src/org/jetbrains/amper/tasks/android/Android*Task.kt	* Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 sources/amper-cli/src/org/jetbrains/amper/tasks/android/Android*Task.kt	*/

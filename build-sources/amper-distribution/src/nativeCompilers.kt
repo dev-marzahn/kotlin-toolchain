@@ -13,6 +13,7 @@ import org.jetbrains.amper.plugins.Output
 import org.jetbrains.amper.plugins.TaskAction
 import org.jetbrains.amper.stdlib.io.path.clean
 import java.nio.file.Path
+import kotlin.io.path.copyToRecursively
 import kotlin.io.path.createDirectories
 import kotlin.io.path.div
 
@@ -47,10 +48,11 @@ private val compilerOptions = listOf(
 fun buildNativeCompiler(
     @Input classpath: Classpath,
     @Input configurationDir: Path,
-    @Output outputDir: Path,
+    @Input finishedCompilersDir: Path,
+    @Output compilersDir: Path,
 ) {
-    outputDir.clean()
-    outputDir.createDirectories()
+    compilersDir.clean()
+    finishedCompilersDir.copyToRecursively(target = compilersDir, followLinks = false, overwrite = false)
 
     NativeImage(
         mainClass = "org.jetbrains.amper.nativecompiler.MainKt",
@@ -60,7 +62,7 @@ fun buildNativeCompiler(
         classesInitializedAtBuildTime = classesInitializedAtBuildTime,
         options = compilerOptions +
                 listOf("--add-modules=jdk.compiler", "--add-opens=java.desktop/javax.swing=ALL-UNNAMED"),
-    ).build(outputDir / kotlinCompilerName)
+    ).buildInOwnFolder(kotlinCompilerName, compilersDir)
 }
 
 @OptIn(DiscouragedDirectDefaultVersionAccess::class)
@@ -69,10 +71,9 @@ fun buildKonanCompiler(
     @Input pluginsClasspath: Classpath,
     @Input configurationDir: Path,
     @Input sharedMetadataDir: Path,
-    @Output outputDir: Path,
+    @Output compilersDir: Path,
 ) {
-    outputDir.clean()
-    outputDir.createDirectories()
+    compilersDir.clean()
 
     NativeImage(
         mainClass = "org.jetbrains.kotlin.cli.utilities.MainKt",
@@ -83,7 +84,16 @@ fun buildKonanCompiler(
                 "org.jetbrains.kotlin.cli.common.arguments",
         classesInitializedAtBuildTime = classesInitializedAtBuildTime,
         options = compilerOptions,
-    ).build(outputDir / konanCompilerName)
+    ).buildInOwnFolder(konanCompilerName, compilersDir)
+}
+
+internal fun NativeImage.buildInOwnFolder(
+    name: String,
+    parentDir: Path,
+    environment: Map<String, String> = System.getenv(),
+) {
+    val folder = (parentDir / name).createDirectories()
+    build(folder / name, environment)
 }
 
 private fun konanCompilerClasspath(plugins: Classpath, kotlinVersion: String): List<Path> {

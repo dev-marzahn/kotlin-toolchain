@@ -9,18 +9,19 @@ import org.jetbrains.amper.ProcessRunner
 import org.jetbrains.amper.cli.context.AmperBuildOutputRoot
 import org.jetbrains.amper.cli.userReadableError
 import org.jetbrains.amper.core.AmperUserCacheRoot
+import org.jetbrains.amper.engine.Compilation
+import org.jetbrains.amper.engine.CompilationTaskName
 import org.jetbrains.amper.engine.ExecutionPool
 import org.jetbrains.amper.engine.PackageTask
+import org.jetbrains.amper.engine.TaskDependency
 import org.jetbrains.amper.engine.TaskGraphExecutionContext
-import org.jetbrains.amper.engine.TaskName
-import org.jetbrains.amper.engine.requireSingleDependency
+import org.jetbrains.amper.engine.result
 import org.jetbrains.amper.events.sink.operationEventScope
 import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.frontend.Platform
 import org.jetbrains.amper.tasks.IpaPackageSettings
 import org.jetbrains.amper.tasks.PackageTaskResult
 import org.jetbrains.amper.tasks.TaskOutputRoot
-import org.jetbrains.amper.tasks.TaskResult
 import org.jetbrains.amper.util.BuildType
 import org.jetbrains.amper.xcode.model.XcodeModel
 import java.nio.file.Path
@@ -42,7 +43,7 @@ internal class IosPackageIpaTask(
     override val module: AmperModule,
     override val platform: Platform,
     override val buildType: BuildType,
-    override val taskName: TaskName,
+    override val taskName: Name,
     private val taskOutputPath: TaskOutputRoot,
     private val buildOutputRoot: AmperBuildOutputRoot,
     private val userCacheRoot: AmperUserCacheRoot,
@@ -50,7 +51,10 @@ internal class IosPackageIpaTask(
     private val terminal: Terminal,
     private val buildSettingsResolution: XcodeBuildSettingsResolution,
     private val settings: IpaPackageSettings,
-) : PackageTask {
+    private val archiveDependency: TaskDependency<IosArchiveTask.Result>,
+    private val xcodeEnvironmentDependency: TaskDependency<XcodeEnvironmentTask.Result>,
+    private val buildSettingsDependency: TaskDependency<ManageXCodeProjectTask.Result>?,
+) : PackageTask<IosPackageIpaTask.Result> {
     override val executionPool: ExecutionPool
         get() = ExecutionPool.IoIntensive
 
@@ -65,14 +69,14 @@ internal class IosPackageIpaTask(
         get() = XCODE_LIBRARY_LOADED_AT_RUN_TIME
 
     context(executionContext: TaskGraphExecutionContext)
-    override suspend fun run(dependenciesResult: List<TaskResult>): Result = context(
+    override suspend fun run(): Result = context(
         executionContext.eventSink,
-        dependenciesResult.xcodeEnvironment(),
+        xcodeEnvironmentDependency.result.environment,
     ) {
-        val archiveResult = dependenciesResult.requireSingleDependency<IosArchiveTask.Result>()
+        val archiveResult = archiveDependency.result
         val prebuildResult = archiveResult.prebuildResult
         val teamId = resolveSigning(
-            buildSettingsResolution.getResolver(buildType, dependenciesResult),
+            buildSettingsResolution.getResolver(buildType, buildSettingsDependency),
             module.userReadableName,
             buildType,
             settings,
@@ -146,6 +150,12 @@ internal class IosPackageIpaTask(
         override val packagePaths: List<Path>
             get() = listOf(ipaPath)
     }
+
+    class Name(compilation: Compilation) : CompilationTaskName<Result>(
+        compilation = compilation,
+        internalName = "packageIpa",
+        operationMoniker = "building & packaging iOS app",
+    )
 }
 
 internal fun resolveSigning(

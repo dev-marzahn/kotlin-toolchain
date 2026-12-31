@@ -11,7 +11,9 @@ import org.jetbrains.amper.frontend.Platform
 import org.jetbrains.amper.frontend.TaskId
 import org.jetbrains.amper.frontend.doCapitalize
 import org.jetbrains.amper.tasks.ProjectTasksBuilder.Companion.testSuffix
+import org.jetbrains.amper.tasks.TaskResult
 import org.jetbrains.amper.tasks.native.swiftpm.XcodebuildPlatform
+import org.jetbrains.amper.util.BuildType
 import org.jetbrains.amper.util.BuildVariant
 
 /**
@@ -19,10 +21,8 @@ import org.jetbrains.amper.util.BuildVariant
  * Provides an internal [id] for the execution engine purposes;
  * and a user-visible [renderOperationMonikerWidget] as well.
  *
- * WARNING: This class doesn't provide data-like [Any.equals]/[Any.hashCode] implementation.
- *  Please use [id] for identity comparisons and in Sets/Maps.
  */
-class TaskName(
+abstract class TaskName<out R : TaskResult> protected constructor(
     /**
      * Engine-level internal task id that identifies the task.
      */
@@ -34,119 +34,88 @@ class TaskName(
      */
     val spec: TaskMonikerSpec,
 ) {
+    final override fun equals(other: Any?): Boolean = other is TaskName<*> && other.id == id
+
+    final override fun hashCode(): Int = id.hashCode()
+
     override fun toString(): String = "TaskName(id=${id.value}, spec=$spec)"
 }
 
-/**
- * Constructs a project-scoped (global) task name.
- *
- * @param internalName a part of the [TaskId]
- * @param operationMoniker user-readable operation moniker.
- */
-fun TaskName(
+abstract class ProjectTaskName<out R : TaskResult>(
     internalName: String,
     operationMoniker: String,
-): TaskName {
-    require(operationMoniker.isNotBlank()) { "blank `operationMoniker`" }
-    return TaskName(
-        id = TaskId(internalName),
-        spec = TaskMonikerSpec.ProjectScoped(operationMoniker),
-    )
-}
-
-/**
- * Constructs a module-scoped task name.
- *
- * NOTE: Prefer using a [org.jetbrains.amper.tasks.TaskNameFactory.Module] for non-adhoc tasks.
- *
- * @param internalName a part of the [TaskId]
- * @param operationMoniker user-readable operation moniker.
- */
-fun TaskName(
-    module: AmperModule,
-    internalName: String,
-    operationMoniker: String,
-): TaskName {
-    require(operationMoniker.isNotBlank()) { "blank `operationMoniker`" }
-    return TaskName(
-        id = TaskId.moduleTask(module, internalName),
-        spec = TaskMonikerSpec.ModuleScoped(
-            moduleName = module.userReadableName,
-            operationMoniker = operationMoniker,
-        ),
-    )
-}
-
-/**
- * Constructs an xcodebuild platform-scoped task name.
- */
-fun TaskName(
-    module: AmperModule,
-    xcodebuildPlatform: XcodebuildPlatform,
-    internalName: String,
-    operationMoniker: String,
-): TaskName = TaskName(
-    module = module,
-    internalName = "${internalName}${xcodebuildPlatform.sdk.doCapitalize()}",
-    operationMoniker = "$operationMoniker ${xcodebuildPlatform.destination}"
+) : TaskName<R>(
+    id = TaskId(internalName),
+    spec = TaskMonikerSpec.ProjectScoped(operationMoniker.also { require(it.isNotBlank()) { "blank `operationMoniker`" } }),
 )
 
-/**
- * Constructs a compilation-scoped task name. Given parameters describe a compilation.
- *
- * NOTE: Prefer using a [org.jetbrains.amper.tasks.TaskNameFactory.LeafPlatform] for non-adhoc tasks.
- *
- * @param internalName a part of the [TaskId]
- * @param operationMoniker user-readable operation moniker.
- */
-fun TaskName(
+abstract class ModuleTaskName<out R : TaskResult>(
     module: AmperModule,
-    platform: Platform,
-    isTest: Boolean = false,
-    variant: BuildVariant? = null,
-    suffix: String = "",
     internalName: String,
     operationMoniker: String,
-): TaskName {
-    require(operationMoniker.isNotBlank()) { "blank `operationMoniker`" }
-    require(platform.isLeaf) { "$platform is not a leaf platform" }
-    require(platform != Platform.JVM || variant == null) { "Variant must not be present in task names for JVM" }
+) : TaskName<R>(
+    id = TaskId.moduleTask(module, internalName),
+    spec = TaskMonikerSpec.ModuleScoped(
+        moduleName = module.userReadableName,
+        operationMoniker = operationMoniker.also { require(it.isNotBlank()) { "blank `operationMoniker`" } },
+    ),
+)
 
-    val uppercasePlatform = platform.pretty.replaceFirstChar { it.uppercase() }
-    val variantSuffix = variant?.name.orEmpty().doCapitalize()
-    val testSuffix = isTest.testSuffix
-    return TaskName(
-        id = TaskId.moduleTask(module, "${internalName}$uppercasePlatform$testSuffix$variantSuffix$suffix"),
-        spec = TaskMonikerSpec.CompilationScoped(
-            moduleName = module.userReadableName,
-            platform = platform.pretty,
-            isTest = isTest,
-            buildType = variant?.name,
-            operationMoniker = operationMoniker,
-        ),
-    )
+abstract class XcodebuildTaskName<out R : TaskResult>(
+    module: AmperModule,
+    platform: XcodebuildPlatform,
+    internalName: String,
+    operationMoniker: String,
+) : ModuleTaskName<R>(
+    module = module,
+    internalName = "${internalName}${platform.sdk.doCapitalize()}",
+    operationMoniker = "$operationMoniker ${platform.destination}",
+)
+
+data class Compilation(
+    val module: AmperModule,
+    val platform: Platform,
+    val isTest: Boolean = false,
+    val variant: BuildVariant? = null,
+) {
+    constructor(module: AmperModule, platform: Platform, isTest: Boolean = false, buildType: BuildType) :
+            this(module, platform, isTest, BuildVariant(buildType))
+
+    init {
+        require(platform.isLeaf) { "$platform is not a leaf platform" }
+        require(platform != Platform.JVM || variant == null) { "Variant must not be present in task names for JVM" }
+    }
 }
 
-/**
- * Constructs a fragment-scoped task name.
- *
- * NOTE: Prefer using a [org.jetbrains.amper.tasks.TaskNameFactory.Fragment] for non-adhoc tasks.
- *
- * @param internalName a part of the [TaskId]
- * @param operationMoniker user-readable operation moniker.
- */
-fun TaskName(
+abstract class CompilationTaskName<out R : TaskResult>(
+    compilation: Compilation,
+    internalName: String,
+    operationMoniker: String,
+    suffix: String = "",
+) : TaskName<R>(
+    id = TaskId.moduleTask(
+        compilation.module,
+        "${internalName}${compilation.platform.pretty.replaceFirstChar { it.uppercase() }}" +
+                "${compilation.isTest.testSuffix}${compilation.variant?.name.orEmpty().doCapitalize()}$suffix",
+    ),
+    spec = TaskMonikerSpec.CompilationScoped(
+        moduleName = compilation.module.userReadableName,
+        platform = compilation.platform.pretty,
+        isTest = compilation.isTest,
+        buildType = compilation.variant?.name,
+        operationMoniker = operationMoniker.also { require(it.isNotBlank()) { "blank `operationMoniker`" } },
+    ),
+)
+
+abstract class FragmentTaskName<out R : TaskResult>(
     fragment: Fragment,
     internalName: String,
     operationMoniker: String,
-): TaskName {
-    require(operationMoniker.isNotBlank()) { "blank `operationMoniker`" }
-    return TaskName(
-        id = TaskId.moduleTask(fragment.module, "$internalName${fragment.name.doCapitalize()}"),
-        spec = TaskMonikerSpec.FragmentScoped(
-            moduleName = fragment.module.userReadableName,
-            fragmentName = fragment.name,
-            operationMoniker = operationMoniker,
-        ),
-    )
-}
+) : TaskName<R>(
+    id = TaskId.moduleTask(fragment.module, "$internalName${fragment.name.doCapitalize()}"),
+    spec = TaskMonikerSpec.FragmentScoped(
+        moduleName = fragment.module.userReadableName,
+        fragmentName = fragment.name,
+        operationMoniker = operationMoniker.also { require(it.isNotBlank()) { "blank `operationMoniker`" } },
+    ),
+)

@@ -18,10 +18,12 @@ import kotlinx.coroutines.withContext
 import org.jetbrains.amper.ProcessRunner
 import org.jetbrains.amper.cli.runtime.CODE_LOADED_AT_RUN_TIME
 import org.jetbrains.amper.cli.userReadableError
+import org.jetbrains.amper.engine.Compilation
+import org.jetbrains.amper.engine.CompilationTaskName
+import org.jetbrains.amper.engine.TaskDependency
 import org.jetbrains.amper.engine.TaskGraphExecutionContext
-import org.jetbrains.amper.engine.TaskName
 import org.jetbrains.amper.engine.TestTask
-import org.jetbrains.amper.engine.requireSingleDependency
+import org.jetbrains.amper.engine.result
 import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.frontend.Platform
 import org.jetbrains.amper.nodejs.NodeJsDist
@@ -33,13 +35,12 @@ import org.jetbrains.amper.processes.output.ProcessOutputMode
 import org.jetbrains.amper.tasks.AllRunSettings
 import org.jetbrains.amper.tasks.EmptyTaskResult
 import org.jetbrains.amper.tasks.TaskOutputRoot
-import org.jetbrains.amper.tasks.TaskResult
 import org.jetbrains.amper.tasks.web.NODE_JS_VERSION
 import org.jetbrains.amper.tasks.web.NpmInstallTask
 import org.jetbrains.amper.tasks.web.PLAYWRIGHT_VERSION
 import org.jetbrains.amper.tasks.web.PNPM_VERSION
 import org.jetbrains.amper.tasks.web.VENDORS
-import org.jetbrains.amper.tasks.web.disablePnpmUpdateNotifier
+import org.jetbrains.amper.tasks.web.configurePnpmProject
 import org.jetbrains.amper.teamcity.events.TeamCityMessageProcessor
 import org.jetbrains.amper.telemetry.spanBuilder
 import org.jetbrains.amper.telemetry.use
@@ -55,8 +56,8 @@ import kotlin.time.Duration.Companion.seconds
 
 private val TEST_RUN_TIMEOUT: Duration = 30.seconds
 
-class BrowserTestTask(
-    override val taskName: TaskName,
+internal class BrowserTestTask(
+    override val taskName: Name,
     override val platform: Platform,
     override val buildType: BuildType,
     override val module: AmperModule,
@@ -65,23 +66,23 @@ class BrowserTestTask(
     private val nodeJsProvider: NodeJsProvider,
     private val pnpmProvider: PnpmProvider,
     private val taskOutputPath: TaskOutputRoot,
-) : TestTask {
+    private val builtAppDependency: TaskDependency<WasmJsBuildTaskBase.Result>,
+    private val npmInstallDependency: TaskDependency<NpmInstallTask.Result>,
+) : TestTask<EmptyTaskResult> {
 
     override val reasonForJvmRuntime: String
         get() = CODE_LOADED_AT_RUN_TIME
 
     context(executionContext: TaskGraphExecutionContext)
-    override suspend fun run(
-        dependenciesResult: List<TaskResult>,
-    ): TaskResult {
+    override suspend fun run(): EmptyTaskResult {
         if (!runSettings.testFilters.tagFiltersWouldMatchUntaggedTests()) {
             logger.debug("Skipping tests of module '${module.userReadableName}' for platform '${platform.pretty}' " +
                     "because Kotlin/Wasm tests are all untagged, and the given tag filters exclude untagged tests")
             return EmptyTaskResult
         }
-        val builtApp = dependenciesResult.requireSingleDependency<WasmJsBuildTaskBase.Result>().appPath
+        val builtApp = builtAppDependency.result.appPath
             ?: return EmptyTaskResult
-        val nodeModulesPath = dependenciesResult.requireSingleDependency<NpmInstallTask.Result>().nodeModulesPath
+        val nodeModulesPath = npmInstallDependency.result.nodeModulesPath
 
         return coroutineScope {
             val server = setupServer(
@@ -146,12 +147,7 @@ class BrowserTestTask(
                     it.createDirectories()
                 }
 
-                processRunner.disablePnpmUpdateNotifier(
-                    workingDir = playwright,
-                    pnpm = pnpm,
-                    logger = logger,
-                    span = span,
-                )
+                playwright.configurePnpmProject()
 
                 val installResult = processRunner.runProcess(
                     workingDir = playwright,
@@ -271,6 +267,12 @@ class BrowserTestTask(
     }
 
     private val logger = LoggerFactory.getLogger(javaClass)
+
+    class Name(compilation: Compilation) : CompilationTaskName<EmptyTaskResult>(
+        compilation = compilation,
+        internalName = "test",
+        operationMoniker = "running unit tests",
+    )
 }
 
 private val FLOW_ID_REGEX = Regex(" flowId='[^']*'")

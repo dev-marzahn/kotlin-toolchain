@@ -61,7 +61,10 @@ the number itself and can use every core.
 
 The `native-image` folder of `amper-cli`, `amper-native-compiler` and `amper-konan-compiler` holds the reachability
 metadata of each executable. If that folder contains a `profile.iprof.gz`, it is used for profile-guided optimization,
-which only Oracle GraalVM supports. When you update the bundled Kotlin version, record the metadata and the profile again.
+which only Oracle GraalVM supports. After an update of the bundled Kotlin version or of a library in an executable, its
+metadata must be recorded again, and the profile of `kotlin-compiler` too.
+[Step 7 of a merge](#7-record-the-metadata-of-kotlin-cli) says how to do it for `kotlin-cli`. This file has no
+instructions for the two compilers.
 
 ### Using a build in another project
 
@@ -178,13 +181,8 @@ Each distribution says in `CHANGES.txt` what the fork changed. The build puts it
   count too, except files that Git doesn't track yet.
 
 After a merge from JetBrains, `origin/main` must contain the commit you merged. Otherwise the build passes, but the list
-also names files that only JetBrains changed. If you merged from another remote, first bring the fork's `main` up to
-JetBrains', then fetch it:
-
-```bash
-gh repo sync dev-marzahn/kotlin-toolchain --source JetBrains/kotlin-toolchain --branch main
-git fetch origin main:refs/remotes/origin/main
-```
+also names files that only JetBrains changed. If you merged from another remote,
+[update the fork's `main`](#1-update-the-forks-main) and fetch it.
 
 ## Checking a change
 
@@ -364,6 +362,394 @@ bun fork/benchmark/measure-builds.ts build/tasks/_amper-cli_buildNative@amper-di
 This measures one build, then two at once, then four, each of its own copy of the project. `--files` enlarges the project
 to that many Kotlin files. The benchmark stops when less than 12% of the memory is free; `--min-free` sets another
 percentage.
+
+## Merging from JetBrains
+
+The fork merges JetBrains' `main` every second Monday, whatever it contains that day. The fork's maintainer starts the
+merge, and starts one early for a fix that the fork needs.
+
+The fork merges `main` and not the releases. A release branch is `main` on the day it was cut, plus a few commits of its
+own. Releases would bring the same changes weeks apart, in larger merges with more conflicts.
+
+Do the merge on a Mac: only there can you build a DMG and use Swift packages, which
+[recording the metadata](#7-record-the-metadata-of-kotlin-cli) needs. You also need what
+[checking the native executables](#checking-the-native-executables) needs. Run all commands from the root of the
+repository. They use two variables: set them again in each new terminal.
+
+```bash
+export GRAALVM_HOME=/path/to/graalvm
+export MERGE_DIR=~/kotlin-toolchain-merge
+mkdir -p "$MERGE_DIR"
+```
+
+`MERGE_DIR` must be outside the repository. In a folder without a `project.yaml` or `module.yaml`, the CLI uses the project
+around it, so a wrong path would build the toolchain instead of a test project.
+
+### 1. Update the fork's `main`
+
+```bash
+gh repo sync dev-marzahn/kotlin-toolchain --source JetBrains/kotlin-toolchain --branch main
+git fetch origin main:refs/remotes/origin/main no-gradle:refs/remotes/origin/no-gradle
+git switch --no-track -c merge-jetbrains origin/no-gradle
+```
+
+### 2. Look at the conflicts
+
+This tries the merge without changing a file. It prints the ID of the resulting tree, then the files that conflict:
+
+```bash
+git merge-tree --write-tree --name-only --no-messages HEAD origin/main
+```
+
+If many files conflict, find out whether one large refactoring causes it. This lists JetBrains' commits to a file:
+
+```bash
+git log --oneline HEAD..origin/main -- <file>
+```
+
+If so, split the merge into three: up to the commit before the refactoring, through its last commit, and the rest. Each
+part is a merge commit of its own, so that you resolve the conflicts of the refactoring apart from the others. To see
+what a part conflicts with, put its last commit in place of `origin/main` in the first command.
+
+### 3. Compare features
+
+Check whether JetBrains now has something that the fork built itself. Read the list of their commits:
+
+```bash
+git log --oneline HEAD..origin/main
+```
+
+Compare it, and their code where a commit looks related, with each entry of [`CHANGES.txt`](CHANGES.txt) and with the
+fork's open work:
+
+```bash
+gh pr list --repo dev-marzahn/kotlin-toolchain
+```
+
+- If their version does what the fork needs, drop the fork's version. Do that in a pull request of its own after the
+  merge, never in the merge.
+- If it does part of it, say what is missing.
+
+Write the result in the description of the merge's pull request, also when there is nothing.
+
+### 4. Keep a build from before the merge
+
+Build the distribution with the native executables and measure it, then keep it and the dependencies of the two compilers.
+Later steps compare with them and use the compilers:
+
+```bash
+bun fork/native/build-and-check.ts clean edit
+rm -rf "$MERGE_DIR/before"
+cp -R build/tasks/_amper-cli_buildNative@amper-distribution/dist "$MERGE_DIR/before"
+./kotlin show dependencies -m amper-native-compiler -m amper-konan-compiler > "$MERGE_DIR/compilers-before.txt"
+```
+
+Write down the times and the peak memory that the command prints.
+
+### 5. Merge and resolve
+
+```bash
+git merge --no-ff --no-commit origin/main
+```
+
+For a part of a split merge, name its last commit in place of `origin/main`.
+
+- **A file that the fork deleted stays deleted**, even though it conflicts each time JetBrains edits it. This lists
+  these files:
+
+  ```bash
+  git status --porcelain | sed -n 's/^DU //p'
+  ```
+
+  Read what JetBrains changed in each with `git log -p HEAD..MERGE_HEAD -- <file>`. If the fork does the same work in a
+  file of its own, make the change there if it applies. Then delete the file again with `git rm <file>`.
+- **What only serves JetBrains' Android build through Gradle stays out.**
+- **For every other conflict**, take JetBrains' version and put the fork's change back in.
+- **The fork's own files move to JetBrains' new APIs.** Git reports no conflict when a file that only the fork has uses
+  something that JetBrains removed, such as a function or a setting in `module.yaml`. The build does:
+
+  ```bash
+  ./kotlin build
+  ```
+
+The resolution belongs in the merge commit. Commit the merge when `./kotlin build` passes:
+
+```bash
+git add --all
+git commit -m "Merge JetBrains' main up to $(git rev-parse --short MERGE_HEAD)"
+```
+
+If you split the merge, start this step again with the next part.
+
+### 6. Build without the native executables
+
+```bash
+./kotlin do buildUnpackedDistribution
+```
+
+The build stops if a new library has no known license. Add [its entry](#the-licenses-of-the-parts) now, before the long
+builds. Then compare the libraries with those from before the merge:
+
+```bash
+diff <(ls "$MERGE_DIR/before/lib") <(ls build/tasks/_amper-cli_buildUnpacked@amper-distribution/dist/lib)
+```
+
+- Remove the license entry of a library that is gone, unless another module of the distribution or a compiler still
+  contains it.
+- When a library goes, another that it brought along can change its version. Compare the sizes of those with a different
+  version.
+- If JetBrains removed a library, check that the fork's own dependencies don't bring it back. For example, this lists the
+  jars with classes of the IntelliJ platform:
+
+  ```bash
+  for jar in build/tasks/_amper-cli_buildUnpacked@amper-distribution/dist/lib/*.jar; do
+    if unzip -l "$jar" | grep -q ' com/intellij/'; then echo "$jar"; fi
+  done
+  ```
+
+  `./kotlin show dependencies -m amper-cli --filter=<group>:<artifact>` says where a library comes from. If the fork
+  doesn't need it, take it out of the `module.yaml` that brings it in.
+
+Build again after the last of these changes, then commit them, apart from the merge:
+
+```bash
+./kotlin do buildUnpackedDistribution
+git add --all
+git commit -m "<what the commit changes>"
+```
+
+Do this before the next step, so that the metadata is recorded and the native executables are checked without the
+libraries you removed. From here until all checks pass, commit nothing: `kotlin-cli` contains the ID of the last commit,
+so each commit makes the next build with the native executables build it again.
+
+### 7. Record the metadata of `kotlin-cli`
+
+If you come here without a merge, first set [the two variables](#merging-from-jetbrains), do
+[step 4](#4-keep-a-build-from-before-the-merge) on the code from before your change, and run
+`./kotlin do buildUnpackedDistribution` on the changed code.
+
+First check that the two compilers are the same as before the merge. These commands print nothing if they are:
+
+```bash
+git diff origin/no-gradle -- sources/frontend-api/src/org/jetbrains/amper/frontend/schema/DefaultVersions.kt | grep '^[+-].*val kotlin ='
+./kotlin show dependencies -m amper-native-compiler -m amper-konan-compiler | diff "$MERGE_DIR/compilers-before.txt" -
+```
+
+If one prints something, stop here. The compilers then need their own metadata recorded, and `kotlin-compiler`
+its profile, before you can record `kotlin-cli`, and this file has no instructions for that. Don't go on with the
+compilers from before the merge: the CLI doesn't check their version, so it would use the old compiler as the new one.
+
+Record the metadata of `kotlin-cli` before you build the native executables, if the merge changed a library in the CLI,
+or if a check of the executables later reports that something is missing from it.
+
+You record with a distribution whose `kotlin-cli` is a script. It runs the CLI on GraalVM's JVM, with the agent that
+writes down what the CLI loads by reflection, JNI and resources. The compilers stay native, so nothing of them gets into
+the CLI's metadata:
+
+```bash
+rm -rf "$MERGE_DIR/dist" "$MERGE_DIR/recorded" "$MERGE_DIR/projects" "$MERGE_DIR/merged"
+cp -R build/tasks/_amper-cli_buildUnpacked@amper-distribution/dist "$MERGE_DIR/dist"
+cp -R "$MERGE_DIR/before/compilers" "$MERGE_DIR/dist/compilers"
+cat > "$MERGE_DIR/dist/bin/kotlin-cli" <<'EOF'
+#!/bin/sh
+dist=$(dirname "$(dirname "$(realpath "$0")")")
+exec "$GRAALVM_HOME/bin/java" \
+  "-agentlib:native-image-agent=config-output-dir=$dist/../recorded/{pid}-{datetime}" \
+  -Dorg.graalvm.nativeimage.imagecode=runtime \
+  @"$dist/kotlin-cli.args" \
+  -cp "$dist/lib/*" org.jetbrains.amper.cli.MainKt "$@"
+EOF
+chmod +x "$MERGE_DIR/dist/bin/kotlin-cli"
+```
+
+`imagecode=runtime` makes the CLI behave as it does in an executable. Now use this distribution for everything that the
+CLI does. It takes about 15 minutes:
+
+```bash
+bun fork/native/build-and-check.ts --launcher "$MERGE_DIR/dist/bin/launcher.sh" apps kotlin-native
+
+record() {
+  project=$1
+  shift
+  copy="$MERGE_DIR/projects/$project"
+  if [ ! -d "$copy" ]; then
+    mkdir -p "$(dirname "$copy")"
+    cp -R "$project" "$copy"
+  fi
+  (cd "$copy" && "$MERGE_DIR/dist/bin/launcher.sh" "$@") || echo "FAILED: $* in $project"
+}
+tests=sources/test-integration/test-projects
+
+record examples/compose-android build
+record examples/compose-android package
+record examples/compose-desktop build
+record examples/compose-desktop package
+record $tests/compose-desktop-dmg build
+record $tests/compose-desktop-dmg package
+record $tests/android/variants build
+record $tests/android/lint check
+record $tests/android/desugaring build -v release
+record $tests/ksp-jvm-autoservice build
+record $tests/ksp-android-room build
+record $tests/java-kotlin-mixed build
+record $tests/version-catalog-root build
+record $tests/version-catalog-root show dependencies --all-modules
+record $tests/version-catalog-root show settings --all-modules
+record $tests/version-catalog-root show tasks
+record $tests/version-catalog-root show modules
+record $tests/js-app build
+record $tests/wasm-js-app build
+record $tests/jvm-multimodule-tests test
+record $tests/jvm-hello-world run
+record $tests/jvm-hello-world clean
+record $tests/compose-resources-demo build -p jvm
+record $tests/spring-boot-kotlin build
+SWIFTPM_RESOLUTION_DUMP_PATH="$MERGE_DIR/swiftpm.json" \
+  record $tests/swiftpm-dr/direct-swiftpm-dependency task :direct-swiftpm-dependency:dumpSwiftPMDependencyResolution
+record $tests/swiftpm-publication task :swiftpm-publication:prepareMavenPublishables
+record $tests/maven-convert/multi-module tool convert-project
+```
+
+None of these may print `FAILED`. A run that needs the JVM, such as one with a plugin of the project, records nothing and
+leaves an empty folder in `$MERGE_DIR/recorded`.
+
+The errors of a broken file need metadata too, so each of the following runs of the CLI must fail, with a message that
+names the file:
+
+```bash
+cp -R $tests/project-file-with-errors "$MERGE_DIR/projects/"
+(cd "$MERGE_DIR/projects/project-file-with-errors/project" && "$MERGE_DIR/dist/bin/launcher.sh" show modules)
+
+record_broken() {
+  rm -rf "$MERGE_DIR/projects/broken"
+  mkdir -p "$MERGE_DIR/projects/broken"
+  printf 'product: jvm/app\n' > "$MERGE_DIR/projects/broken/module.yaml"
+  printf "$2" > "$MERGE_DIR/projects/broken/$1"
+  (cd "$MERGE_DIR/projects/broken" && "$MERGE_DIR/dist/bin/launcher.sh" build)
+}
+
+record_broken module.yaml 'product: jvm/app\nsettings:\n  kotlin:\n    optIns: [ * ]\n'
+record_broken module.yaml 'product: jvm/app\ndependencies: [ a:b:1\n'
+record_broken module.yaml 'product: jvm/app\nsettings:\n\tkotlin: 1\n'
+record_broken module.yaml ''
+record_broken libs.versions.toml '[versions\na = 1\n'
+```
+
+Merge the recordings into the metadata of the executable:
+
+```bash
+"$GRAALVM_HOME/bin/native-image-configure" generate \
+  $(find "$MERGE_DIR/recorded" -name reachability-metadata.json -exec dirname {} \; | sed 's/^/--input-dir=/') \
+  --output-dir="$MERGE_DIR/merged"
+cp "$MERGE_DIR/merged/reachability-metadata.json" sources/amper-cli/native-image/recorded/
+```
+
+Two lists are written by hand: the message bundles in
+`sources/amper-cli/native-image/resources/reachability-metadata.json`, and `preservedPackages` in
+`build-sources/amper-distribution/src/addNativeCli.kt`. Remove the entries whose library is gone.
+
+### 8. Update the golden files
+
+```bash
+./kotlin do updateGoldFiles
+```
+
+Golden files that only the fork has never conflict, so only their tests show that the merge changed the output. The
+command also builds the native executables, for the tests of `amper-cli-test`. It can succeed although a test failed, so
+check that it prints "All gold file tests passed." Then read the changes: each must come from something that JetBrains or
+the fork changed.
+
+### 9. Check, then commit
+
+```bash
+bun fork/native/build-and-check.ts
+bun fork/check.ts
+```
+
+If the first command reports something missing from the metadata of `kotlin-cli`, go back to
+[recording it](#7-record-the-metadata-of-kotlin-cli). Run the [slow test classes](#slow-test-classes) of the modules that
+the merge changed too.
+
+Then run the integration tests that neither the pull request nor the [nightly](#what-github-runs) runs. These are two
+whole modules:
+
+```bash
+./kotlin test -m amper-backend-test
+./kotlin test -m amper-mobile-test
+```
+
+and the tests of `amper-cli-test` that need macOS. This lists the files that contain them. Run
+[each class](#integration-tests):
+
+```bash
+grep -rl '@MacOnly' sources/test-integration/amper-cli-test/test
+```
+
+If you fix something, run the checks again that the fix can affect. When everything passes, commit the metadata, the
+golden files and the fixes:
+
+```bash
+git add --all
+git commit -m "<what the commit changes>"
+```
+
+### 10. Land it as a merge commit
+
+Merge what `no-gradle` got in the meantime:
+
+```bash
+git fetch origin no-gradle:refs/remotes/origin/no-gradle
+git merge --no-ff -m "Merge the branch no-gradle" origin/no-gradle
+```
+
+If this prints "Already up to date." or brings only changes to Markdown files, go on to the pull request. Otherwise the
+code that lands is not the code you checked:
+
+1. [Record the metadata](#7-record-the-metadata-of-kotlin-cli) again if `no-gradle` brought a change that needs it.
+2. Run `bun fork/native/build-and-check.ts` and `bun fork/check.ts` again.
+3. Of the slow test classes and integration tests of [step 9](#9-check-then-commit), run those again that the changes from
+   `no-gradle` can affect.
+4. Commit what these steps changed.
+
+Then open the pull request:
+
+```bash
+git push -u origin merge-jetbrains
+gh pr create --repo dev-marzahn/kotlin-toolchain --base no-gradle --label oversize
+```
+
+JetBrains' changes alone exceed the size limit, which the `oversize` label lifts. Put these in the description: the last
+commit you merged, what you left out, the result of [comparing features](#3-compare-features), and the times and memory
+before and after.
+
+If `no-gradle` moves on again before you land it, start this step again, without `gh pr create`. When the checks of the
+pull request pass, land it:
+
+```bash
+gh pr merge merge-jetbrains --repo dev-marzahn/kotlin-toolchain --merge
+```
+
+Never squash or rebase this pull request. A squash loses the link to JetBrains' commits: Git would merge them all again
+the next time, with the same conflicts.
+
+### When you are done
+
+- `build-and-check.ts` ends with `passed` for the build and every check. `apps` and `kotlin-native` passing means that
+  an Android, a desktop and a Kotlin/Native app build without the JVM and leave no process running.
+- `incremental` prints `0 differ` after each edit: the incremental build left the same files as a clean one.
+- The times and peak memory of `clean` and `edit` are close to those from before the merge, measured under a similar load.
+  Find the cause of a build that is more than 5% slower.
+- `bun fork/check.ts` ends with `Check passed`, and both checks of the pull request pass on GitHub.
+- The integration tests of [step 9](#9-check-then-commit) pass.
+- After landing, this prints the JetBrains commit you merged last:
+
+  ```bash
+  git fetch origin no-gradle:refs/remotes/origin/no-gradle
+  git merge-base origin/no-gradle origin/main
+  ```
+
+You can then delete `MERGE_DIR`. The next [nightly](#what-github-runs) runs the tests of `amper-cli-test` and
+`amper-wrapper-test` that can run on Linux: look at its result too.
 
 ## Contributing to JetBrains' project
 

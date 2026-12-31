@@ -172,6 +172,11 @@ Fragments:
       ktor: <default> {
         applyBom: <default> true
         enabled: <default> false
+        openApi: <default> {
+          codeInference: <default> true
+          enabled: <default> false
+          onlyCommented: <default> false
+        }
         version: <default> 3.6.2
       }
       lombok: <default> {
@@ -394,6 +399,11 @@ Fragments:
       ktor: <default> {
         applyBom: <default> true
         enabled: <default> false
+        openApi: <default> {
+          codeInference: <default> true
+          enabled: <default> false
+          onlyCommented: <default> false
+        }
         version: <default> 3.6.2
       }
       lombok: <default> {
@@ -612,6 +622,11 @@ Fragments:
       ktor: <default> {
         applyBom: <default> true
         enabled: <default> false
+        openApi: <default> {
+          codeInference: <default> true
+          enabled: <default> false
+          onlyCommented: <default> false
+        }
         version: <default> 3.6.2
       }
       lombok: <default> {
@@ -833,6 +848,11 @@ Fragments:
       ktor: <default> {
         applyBom: <default> true
         enabled: <default> false
+        openApi: <default> {
+          codeInference: <default> true
+          enabled: <default> false
+          onlyCommented: <default> false
+        }
         version: <default> 3.6.2
       }
       lombok: <default> {
@@ -1052,6 +1072,11 @@ Fragments:
       ktor: <default> {
         applyBom: <default> true
         enabled: <default> false
+        openApi: <default> {
+          codeInference: <default> true
+          enabled: <default> false
+          onlyCommented: <default> false
+        }
         version: <default> 3.6.2
       }
       lombok: <default> {
@@ -1271,6 +1296,11 @@ Fragments:
       ktor: <default> {
         applyBom: <default> true
         enabled: <default> false
+        openApi: <default> {
+          codeInference: <default> true
+          enabled: <default> false
+          onlyCommented: <default> false
+        }
         version: <default> 3.6.2
       }
       lombok: <default> {
@@ -1493,6 +1523,11 @@ Fragments:
       ktor: <default> {
         applyBom: <default> true
         enabled: <default> false
+        openApi: <default> {
+          codeInference: <default> true
+          enabled: <default> false
+          onlyCommented: <default> false
+        }
         version: <default> 3.6.2
       }
       lombok: <default> {
@@ -1712,6 +1747,11 @@ Fragments:
       ktor: <default> {
         applyBom: <default> true
         enabled: <default> false
+        openApi: <default> {
+          codeInference: <default> true
+          enabled: <default> false
+          onlyCommented: <default> false
+        }
         version: <default> 3.6.2
       }
       lombok: <default> {
@@ -1934,6 +1974,11 @@ Fragments:
       ktor: <default> {
         applyBom: <default> true
         enabled: <default> false
+        openApi: <default> {
+          codeInference: <default> true
+          enabled: <default> false
+          onlyCommented: <default> false
+        }
         version: <default> 3.6.2
       }
       lombok: <default> {
@@ -2156,6 +2201,11 @@ Fragments:
       ktor: <default> {
         applyBom: <default> true
         enabled: <default> false
+        openApi: <default> {
+          codeInference: <default> true
+          enabled: <default> false
+          onlyCommented: <default> false
+        }
         version: <default> 3.6.2
       }
       lombok: <default> {
@@ -2375,6 +2425,11 @@ Fragments:
       ktor: <default> {
         applyBom: <default> true
         enabled: <default> false
+        openApi: <default> {
+          codeInference: <default> true
+          enabled: <default> false
+          onlyCommented: <default> false
+        }
         version: <default> 3.6.2
       }
       lombok: <default> {
@@ -2597,6 +2652,11 @@ Fragments:
       ktor: <default> {
         applyBom: <default> true
         enabled: <default> false
+        openApi: <default> {
+          codeInference: <default> true
+          enabled: <default> false
+          onlyCommented: <default> false
+        }
         version: <default> 3.6.2
       }
       lombok: <default> {

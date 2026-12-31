@@ -8,10 +8,13 @@ import kotlinx.serialization.json.Json
 import org.jetbrains.amper.ProcessRunner
 import org.jetbrains.amper.cli.logging.infoNoConsole
 import org.jetbrains.amper.cli.userReadableError
+import org.jetbrains.amper.engine.Compilation
+import org.jetbrains.amper.engine.CompilationTaskName
 import org.jetbrains.amper.engine.ExecutionPool
 import org.jetbrains.amper.engine.Task
+import org.jetbrains.amper.engine.TaskDependency
 import org.jetbrains.amper.engine.TaskGraphExecutionContext
-import org.jetbrains.amper.engine.TaskName
+import org.jetbrains.amper.engine.result
 import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.frontend.Platform
 import org.jetbrains.amper.incrementalcache.IncrementalCache
@@ -29,7 +32,6 @@ import org.jetbrains.amper.telemetry.spanBuilder
 import org.jetbrains.amper.telemetry.use
 import org.slf4j.LoggerFactory
 import java.nio.file.Path
-import java.util.zip.ZipFile
 import kotlin.io.path.createDirectories
 import kotlin.io.path.pathString
 import kotlin.io.path.writeText
@@ -43,20 +45,19 @@ class NpmInstallTask(
     val module: AmperModule,
     val platform: Platform,
     private val taskOutputPath: TaskOutputRoot,
-    override val taskName: TaskName,
+    override val taskName: Name,
     private val processRunner: ProcessRunner,
     private val incrementalCache: IncrementalCache,
     private val nodeJsProvider: NodeJsProvider,
     private val pnpmProvider: PnpmProvider,
-) : Task {
+    private val externalDependencies: TaskDependency<ResolveExternalDependenciesTask.Result>,
+) : Task<NpmInstallTask.Result> {
     override val executionPool: ExecutionPool
         get() = ExecutionPool.IoIntensive
 
     context(executionContext: TaskGraphExecutionContext)
-    override suspend fun run(dependenciesResult: List<TaskResult>): TaskResult {
-        val runtimeClasspath = dependenciesResult
-            .filterIsInstance<ResolveExternalDependenciesTask.Result>()
-            .flatMap { it.runtimeClasspath }
+    override suspend fun run(): Result {
+        val runtimeClasspath = externalDependencies.result.runtimeClasspath
             .distinct()
             .filterLoadableKLibs()
 
@@ -100,14 +101,9 @@ class NpmInstallTask(
                     pnpmProvider.downloadPnpm(PNPM_VERSION)
                 }
 
-                spanBuilder("pnpm install").use {
-                    processRunner.disablePnpmUpdateNotifier(
-                        workingDir = outputDir,
-                        pnpm = pnpm,
-                        logger = logger,
-                        span = it,
-                    )
+                outputDir.configurePnpmProject()
 
+                spanBuilder("pnpm install").use {
                     // TODO maybe we could use --reporter=ndjson and parse events to report some progress
                     val result = processRunner.runProcess(
                         workingDir = outputDir,
@@ -142,6 +138,12 @@ class NpmInstallTask(
     ) : TaskResult
 
     private val logger = LoggerFactory.getLogger(javaClass)
+
+    class Name(compilation: Compilation) : CompilationTaskName<Result>(
+        compilation = compilation,
+        internalName = "npmInstall",
+        operationMoniker = "installing npm dependencies",
+    )
 }
 
 internal fun extractAllNpmDependencies(
