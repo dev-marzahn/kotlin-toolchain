@@ -263,21 +263,22 @@ as dependencies to multiple modules without having to repeat the coordinates or 
 
 The Kotlin Toolchain currently supports the following library catalogs:
 
-- one project catalog (user-defined)
+- the project catalog, which you write in the project itself
+- any number of imported catalogs, which are published to a Maven repository
 - several toolchain catalogs (a.k.a built-in catalogs, such as Kotlin or Compose Multiplatform)
 
 ### Project catalog
 
-The **project catalog** is the user-defined catalog for the project.
+The **project catalog** is the catalog that belongs to the project.
 
 It is defined in a file named `libs.versions.toml`, and is written in the TOML format[^3] of
 [Gradle version catalogs](https://docs.gradle.org/current/userguide/version_catalogs.html#sec:version-catalog-declaration).
 It can be located at the root of the project or at `gradle/libs.versions.toml` (the default from Gradle, to ease 
 migration).
 
-[^3]: Only `[versions]` and `[libraries]` sections are supported from the Gradle format, not `[bundles]` and `[plugins]`.
+[^3]: See [Unsupported parts of a catalog](#unsupported-parts-of-a-catalog) for what differs from Gradle.
 
-!!! info "You can only have one project catalog"
+!!! info "Use only one of the two locations"
 
     You can choose between `libs.versions.toml` and `gradle/libs.versions.toml`, but you cannot use both at the same 
     time.
@@ -305,6 +306,104 @@ dependencies:
   - $libs.ktor.client.contentNegotiation
 ```
 
+### Imported catalogs
+
+An **imported catalog** is a version catalog that is published to a Maven repository, for example with Gradle's
+[`version-catalog` plugin](https://docs.gradle.org/current/userguide/version_catalogs.html#sec:version-catalog-plugin).
+Several projects can take their libraries and versions from it.
+
+Import it in `project.yaml`, under a name of your choice:
+
+```yaml title="project.yaml"
+modules:
+  - app
+
+catalogs:
+  company: #(1)!
+    from: com.example:company-catalog:1.2.0 #(2)!
+    repository: https://repo.example.com/maven #(3)!
+```
+
+1. The name that the module files use for the catalog, here `$company`.
+2. The Maven coordinates of the catalog, with an exact version.
+3. The Maven repository that contains the catalog. It is only used for the catalog, not for the libraries in it.
+
+The [project file reference](../reference/project.md#catalogs) lists the names and versions that are allowed, and how to
+set credentials for the repository.
+
+All modules and [templates](templates.md) of the project can then use the libraries of the catalog as `$company.<key>`,
+next to those of the project catalog. The keys follow the same rules in both. For example, if the imported catalog
+contains `ktor-client-core` and `libs.versions.toml` contains `apache-commons-lang3`:
+
+```yaml title="app/module.yaml"
+product: jvm/app
+
+dependencies:
+  - $company.ktor.client.core
+  - $libs.apache.commons.lang3
+```
+
+#### Download of an imported catalog
+
+The first command that reads the modules of the project, such as `./kotlin build`, downloads the catalog to the
+[shared cache](../cli/provisioning.md#shared-cache-location). Later commands read it from there and need no network for
+it, until you change its version or delete the shared cache.
+
+The download is compared with a checksum from the same repository: SHA-512, SHA-256, SHA-1 or MD5, the first of them that
+the repository has. If the checksum doesn't match, or if there is none, the build fails. This detects a damaged download.
+It doesn't detect that someone replaced both the catalog and its checksum in the repository.
+
+With `repository: mavenLocal`, the catalog is read from your local Maven repository, without a download or a checksum. If
+the shared cache has a more recent file with the same coordinates, downloaded from another repository, that file is used
+instead.
+
+### Versions from a catalog in settings
+
+A setting in a module file or a template can take its version from the `[versions]` of the project catalog or of an
+imported catalog. Write `$<catalog-name>.versions.<key>` as the value:
+
+```toml title="libs.versions.toml"
+[versions]
+kotlinx-serialization = "1.9.0"
+```
+
+```yaml title="app/module.yaml"
+settings:
+  kotlin:
+    version: $company.versions.kotlin #(1)!
+    serialization:
+      enabled: true
+      version: $libs.versions.kotlinx.serialization #(2)!
+```
+
+1. The version `kotlin` of the imported catalog `company`.
+2. The version `kotlinx-serialization` of the project catalog. As in the keys of libraries, `-` and `_` become `.`.
+
+This works for every setting with a single value, including the settings of [plugins](plugins/overview.md) and
+settings that are whole numbers, such as `settings.jvm.jdk.version`. In the catalog, each version has to be a quoted
+string, so write `jdk = "21"` and not `jdk = 21`.
+
+The reference has to be the whole value. It isn't replaced inside other text, such as Maven coordinates.
+
+In these settings, only references to `[versions]` are replaced. Any other reference, such as `$libs.plugins.<key>`, is
+used as plain text. If the setting accepts any text, there is no error.
+
+Settings that take a library, such as the `processors` of
+[Java annotation processing](advanced/java-annotation-processing.md), accept `$<catalog-name>.<key>` like a dependency.
+
+### Unsupported parts of a catalog
+
+The project catalog and imported catalogs can contain everything that Gradle allows, but some parts can't be used:
+
+| Part of the catalog                                  | What happens                                                                                                              |
+|------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------|
+| `[plugins]`                                          | It is ignored. A dependency on one of its entries is an error.                                                            |
+| `[bundles]`                                          | It is ignored. A dependency on a bundle is an error, so list its libraries one by one.                                    |
+| Rich versions, such as `{ strictly = "[1.0, 2.0[" }` | They are ignored until they are used. A setting that takes one is an error, and so is a dependency on a library with one. |
+
+For `[plugins]` and `[bundles]`, a setting that takes a library gives the same error as a dependency. Other settings use
+the reference [as plain text](#versions-from-a-catalog-in-settings).
+
 ### Toolchain catalogs
 
 The **toolchain catalogs** are implicitly defined, and contain libraries that relate to the corresponding toolchain.
@@ -327,7 +426,7 @@ Catalog dependencies can still have a [scope and visibility](#transitivity-and-s
 ```yaml
 dependencies:
   - $compose.foundation: exported
-  - $my-catalog.db-engine: runtime-only 
+  - $company.db.engine: runtime-only
 ```
 
 ## Managing Maven repositories

@@ -286,6 +286,9 @@ repositories:
 ## `settings` and `test-settings`
 
 The `settings` section configures the toolchains used in the build process.
+A setting can take its version
+[from a catalog](../user-guide/dependencies.md#versions-from-a-catalog-in-settings), with
+`$<catalog-name>.versions.<key>` as its value.
 
 The `test-settings` section controls building and running the module tests.
 Read more in the [Testing](../user-guide/testing.md) section.
