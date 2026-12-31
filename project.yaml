@@ -39,6 +39,7 @@ modules:
   - sources/amper-teamcity-events
   - sources/amper-telemetry
   - sources/amper-test-events
+  - sources/amper-trusted-keys
   - sources/amper-wrapper
   - sources/analytics/amper-fus-analytics
   - sources/analytics/amper-fus-metadata-bundler
