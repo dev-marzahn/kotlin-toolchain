@@ -214,9 +214,7 @@ internal class JvmCompileTask(
 
         val userSettings = fragments.singleLeafFragment().serializableCompilationSettings()
 
-        val localModulesClasspath = compileModuleDependencies.flatMap { it.abiRoots }
-        val otherClasspath = classpathElementResults.flatMap { it.compileClasspath }
-        val classpath = localModulesClasspath + otherClasspath
+        val classpath = classpathElementResults.compilerClasspath()
 
         // Collect additional source roots.
         val additionalArtifactSources = additionalKotlinJavaSourceDirs.map { artifact ->

@@ -9,6 +9,8 @@ import org.jetbrains.amper.frontend.api.TraceablePath
 import org.jetbrains.amper.frontend.plugins.generated.ShadowClasspath
 import org.jetbrains.amper.frontend.plugins.generated.ShadowCompilationArtifact
 import org.jetbrains.amper.frontend.plugins.generated.ShadowModuleSources
+import org.jetbrains.amper.frontend.plugins.generated.ShadowPlatformClasspaths
+import org.jetbrains.amper.frontend.plugins.generated.ShadowPlatformSources
 import org.jetbrains.amper.frontend.tree.CompleteListNode
 import org.jetbrains.amper.frontend.tree.CompleteMapNode
 import org.jetbrains.amper.frontend.tree.CompleteObjectNode
@@ -28,7 +30,9 @@ internal class InputOutputCollector(
     private val _allOutputPaths = mutableListOf<TraceablePath>()
     private val _classpathNodes = mutableSetOf<NodeWithPropertyLocation<ShadowClasspath>>()
     private val _moduleSourcesNodes = mutableSetOf<NodeWithPropertyLocation<ShadowModuleSources>>()
-    private val _compilationArtifactNodes = mutableSetOf<ShadowCompilationArtifact>()
+    private val _platformSourcesNodes = mutableSetOf<NodeWithPropertyLocation<ShadowPlatformSources>>()
+    private val _platformClasspathsNodes = mutableSetOf<NodeWithPropertyLocation<ShadowPlatformClasspaths>>()
+    private val _compilationArtifactNodes = mutableSetOf<NodeWithPropertyLocation<ShadowCompilationArtifact>>()
 
     /**
      * @property propertyLocation a property path in a data tree, e.g. `[settings, myMap, myKey, 0]` of the [node].
@@ -49,7 +53,13 @@ internal class InputOutputCollector(
     val moduleSourcesNodes: Set<NodeWithPropertyLocation<ShadowModuleSources>>
         get() = _moduleSourcesNodes
 
-    val compilationArtifactNodes: Set<ShadowCompilationArtifact>
+    val platformSourcesNodes: Set<NodeWithPropertyLocation<ShadowPlatformSources>>
+        get() = _platformSourcesNodes
+
+    val platformClasspathsNodes: Set<NodeWithPropertyLocation<ShadowPlatformClasspaths>>
+        get() = _platformClasspathsNodes
+
+    val compilationArtifactNodes: Set<NodeWithPropertyLocation<ShadowCompilationArtifact>>
         get() = _compilationArtifactNodes
 
     val allInputPaths: List<InputPath>
@@ -77,7 +87,11 @@ internal class InputOutputCollector(
                 when (val instance = value.instance) {
                     is ShadowClasspath -> _classpathNodes.add(NodeWithPropertyLocation(instance, location))
                     is ShadowModuleSources -> _moduleSourcesNodes.add(NodeWithPropertyLocation(instance, location))
-                    is ShadowCompilationArtifact -> _compilationArtifactNodes.add(instance)
+                    is ShadowPlatformSources -> _platformSourcesNodes.add(NodeWithPropertyLocation(instance, location))
+                    is ShadowPlatformClasspaths ->
+                        _platformClasspathsNodes.add(NodeWithPropertyLocation(instance, location))
+                    is ShadowCompilationArtifact ->
+                        _compilationArtifactNodes.add(NodeWithPropertyLocation(instance, location))
                 }
             }
             is CompleteMapNode-> value.refinedChildren.forEach { [key, keyValue] ->

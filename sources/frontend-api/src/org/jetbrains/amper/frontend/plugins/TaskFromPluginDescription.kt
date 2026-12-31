@@ -74,12 +74,16 @@ class TaskFromPluginDescription(
      */
     val requestedModuleSources: List<ModuleSourcesRequest>,
 
+    val requestedPlatformSources: List<PlatformSourcesRequest>,
+
     /**
      * Requested classpaths to be resolved. All the nodes are from the [actionArguments].
      *
      * @see ShadowClasspath
      */
     val requestedClasspaths: List<ClasspathRequest>,
+
+    val requestedPlatformClasspaths: List<PlatformClasspathsRequest>,
 
     /**
      * Requested compilation artifacts to be resolved. All the nodes are from the [actionArguments].
@@ -183,5 +187,6 @@ class TaskFromPluginDescription(
     class CompilationResultRequest(
         val node: ShadowCompilationArtifact,
         val from: AmperModule,
+        val propertyLocation: List<String>,
     )
 }

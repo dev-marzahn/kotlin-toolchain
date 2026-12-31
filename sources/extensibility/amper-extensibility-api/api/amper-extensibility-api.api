@@ -22,6 +22,26 @@ public final class org/jetbrains/amper/plugins/CompilationArtifact$Kind : java/l
 	public static fun values ()[Lorg/jetbrains/amper/plugins/CompilationArtifact$Kind;
 }
 
+public abstract interface class org/jetbrains/amper/plugins/CompilationClasspath {
+	public abstract fun getCompilation ()Lorg/jetbrains/amper/plugins/CompilationType;
+	public abstract fun getPlatform ()Lorg/jetbrains/amper/plugins/Platform;
+	public abstract fun getResolvedFiles ()Ljava/util/List;
+}
+
+public abstract interface class org/jetbrains/amper/plugins/CompilationSources {
+	public abstract fun getCompilation ()Lorg/jetbrains/amper/plugins/CompilationType;
+	public abstract fun getPlatform ()Lorg/jetbrains/amper/plugins/Platform;
+	public abstract fun getSourceDirectories ()Ljava/util/List;
+}
+
+public final class org/jetbrains/amper/plugins/CompilationType : java/lang/Enum {
+	public static final field Main Lorg/jetbrains/amper/plugins/CompilationType;
+	public static final field Test Lorg/jetbrains/amper/plugins/CompilationType;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lorg/jetbrains/amper/plugins/CompilationType;
+	public static fun values ()[Lorg/jetbrains/amper/plugins/CompilationType;
+}
+
 public abstract interface annotation class org/jetbrains/amper/plugins/Configurable : java/lang/annotation/Annotation {
 }
 
@@ -69,6 +89,64 @@ public final class org/jetbrains/amper/plugins/ModuleSources$DefaultImpls {
 }
 
 public abstract interface annotation class org/jetbrains/amper/plugins/Output : java/lang/annotation/Annotation {
+}
+
+public final class org/jetbrains/amper/plugins/Platform : java/lang/Enum {
+	public static final field Android Lorg/jetbrains/amper/plugins/Platform;
+	public static final field AndroidNativeArm32 Lorg/jetbrains/amper/plugins/Platform;
+	public static final field AndroidNativeArm64 Lorg/jetbrains/amper/plugins/Platform;
+	public static final field AndroidNativeX64 Lorg/jetbrains/amper/plugins/Platform;
+	public static final field AndroidNativeX86 Lorg/jetbrains/amper/plugins/Platform;
+	public static final field IosArm64 Lorg/jetbrains/amper/plugins/Platform;
+	public static final field IosSimulatorArm64 Lorg/jetbrains/amper/plugins/Platform;
+	public static final field IosX64 Lorg/jetbrains/amper/plugins/Platform;
+	public static final field Js Lorg/jetbrains/amper/plugins/Platform;
+	public static final field Jvm Lorg/jetbrains/amper/plugins/Platform;
+	public static final field LinuxArm64 Lorg/jetbrains/amper/plugins/Platform;
+	public static final field LinuxX64 Lorg/jetbrains/amper/plugins/Platform;
+	public static final field MacosArm64 Lorg/jetbrains/amper/plugins/Platform;
+	public static final field MacosX64 Lorg/jetbrains/amper/plugins/Platform;
+	public static final field MingwX64 Lorg/jetbrains/amper/plugins/Platform;
+	public static final field TvosArm64 Lorg/jetbrains/amper/plugins/Platform;
+	public static final field TvosSimulatorArm64 Lorg/jetbrains/amper/plugins/Platform;
+	public static final field TvosX64 Lorg/jetbrains/amper/plugins/Platform;
+	public static final field WasmJs Lorg/jetbrains/amper/plugins/Platform;
+	public static final field WasmWasi Lorg/jetbrains/amper/plugins/Platform;
+	public static final field WatchosArm32 Lorg/jetbrains/amper/plugins/Platform;
+	public static final field WatchosArm64 Lorg/jetbrains/amper/plugins/Platform;
+	public static final field WatchosDeviceArm64 Lorg/jetbrains/amper/plugins/Platform;
+	public static final field WatchosSimulatorArm64 Lorg/jetbrains/amper/plugins/Platform;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lorg/jetbrains/amper/plugins/Platform;
+	public static fun values ()[Lorg/jetbrains/amper/plugins/Platform;
+}
+
+public abstract interface class org/jetbrains/amper/plugins/PlatformClasspaths {
+	public abstract fun getClasspaths ()Ljava/util/List;
+	public fun getCompilations ()Ljava/util/List;
+	public abstract fun getFrom ()Lorg/jetbrains/amper/plugins/Dependency$Local;
+	public fun getPlatforms ()Ljava/util/List;
+}
+
+public final class org/jetbrains/amper/plugins/PlatformClasspaths$DefaultImpls {
+	public static fun getCompilations (Lorg/jetbrains/amper/plugins/PlatformClasspaths;)Ljava/util/List;
+	public static fun getPlatforms (Lorg/jetbrains/amper/plugins/PlatformClasspaths;)Ljava/util/List;
+}
+
+public abstract interface class org/jetbrains/amper/plugins/PlatformSources {
+	public fun getCompilations ()Ljava/util/List;
+	public abstract fun getFrom ()Lorg/jetbrains/amper/plugins/Dependency$Local;
+	public fun getIncludeGenerated ()Z
+	public fun getKind ()Lorg/jetbrains/amper/plugins/SourcesKind;
+	public fun getPlatforms ()Ljava/util/List;
+	public abstract fun getSources ()Ljava/util/List;
+}
+
+public final class org/jetbrains/amper/plugins/PlatformSources$DefaultImpls {
+	public static fun getCompilations (Lorg/jetbrains/amper/plugins/PlatformSources;)Ljava/util/List;
+	public static fun getIncludeGenerated (Lorg/jetbrains/amper/plugins/PlatformSources;)Z
+	public static fun getKind (Lorg/jetbrains/amper/plugins/PlatformSources;)Lorg/jetbrains/amper/plugins/SourcesKind;
+	public static fun getPlatforms (Lorg/jetbrains/amper/plugins/PlatformSources;)Ljava/util/List;
 }
 
 public final class org/jetbrains/amper/plugins/ResolutionScope : java/lang/Enum {

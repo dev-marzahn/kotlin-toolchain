@@ -112,6 +112,9 @@ internal class TaskFromPlugin(
 
     context(executionContext: TaskGraphExecutionContext)
     override suspend fun run(): EmptyTaskResult {
+        description.sourcesOfMissingPlatforms().forEach(executionContext::reportMessage)
+        description.failIfBuildResultsAreMissing()
+
         compilationResults.forEach { [artifact, dependency] ->
             when (dependency) {
                 is CompilationArtifactDependency.Classes -> artifact.artifact = dependency.dep.result.path
@@ -131,17 +134,23 @@ internal class TaskFromPlugin(
             return EmptyTaskResult
         }
 
+        val platformSources = description.requestedPlatformSources.flatMap { it.node.sources }
+        val platformClasspaths = description.requestedPlatformClasspaths.flatMap { it.node.classpaths }
         incrementalCache.execute(
             key = taskName.id.value,
             inputValues = mapOf(
                 "action" to description.actionClassJvmName + '.' + description.actionFunctionJvmName,
                 "arguments" to description.actionArguments.toStableJsonLikeString(),
+                "platformSources" to platformSources.joinToString { it.toUserReadableString() },
+                "platformClasspaths" to platformClasspaths.joinToString { it.toUserReadableString() },
             ),
             inputFiles = buildList {
                 addAll(runtimeClasspathDependency.result.jvmRuntimeClasspath)
                 for (input in description.inputs) add(input.path.value)
                 for (resolvedRequest in description.requestedClasspaths) addAll(resolvedRequest.node.resolvedFiles)
                 for (sourcesRequest in description.requestedModuleSources) addAll(sourcesRequest.node.sourceDirectories)
+                for (compilationSources in platformSources) addAll(compilationSources.sourceDirectories)
+                for (compilationClasspath in platformClasspaths) addAll(compilationClasspath.resolvedFiles)
                 for (artifactRequest in description.requestedCompilationArtifacts) add(artifactRequest.node.artifact)
             },
         ) {

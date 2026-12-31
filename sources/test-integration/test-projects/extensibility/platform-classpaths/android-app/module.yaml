@@ -1,0 +1,13 @@
+product: android/app
+
+dependencies:
+  - ../jvm-android-lib
+  - androidx.core:core:1.13.1
+
+plugins:
+  plugin: enabled
+
+settings:
+  android:
+    namespace: com.example.app
+    applicationId: com.example.app

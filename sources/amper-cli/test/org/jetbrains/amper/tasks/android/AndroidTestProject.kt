@@ -16,6 +16,7 @@ import org.jetbrains.amper.frontend.Model
 import org.jetbrains.amper.frontend.TaskId
 import org.jetbrains.amper.frontend.aomBuilder.readProjectModel
 import org.jetbrains.amper.frontend.project.AmperProjectContext
+import org.jetbrains.amper.plugins.schema.model.PluginData
 import org.jetbrains.amper.problems.reporting.CollectingProblemReporter
 import org.jetbrains.amper.problems.reporting.NoopProblemReporter
 import org.jetbrains.amper.tasks.AllRunSettings
@@ -40,7 +41,7 @@ internal class AndroidTestProject(private val rootDir: Path) {
     suspend fun modules(): List<AmperModule> =
         with(CollectingProblemReporter()) { readModel(projectContext()) }.modules
 
-    suspend fun backend(): AmperBackend {
+    suspend fun backend(pluginData: List<PluginData> = []): AmperBackend {
         val problemReporter = CollectingProblemReporter()
         val projectContext = problemReporter.projectContext()
         val cliContext = ProjectCliContext(
@@ -53,7 +54,7 @@ internal class AndroidTestProject(private val rootDir: Path) {
         cliContext.currentLogsRoot.telemetryPath.createDirectories()
         return AmperBackend(
             context = cliContext,
-            model = problemReporter.readModel(projectContext),
+            model = problemReporter.readModel(projectContext, pluginData),
             runSettings = AllRunSettings(),
             globalEventSink = NoopEventSink,
         )
@@ -63,8 +64,11 @@ internal class AndroidTestProject(private val rootDir: Path) {
         AmperProjectContext.create(rootDir = rootDir, buildDir = (rootDir / "build").createDirectories())
     )
 
-    private suspend fun CollectingProblemReporter.readModel(projectContext: AmperProjectContext): Model {
-        val model = projectContext.readProjectModel(pluginData = [], mavenPluginXmls = [])
+    private suspend fun CollectingProblemReporter.readModel(
+        projectContext: AmperProjectContext,
+        pluginData: List<PluginData> = [],
+    ): Model {
+        val model = projectContext.readProjectModel(pluginData, mavenPluginXmls = [])
         assertEquals([], problems.map { it.message })
         return model
     }
