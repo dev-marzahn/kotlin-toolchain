@@ -9,7 +9,10 @@ What was changed:
 - It runs tests on an Android device or emulator, of an app or of a library.
 - It packages desktop apps as a DMG for macOS.
 - It can ship the CLI and the Kotlin, Java and Kotlin/Native compilers as
-  native executables. The CLI hands over to the JVM for the work that needs one.
+  native executables. The CLI hands over to the JVM for the work that needs one,
+  such as Maven plugins.
+- It runs the tasks of a project's own plugins in a Java process that ends with
+  the build, and not in the CLI.
 - Its native compiler recompiles only the Kotlin files that a change affects.
 - It leaves no process running after a build. After tests on an Android device,
   the adb server keeps running, because other tools may use it.

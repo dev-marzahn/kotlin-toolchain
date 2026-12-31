@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { atExit } from "./atExit";
 import { commandLineOf, type Process, ProcessTree } from "./processTree";
-import { copyTestProject } from "./testProject";
+import { copyTestProject, type TestProjectOptions } from "./testProject";
 
 export type KotlinRun = { name: string; exitCode: number; seconds: number; cpuSeconds: number; log: string };
 
@@ -28,9 +28,9 @@ export class Workspace implements Disposable {
     }
   }
 
-  addProject(name: string, kotlinFiles?: number): string {
+  addProject(name: string, options?: TestProjectOptions): string {
     const project = join(this.directory, name);
-    copyTestProject(project, kotlinFiles);
+    copyTestProject(project, options);
     return project;
   }
 

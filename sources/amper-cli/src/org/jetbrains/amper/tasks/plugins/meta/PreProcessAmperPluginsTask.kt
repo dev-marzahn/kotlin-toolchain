@@ -6,7 +6,6 @@ package org.jetbrains.amper.tasks.plugins.meta
 
 import org.jetbrains.amper.ProcessRunner
 import org.jetbrains.amper.cli.context.AmperProjectRoot
-import org.jetbrains.amper.cli.runtime.CODE_LOADED_AT_RUN_TIME
 import org.jetbrains.amper.engine.ExecutionPool
 import org.jetbrains.amper.engine.ProjectTaskName
 import org.jetbrains.amper.engine.Task
@@ -16,6 +15,9 @@ import org.jetbrains.amper.frontend.plugins.PluginManifest
 import org.jetbrains.amper.frontend.schema.ProductType
 import org.jetbrains.amper.incrementalcache.IncrementalCache
 import org.jetbrains.amper.incrementalcache.executeForSerializable
+import org.jetbrains.amper.jdk.provisioning.JdkProvider
+import org.jetbrains.amper.jvm.FreestandingJdkProvisioning
+import org.jetbrains.amper.jvm.getDefaultJdk
 import org.jetbrains.amper.plugins.PluginDataWithDiagnostics
 import org.jetbrains.amper.plugins.runAmperSchemaProcessor
 import org.jetbrains.amper.tasks.TaskResult
@@ -33,6 +35,7 @@ class PreProcessAmperPluginsTask(
     private val projectRoot: AmperProjectRoot,
     private val incrementalCache: IncrementalCache,
     private val processRunner: ProcessRunner,
+    private val jdkProvider: JdkProvider,
     private val unregisteredPluginModules: List<AmperModule>,
 ) : Task<PreProcessAmperPluginsTask.Result> {
     override val taskName = TaskName
@@ -44,9 +47,7 @@ class PreProcessAmperPluginsTask(
     override val executionPool: ExecutionPool
         get() = ExecutionPool.CpuIntensive
 
-    override val reasonForJvmRuntime: String
-        get() = CODE_LOADED_AT_RUN_TIME
-
+    @OptIn(FreestandingJdkProvisioning::class)
     context(executionContext: TaskGraphExecutionContext)
     override suspend fun run(): Result {
         val plugins = unregisteredPluginModules.associate { module ->
@@ -72,6 +73,9 @@ class PreProcessAmperPluginsTask(
                 projectRoot = projectRoot,
                 plugins = plugins,
                 processRunner = processRunner,
+                jdk = context(executionContext.problemReporter, executionContext.eventSink) {
+                    jdkProvider.getDefaultJdk()
+                },
             )
         }
 

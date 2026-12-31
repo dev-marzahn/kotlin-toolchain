@@ -38,6 +38,7 @@ suspend fun runAmperSchemaProcessor(
     projectRoot: AmperProjectRoot,
     plugins: Map<Path, PluginManifest>,
     processRunner: ProcessRunner,
+    jdk: Jdk,
 ): List<PluginDataWithDiagnostics> {
     val toolClasspath = ExtraClasspath.PLUGINS_PROCESSOR.findJarsInDistribution()
     val request = PluginDeclarationsRequest(
@@ -53,7 +54,7 @@ suspend fun runAmperSchemaProcessor(
     )
 
     val result = processRunner.runJava(
-        jdk = AmperJre,
+        jdk = jdk,
         workingDir = Path("."),
         mainClass = "org.jetbrains.amper.schema.processing.MainKt",
         programArgs = emptyList(),
@@ -100,15 +101,4 @@ suspend fun runAmperSchemaProcessor(
 }
 
 private val logger = LoggerFactory.getLogger("runAmperSchemaProcessor")
-
-/**
- * A current JRE that Amper process runs on.
- * Guaranteed only to have a `java` executable and to be able to run other Amper worker processes.
- */
-private val AmperJre = Jdk(
-    homeDir = Path(System.getProperty("java.home")!!),
-    version = System.getProperty("java.version")!!,
-    distribution = null,
-    source = "The Kotlin Toolchain runtime",
-)
 

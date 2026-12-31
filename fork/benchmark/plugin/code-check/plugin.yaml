@@ -1,0 +1,9 @@
+tasks:
+  checkCodeStyle:
+    action: !recipes.check.checkCodeStyle
+      sources: ${module.kotlinJavaSources}
+      report: ${taskOutputDir}/report.txt
+
+checks:
+  - performedBy: checkCodeStyle
+    name: codeStyle

@@ -1326,6 +1326,9 @@
       "type": "kotlinx.coroutines.scheduling.WorkQueue"
     },
     {
+      "type": "kotlinx.coroutines.selects.SelectImplementation"
+    },
+    {
       "type": "kotlinx.coroutines.sync.MutexImpl"
     },
     {
@@ -1333,6 +1336,14 @@
     },
     {
       "type": "libcore.io.Memory"
+    },
+    {
+      "type": "org.jetbrains.amper.cli.AmperBackend$build$1",
+      "fields": [
+        {
+          "name": "label"
+        }
+      ]
     },
     {
       "type": "org.jetbrains.amper.cli.MainKt",
@@ -1347,7 +1358,98 @@
       ]
     },
     {
+      "type": "org.jetbrains.amper.cli.MainKt$main$$inlined$use$1",
+      "fields": [
+        {
+          "name": "label"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.amper.cli.MainKt$main$1",
+      "fields": [
+        {
+          "name": "label"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.amper.cli.MainKt$main$2$2",
+      "fields": [
+        {
+          "name": "label"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.amper.cli.MainKt$mainWithTelemetry$$inlined$use$2",
+      "fields": [
+        {
+          "name": "label"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.amper.cli.MainKt$mainWithTelemetry$1",
+      "fields": [
+        {
+          "name": "label"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.amper.cli.SoftTaskFailureException"
+    },
+    {
       "type": "org.jetbrains.amper.cli.UserReadableError"
+    },
+    {
+      "type": "org.jetbrains.amper.cli.WithBackendKt$withBackend$2",
+      "fields": [
+        {
+          "name": "label"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.amper.cli.WithBackendKt$withBackendWithoutWidget$$inlined$use$1",
+      "fields": [
+        {
+          "name": "label"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.amper.cli.commands.AmperModelAwareCommand$run$1",
+      "fields": [
+        {
+          "name": "label"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.amper.cli.commands.AmperProjectAwareCommand$run$1",
+      "fields": [
+        {
+          "name": "label"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.amper.cli.commands.BuildCommand$run$1",
+      "fields": [
+        {
+          "name": "label"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.amper.cli.commands.BuildCommand$run$2",
+      "fields": [
+        {
+          "name": "label"
+        }
+      ]
     },
     {
       "type": "org.jetbrains.amper.cli.commands.LogsDirAwareInternalError"
@@ -1869,6 +1971,38 @@
       ]
     },
     {
+      "type": "org.jetbrains.amper.engine.EngineUtilsKt$runTasksAndReportOnFailure$1",
+      "fields": [
+        {
+          "name": "label"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.amper.engine.TaskExecutor$run$2",
+      "fields": [
+        {
+          "name": "label"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.amper.engine.TaskExecutor$run$2$invokeSuspend$$inlined$use$1",
+      "fields": [
+        {
+          "name": "label"
+        }
+      ]
+    },
+    {
+      "type": "org.jetbrains.amper.engine.TaskExecutor$runTasks$2",
+      "fields": [
+        {
+          "name": "label"
+        }
+      ]
+    },
+    {
       "type": "org.jetbrains.amper.frontend.dr.resolver.AmperDrSerializableTypesProvider"
     },
     {
@@ -1881,6 +2015,9 @@
           "name": "label"
         }
       ]
+    },
+    {
+      "type": "org.jetbrains.amper.tasks.custom.PluginTaskProcessFailure"
     },
     {
       "type": "org.robolectric.Robolectric"
@@ -1979,6 +2116,17 @@
     },
     {
       "type": "sun.security.provider.NativePRNG",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.security.SecureRandomParameters"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "sun.security.provider.NativePRNG$NonBlocking",
       "methods": [
         {
           "name": "<init>",
@@ -2558,6 +2706,15 @@
       "glob": "messages/SchemaBundle_en_GB.properties"
     },
     {
+      "glob": "messages/SchemaProcessorBundle.properties"
+    },
+    {
+      "glob": "messages/SchemaProcessorBundle_en.properties"
+    },
+    {
+      "glob": "messages/SchemaProcessorBundle_en_GB.properties"
+    },
+    {
       "glob": "r8-version.properties"
     },
     {
@@ -2599,6 +2756,9 @@
     },
     {
       "bundle": "messages.SchemaBundle"
+    },
+    {
+      "bundle": "messages.SchemaProcessorBundle"
     }
   ],
   "foreign": {

@@ -14,6 +14,7 @@ import org.jetbrains.amper.cli.widgets.withIndeterminateProgress
 import org.jetbrains.amper.frontend.plugins.PluginManifest
 import org.jetbrains.amper.incrementalcache.IncrementalCache
 import org.jetbrains.amper.incrementalcache.executeForSerializable
+import org.jetbrains.amper.jdk.provisioning.Jdk
 import org.jetbrains.amper.plugins.schema.model.PluginData
 import org.jetbrains.amper.problems.reporting.Level
 import org.jetbrains.amper.problems.reporting.ProblemReporter
@@ -27,6 +28,7 @@ internal suspend fun doPreparePlugins(
     plugins: Map<Path, PluginManifest>,
     processRunner: ProcessRunner,
     problemReporter: ProblemReporter,
+    provideJdk: suspend () -> Jdk,
 ): List<PluginData> = coroutineScope {
     require(plugins.isNotEmpty())
 
@@ -39,6 +41,7 @@ internal suspend fun doPreparePlugins(
     ) {
         logger.infoNoConsole("Processing local plugin schema for [${plugins.values.joinToString { it.id.value }}]...")
 
+        val jdk = provideJdk()
         terminal.withIndeterminateProgress(
             message = terminal.theme.muted("Pre-processing local plugins (will be cached)"),
             messageNonInteractive = null, // no message in case of redirected output, to avoid polluting the "real data"
@@ -47,6 +50,7 @@ internal suspend fun doPreparePlugins(
                 projectRoot = projectRoot,
                 plugins = plugins,
                 processRunner = processRunner,
+                jdk = jdk,
             )
         }
     }

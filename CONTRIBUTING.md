@@ -368,14 +368,16 @@ After the build it runs these checks:
 | --- | --- |
 | `glibc` | names the glibc version that the executables need; runs only on Linux |
 | `apps` | builds a desktop and an Android app and runs their tests |
+| `plugin` | builds the same apps with a plugin that checks code, and runs its check |
 | `kotlin-native` | builds a Kotlin/Native app for the machine's system and runs it |
 | `incremental` | compares [incremental output against clean builds](#incremental-output-against-clean-builds) |
 | `clean`, `edit`, `test` | [measure a build](#one-build) or a test run of a larger test project |
 
 The checks set `KOTLIN_CLI_RUNTIME=native`. With it, a build that needs the JVM for the CLI or for the Kotlin/JVM, Java or
 Kotlin/Native compiler fails and says why, instead of using the JVM. Other compilers and code generators, such as those
-for Kotlin/JS, Kotlin/Wasm and Kotlin metadata, and KSP, run on the JVM without failing the build. Every check but
-`glibc` and `incremental` also fails if a process is left running.
+for Kotlin/JS, Kotlin/Wasm and Kotlin metadata, KSP, and the tasks of a project's own plugins, run on the JVM without
+failing the build. A project with Maven plugins needs the JVM for the CLI. Every check but `glibc` and `incremental` also
+fails if a process is left running.
 
 A failed check doesn't stop the others, but if the build fails, none runs. The command ends with one line per step and
 exits with 1 if any failed or was not run. To run only some checks, name them. To check a distribution that is already
@@ -439,9 +441,17 @@ also runs, but it doesn't test that compiler, so a pass says nothing about a cha
 bun fork/benchmark/measure-builds.ts build/tasks/_amper-cli_buildNative@amper-distribution/dist/bin/launcher.sh clean
 ```
 
-This prints the time, CPU time and peak memory of a clean build, and how many processes it left running. In place of
-`clean`, `edit` measures the build after an edit of one function body, and `test` measures a run of the tests. To measure
-the distribution without the native executables, pass its launcher instead.
+This prints the time, CPU time and peak memory of a clean build, and how many processes it left running. To measure the
+distribution without the native executables, pass its launcher instead. These can stand in place of `clean`:
+
+- `no-change` measures a build without a change since the last one;
+- `edit` measures the build after an edit of one function body;
+- `test` measures a run of the tests;
+- `check` measures a run of the plugin's check after such an edit. It needs `--with-plugin`.
+
+`--with-plugin` adds the plugin in `fork/benchmark/plugin` to the project. It checks the code that the modules compile for
+the JVM, so not the code that is only for Android, and no build runs its check. With and without it, `clean`, `no-change`
+and `edit` show what a plugin costs a build that runs none of its tasks.
 
 The line ends with the machine's load before the build. Compare only measurements taken under a similar load.
 
@@ -713,13 +723,20 @@ SWIFTPM_RESOLUTION_DUMP_PATH="$MERGE_DIR/swiftpm.json" \
   record $tests/swiftpm-dr/direct-swiftpm-dependency task :direct-swiftpm-dependency:dumpSwiftPMDependencyResolution
 record $tests/swiftpm-publication task :swiftpm-publication:prepareMavenPublishables
 record $tests/maven-convert/multi-module tool convert-project
+record $tests/extensibility/custom-checks build
+record $tests/extensibility/custom-checks check
+record $tests/extensibility/custom-checks show settings --all-modules
+record $tests/extensibility/custom-commands show commands
+record $tests/extensibility/single-local-plugin run -m app1
+record $tests/extensibility/sources build
+record $tests/extensibility/task-process task :app:describe@plugin
 ```
 
-None of these may print `FAILED`. A run that needs the JVM, such as one with a plugin of the project, records nothing and
-leaves an empty folder in `$MERGE_DIR/recorded`.
+None of these may print `FAILED`. A run that needs the JVM for the CLI, such as one of a project with Maven plugins, records
+nothing and leaves an empty folder in `$MERGE_DIR/recorded`.
 
 The errors of a broken file need metadata too, so each of the following runs of the CLI must fail, with a message that
-names the file:
+names the file, or the tasks in the case of `task-process`. After the message, the runs with `record` print `FAILED`:
 
 ```bash
 cp -R $tests/project-file-with-errors "$MERGE_DIR/projects/"
@@ -738,6 +755,11 @@ record_broken module.yaml 'product: jvm/app\ndependencies: [ a:b:1\n'
 record_broken module.yaml 'product: jvm/app\nsettings:\n\tkotlin: 1\n'
 record_broken module.yaml ''
 record_broken libs.versions.toml '[versions\na = 1\n'
+
+record $tests/extensibility/task-process check
+for project in incomplete-plugins invalid-plugins invalid-references unregistered-plugin-error; do
+  record $tests/extensibility/$project build
+done
 ```
 
 Merge the recordings into the metadata of the executable:
@@ -846,7 +868,9 @@ the next time, with the same conflicts.
 ### When you are done
 
 - `build-and-check.ts` ends with `passed` for the build and every check. `apps` and `kotlin-native` passing means that
-  an Android, a desktop and a Kotlin/Native app build without the JVM and leave no process running.
+  an Android, a desktop and a Kotlin/Native app build without the JVM and leave no process running. `plugin` passing
+  means that the same Android and desktop apps build with a plugin without the JVM for the CLI, and that the plugin's
+  check runs and leaves no process running.
 - `incremental` prints `0 differ` after each edit: the incremental build left the same files as a clean one.
 - The times and peak memory of `clean` and `edit` are close to those from before the merge, measured under a similar load.
   Find the cause of a build that is more than 5% slower.
