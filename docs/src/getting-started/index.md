@@ -11,8 +11,7 @@ Ready to try the Kotlin Toolchain? Choose the right approach for you:
 
     ---
 
-    Look at complete example projects, and get inspired. Their scripts install JetBrains' version:
-    [replace them](../cli/index.md#in-a-project-that-uses-jetbrains-version) with the fork's.
+    Look at complete example projects, and get inspired.
 
 -   :material-format-list-numbered: [Tutorial](tutorial.md)
 

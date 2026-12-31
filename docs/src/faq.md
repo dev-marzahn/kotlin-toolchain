@@ -105,8 +105,7 @@ plugins in IntelliJ IDEA, see the [IDE setup instructions](getting-started/ide-s
 
 You have two options:
 
-* Kick-start your project using one of the [examples]({{ examples_base_url }}). Their scripts install JetBrains' version:
-  [replace them](cli/index.md#in-a-project-that-uses-jetbrains-version) with the fork's.
+* Kick-start your project using one of the [examples]({{ examples_base_url }}).
 
 * Download Kotlin CLI by following the [CLI instructions](cli/index.md), and generate a project 
   from a template using the `./kotlin init` command.

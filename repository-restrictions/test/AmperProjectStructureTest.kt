@@ -359,12 +359,13 @@ class AmperProjectStructureTest {
     }
 
     private val excludedDirs = setOf("build", "build-from-sources", ".gradle", ".kotlin", ".git", "shared test caches")
+    private val dirsWithScriptsOfTheFork = setOf("examples", "released-scripts")
 
     private fun Path.findWrapperFiles(): List<Path> {
         val filesWithWrappers = mutableListOf<Path>()
         visitFileTree {
             onPreVisitDirectory { dir, _ ->
-                if (dir.name in excludedDirs) {
+                if (dir.name in excludedDirs || dir.name in dirsWithScriptsOfTheFork) {
                     FileVisitResult.SKIP_SUBTREE
                 } else {
                     FileVisitResult.CONTINUE

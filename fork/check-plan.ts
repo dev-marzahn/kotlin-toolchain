@@ -13,7 +13,7 @@ const scriptsFolder = "fork/";
 const everyScriptTest = "./fork";
 const slowClassesTest = "./fork/slow-tests.test.ts";
 const integrationTestsFolder = "sources/test-integration/";
-const foldersNoFastTestReads = [
+const foldersOnlyTheRulesRead = [
   ".github/",
   ".idea/",
   "ai-evals/",
@@ -69,7 +69,7 @@ function fastModules(modulePaths: string[]): string[] {
 }
 
 function modulesAffectedBy(file: string, modulePaths: string[]): string[] {
-  if (foldersNoFastTestReads.some((folder) => file.startsWith(folder))) return [];
+  if (foldersOnlyTheRulesRead.some((folder) => file.startsWith(folder))) return [];
   const holders = modulePaths.filter((path) => file.startsWith(`${path}/`));
   const innermost = holders.sort((a, b) => b.length - a.length).at(0);
   return innermost ? [innermost] : modulePaths;

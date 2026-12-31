@@ -43,7 +43,7 @@ class VersionUpdater(val amperRootDir: Path) {
         amperRootDir / "sources/frontend/schema/testResources/parser/android-sdk-explicit-major-same-as-default.yaml"
 
     fun syncVersions(versions: Versions) {
-        println("Making sure user-visible versions are aligned in Amper, docs, and examples...")
+        println("Making sure user-visible versions are aligned...")
         updateVersionsCatalog(versions)
         updateDefaultVersionsKt(versions.defaultsForUsers)
         updateExplicitMajorSameAsDefaultTestYaml(versions.defaultsForUsers.android.compileApiLevelMajor)
@@ -125,11 +125,12 @@ class VersionUpdater(val amperRootDir: Path) {
     }
 
     private val excludedDirs = setOf("build", "build-from-sources", ".gradle", ".kotlin", ".git", "shared test caches")
+    private val dirsWithScriptsOfTheFork = setOf("examples", "released-scripts")
 
     private fun Path.forEachWrapperFile(action: (Path) -> Unit) {
         visitFileTree {
             onPreVisitDirectory { dir, _ ->
-                if (dir.name in excludedDirs) {
+                if (dir.name in excludedDirs || dir.name in dirsWithScriptsOfTheFork) {
                     FileVisitResult.SKIP_SUBTREE
                 } else {
                     FileVisitResult.CONTINUE

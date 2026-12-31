@@ -20,8 +20,8 @@ configuration.
 
 ## Installing
 
-If the [releases page](https://github.com/dev-marzahn/kotlin-toolchain/releases) lists a release, run this on macOS or Linux
-in an empty folder:
+To install the newest [release](https://github.com/dev-marzahn/kotlin-toolchain/releases) on macOS or Linux, run this in an
+empty folder:
 
 ```shell
 curl -fLO https://github.com/dev-marzahn/kotlin-toolchain/releases/latest/download/kotlin
