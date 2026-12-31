@@ -10,7 +10,6 @@ import com.github.ajalt.clikt.parameters.options.multiple
 import com.github.ajalt.clikt.parameters.options.option
 import com.github.ajalt.clikt.parameters.options.unique
 import com.github.ajalt.clikt.parameters.types.choice
-import io.opentelemetry.api.GlobalOpenTelemetry
 import org.jetbrains.amper.cli.commands.AmperModelAwareCommand
 import org.jetbrains.amper.cli.context.ProjectCliContext
 import org.jetbrains.amper.cli.options.AllModulesOptionName
@@ -28,13 +27,15 @@ import org.jetbrains.amper.dependency.resolution.DependencyNode
 import org.jetbrains.amper.dependency.resolution.MavenCoordinates
 import org.jetbrains.amper.dependency.resolution.ResolutionScope
 import org.jetbrains.amper.dependency.resolution.ResolvedGraph
+import org.jetbrains.amper.dependency.resolution.diagnostics.detailedMessage
+import org.jetbrains.amper.dependency.resolution.distinctBfsSequence
 import org.jetbrains.amper.dependency.resolution.filterGraph
 import org.jetbrains.amper.dependency.resolution.mavenCoordinatesTrimmed
 import org.jetbrains.amper.dependency.resolution.prettyPrint
+import org.jetbrains.amper.dependency.resolution.trust.trustFailures
 import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.frontend.Model
 import org.jetbrains.amper.frontend.Platform
-import org.jetbrains.amper.frontend.dr.resolver.AmperResolutionSettings
 import org.jetbrains.amper.frontend.dr.resolver.ModuleDependencies
 import org.jetbrains.amper.frontend.dr.resolver.ModuleDependencyNode
 import org.jetbrains.amper.frontend.dr.resolver.ModuleResolutionFilter
@@ -144,12 +145,7 @@ internal class ShowDependenciesCommand: AmperModelAwareCommand(name = "dependenc
     }
 
     private fun AmperModule.dependenciesOf(variant: String?, cliContext: ProjectCliContext): ModuleDependencies {
-        val resolutionSettings = AmperResolutionSettings(
-            userCacheRoot = commonOptions.sharedCachesRoot,
-            incrementalCache = cliContext.incrementalCache,
-            openTelemetry = GlobalOpenTelemetry.get(),
-        )
-        val dependencies = with(ModuleDependencies) { moduleDependencies(resolutionSettings) }
+        val dependencies = with(ModuleDependencies) { moduleDependencies(cliContext.resolutionSettings) }
         return if (variant == null) dependencies else dependencies.forAndroidVariant(variant)
     }
 
@@ -174,6 +170,7 @@ internal class ShowDependenciesCommand: AmperModelAwareCommand(name = "dependenc
                         scope = null, platforms = null,
                     )
                 )
+        resolvedGraph.failOnTrustFailures()
 
         return resolutionPlatformSetsToResolveFor
             .flatMap { platforms ->
@@ -183,6 +180,16 @@ internal class ShowDependenciesCommand: AmperModelAwareCommand(name = "dependenc
                             && scopes.contains(it.resolutionConfig.scope)
                 }
             }.distinctBy { it.graphEntryName } // todo (AB) : Why is it needed
+    }
+
+    private fun ResolvedGraph.failOnTrustFailures() {
+        val failures = root.distinctBfsSequence()
+            .flatMap { it.messages }
+            .flatMap { it.trustFailures() }
+            .map { it.detailedMessage }
+            .distinct()
+            .toList()
+        if (failures.isNotEmpty()) userReadableError(failures.joinToString("\n\n"))
     }
 
     private fun printDependencies(

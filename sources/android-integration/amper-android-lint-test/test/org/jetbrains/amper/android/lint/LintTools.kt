@@ -9,6 +9,7 @@ import org.jetbrains.amper.dependency.resolution.ResolutionPlatform
 import org.jetbrains.amper.dependency.resolution.ResolutionScope
 import org.jetbrains.amper.dependency.resolution.dependencyPaths
 import org.jetbrains.amper.events.sink.NoopEventSink
+import org.jetbrains.amper.frontend.dr.resolver.AmperResolutionSettings
 import org.jetbrains.amper.frontend.dr.resolver.MavenResolver
 import org.jetbrains.amper.incrementalcache.IncrementalCache
 import org.jetbrains.amper.problems.reporting.NoopProblemReporter
@@ -32,6 +33,8 @@ private val repositories = [
 internal class LintTools(cacheState: Path) {
     private val userCacheRoot = AmperUserCacheRoot(Dirs.userCacheRoot)
     private val incrementalCache = IncrementalCache(cacheState / "tools.state", codeVersion = "1")
+    private val mavenResolver =
+        MavenResolver(AmperResolutionSettings(userCacheRoot, trustCheck = null, incrementalCache))
 
     suspend fun androidLint() = AndroidLint(
         version = LINT_VERSION,
@@ -54,7 +57,7 @@ internal class LintTools(cacheState: Path) {
 
     private suspend fun resolve(coordinates: String, platform: ResolutionPlatform, transitive: Boolean): List<Path> =
         context(NoopProblemReporter) {
-            MavenResolver(userCacheRoot, incrementalCache).resolve(
+            mavenResolver.resolve(
                 coordinates = [coordinates.toMavenCoordinates()],
                 repositories = repositories,
                 scope = ResolutionScope.RUNTIME,

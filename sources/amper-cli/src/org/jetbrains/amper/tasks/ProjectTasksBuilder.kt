@@ -4,7 +4,6 @@
 
 package org.jetbrains.amper.tasks
 
-import io.opentelemetry.api.GlobalOpenTelemetry
 import org.jetbrains.amper.cli.context.ProjectCliContext
 import org.jetbrains.amper.engine.Compilation
 import org.jetbrains.amper.engine.TaskGraph
@@ -13,7 +12,6 @@ import org.jetbrains.amper.engine.TaskName
 import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.frontend.Model
 import org.jetbrains.amper.frontend.Platform
-import org.jetbrains.amper.frontend.dr.resolver.AmperResolutionSettings
 import org.jetbrains.amper.frontend.dr.resolver.ModuleDependencies
 import org.jetbrains.amper.frontend.isParentOf
 import org.jetbrains.amper.frontend.project.getTaskOutputRoot
@@ -124,13 +122,12 @@ class ProjectTasksBuilder(
                     )
                 }
                 tasks.registerTask {
-                    ProvideKotlinToolchainsTask(kotlinVersion, context.userCacheRoot, context.incrementalCache)
+                    ProvideKotlinToolchainsTask(kotlinVersion, context.userCacheRoot, context.mavenResolver)
                 }
                 tasks.registerTask {
                     ProvideEmbeddableKotlinCompilerTask(
                         version = kotlinVersion,
-                        userCacheRoot = context.userCacheRoot,
-                        incrementalCache = context.incrementalCache,
+                        mavenResolver = context.mavenResolver,
                         compilerRuntime = dependOn(ProvideKotlinCompilerRuntimeTask.Name),
                     )
                 }
@@ -139,9 +136,7 @@ class ProjectTasksBuilder(
 
     val moduleDependenciesMap by lazy {
         with(ModuleDependencies) {
-            val resolutionSettings =
-                AmperResolutionSettings(context.userCacheRoot, context.incrementalCache, GlobalOpenTelemetry.get())
-            model.moduleDependencies(resolutionSettings).associateBy { it.module }
+            model.moduleDependencies(context.resolutionSettings).associateBy { it.module }
         }
     }
 

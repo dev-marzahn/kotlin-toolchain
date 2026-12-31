@@ -8,6 +8,7 @@ import org.jetbrains.amper.dependency.resolution.Repository
 import org.jetbrains.amper.dependency.resolution.SingleFileDownload
 import org.jetbrains.amper.dependency.resolution.downloadSingleFile
 import org.jetbrains.amper.dependency.resolution.getDefaultFileCacheBuilder
+import org.jetbrains.amper.dependency.resolution.trust.MustSetTrustCheck
 import org.jetbrains.amper.dependency.resolution.trust.TrustCheck
 import org.jetbrains.amper.published.files.PublishedFileResult.ChecksumNotConfirmed
 import org.jetbrains.amper.published.files.PublishedFileResult.Fetched
@@ -15,6 +16,7 @@ import org.jetbrains.amper.published.files.PublishedFileResult.NotInRepository
 import org.jetbrains.amper.published.files.PublishedFileResult.Refused
 import org.jetbrains.amper.published.files.PublishedFileResult.RepositoryUnavailable
 
+@OptIn(MustSetTrustCheck::class)
 suspend fun fetchPublishedFile(
     coordinates: MavenCoordinates,
     extension: String,

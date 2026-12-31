@@ -18,6 +18,7 @@ import org.jetbrains.amper.dependency.resolution.ResolutionPlatform
 import org.jetbrains.amper.dependency.resolution.ResolutionScope
 import org.jetbrains.amper.dependency.resolution.ResolvedGraph
 import org.jetbrains.amper.dependency.resolution.dependencyPaths
+import org.jetbrains.amper.frontend.dr.resolver.AmperResolutionSettings
 import org.jetbrains.amper.frontend.messages.renderMessage
 import org.jetbrains.amper.incrementalcache.IncrementalCache
 import org.jetbrains.amper.problems.reporting.CollectingProblemReporter
@@ -48,9 +49,13 @@ class MavenResolverTest {
         )
     }
 
+    private val resolutionSettings by lazy {
+        AmperResolutionSettings(AmperUserCacheRoot(amperCacheRoot), trustCheck = null, incrementalCache)
+    }
+
     @Test
     fun simpleResolve() {
-        val resolver = CliReportingMavenResolver(AmperUserCacheRoot(amperCacheRoot), incrementalCache)
+        val resolver = CliReportingMavenResolver(resolutionSettings)
 
         val result = runBlocking {
             resolver.resolveInTest(
@@ -77,7 +82,7 @@ class MavenResolverTest {
 
     @Test
     fun ignoresProvidedDependencies() {
-        val resolver = CliReportingMavenResolver(AmperUserCacheRoot(amperCacheRoot), incrementalCache)
+        val resolver = CliReportingMavenResolver(resolutionSettings)
 
         // https://search.maven.org/artifact/org.tinylog/tinylog-api/2.7.0-M1/bundle
         val result = runBlocking {
@@ -98,7 +103,7 @@ class MavenResolverTest {
 
     @Test
     fun nativeTarget() {
-        val resolver = CliReportingMavenResolver(AmperUserCacheRoot(amperCacheRoot), incrementalCache)
+        val resolver = CliReportingMavenResolver(resolutionSettings)
 
         val result = runBlocking {
             resolver.resolveInTest(
@@ -122,7 +127,7 @@ class MavenResolverTest {
 
     @Test
     fun respectsRuntimeScope() {
-        val resolver = CliReportingMavenResolver(AmperUserCacheRoot(amperCacheRoot), incrementalCache)
+        val resolver = CliReportingMavenResolver(resolutionSettings)
 
         // TODO find a smaller example of maven central artifact with runtime-scoped dependencies
         val result = runBlocking {
@@ -159,7 +164,7 @@ class MavenResolverTest {
 
     @Test
     fun negativeResolveSingleCoordinates() {
-        val resolver = CliReportingMavenResolver(AmperUserCacheRoot(amperCacheRoot), incrementalCache)
+        val resolver = CliReportingMavenResolver(resolutionSettings)
 
         val t = assertThrows<UserReadableError> {
             runBlocking {
@@ -188,7 +193,7 @@ class MavenResolverTest {
 
     @Test
     fun negativeResolvePlatformSupportWasNotFound() = runTestWithMdc(timeout = Duration.INFINITE) {
-        val resolver = CliReportingMavenResolver(AmperUserCacheRoot(amperCacheRoot), incrementalCache)
+        val resolver = CliReportingMavenResolver(resolutionSettings)
 
         // kotlinx-datetime:0.2.1 is available for macos_x64
         val macosX64 = resolver.resolveInTest(
@@ -224,7 +229,7 @@ class MavenResolverTest {
 
     @Test
     fun unableToResolveGradleToolingApiInCompileScope() {
-        val resolver = CliReportingMavenResolver(AmperUserCacheRoot(amperCacheRoot), incrementalCache)
+        val resolver = CliReportingMavenResolver(resolutionSettings)
 
         // TODO find a smaller example of maven central artifact with runtime-scoped dependencies
         val result = runBlocking {
@@ -251,7 +256,7 @@ class MavenResolverTest {
 
     @Test
     fun negativeResolveMultipleCoordinates() {
-        val resolver = CliReportingMavenResolver(AmperUserCacheRoot(amperCacheRoot), incrementalCache)
+        val resolver = CliReportingMavenResolver(resolutionSettings)
 
         val t = assertThrows<UserReadableError> {
             runBlocking {

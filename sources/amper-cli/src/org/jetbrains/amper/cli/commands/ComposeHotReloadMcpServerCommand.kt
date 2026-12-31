@@ -68,10 +68,7 @@ internal class ComposeHotReloadMcpServerCommand : AmperProjectAwareCommand(name 
 
         val jdk = getDefaultJdkInCommand(cliContext)
 
-        val downloader = ToolingArtifactsDownloader(
-            userCacheRoot = cliContext.userCacheRoot,
-            incrementalCache = cliContext.incrementalCache,
-        )
+        val downloader = ToolingArtifactsDownloader(cliContext.mavenResolver)
         val classpath = context(cliContext.problemReporter) {
             downloader.downloadHotReloadMcp(hotReloadVersion.toString())
         }

@@ -46,6 +46,10 @@ settings:
   kotlin:
     serialization: enabled
 
+test-settings:
+  kotlin:
+    optIns: [ org.jetbrains.amper.dependency.resolution.trust.MustSetTrustCheck ]
+
 plugins:
   generate-build-properties:
     enabled: true

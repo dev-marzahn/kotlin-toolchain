@@ -5,6 +5,7 @@
 package org.jetbrains.amper.tasks.wasm
 
 import org.jetbrains.amper.BuildPrimitives
+import org.jetbrains.amper.CliReportingMavenResolver
 import org.jetbrains.amper.cli.context.AmperProjectTempRoot
 import org.jetbrains.amper.core.AmperUserCacheRoot
 import org.jetbrains.amper.engine.Compilation
@@ -36,6 +37,7 @@ internal class WasmJsBuildTask(
     tempRoot: AmperProjectTempRoot,
     incrementalCache: IncrementalCache,
     userCacheRoot: AmperUserCacheRoot,
+    mavenResolver: CliReportingMavenResolver,
     moduleDependencies: ModuleDependencies,
     externalDependencies: TaskDependency<ResolveExternalDependenciesTask.Result>,
     linkedExecutable: TaskDependency<WebLinkTask.Result>,
@@ -49,6 +51,7 @@ internal class WasmJsBuildTask(
     tempRoot,
     incrementalCache,
     userCacheRoot,
+    mavenResolver,
     moduleDependencies,
     externalDependencies,
     linkedExecutable,

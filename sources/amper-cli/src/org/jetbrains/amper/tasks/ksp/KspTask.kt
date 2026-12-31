@@ -14,7 +14,6 @@ import org.jetbrains.amper.compilation.jvmModuleName
 import org.jetbrains.amper.compilation.klibUniqueName
 import org.jetbrains.amper.compilation.serializableCompilationSettings
 import org.jetbrains.amper.compilation.singleLeafFragment
-import org.jetbrains.amper.core.AmperUserCacheRoot
 import org.jetbrains.amper.engine.Compilation
 import org.jetbrains.amper.engine.CompilationTaskName
 import org.jetbrains.amper.engine.ExecutionPool
@@ -30,7 +29,7 @@ import org.jetbrains.amper.frontend.aomBuilder.kspGeneratedJavaSourcesPath
 import org.jetbrains.amper.frontend.aomBuilder.kspGeneratedKotlinSourcesPath
 import org.jetbrains.amper.frontend.aomBuilder.kspGeneratedResourcesPath
 import org.jetbrains.amper.frontend.dr.resolver.ModuleDependencies.Companion.toRepository
-import org.jetbrains.amper.frontend.dr.resolver.toIncrementalCacheResult
+import org.jetbrains.amper.frontend.dr.resolver.resolveFilesCached
 import org.jetbrains.amper.incrementalcache.IncrementalCache
 import org.jetbrains.amper.incrementalcache.executeForFiles
 import org.jetbrains.amper.kotlin.native.toKonanPlatform
@@ -82,7 +81,7 @@ internal class KspTask(
     private val platform: Platform,
     androidVariant: BuildVariant?,
     buildOutputRoot: AmperBuildOutputRoot,
-    private val userCacheRoot: AmperUserCacheRoot,
+    private val mavenResolver: CliReportingMavenResolver,
     private val tempRoot: AmperProjectTempRoot,
     private val taskOutputRoot: TaskOutputRoot,
     private val incrementalCache: IncrementalCache,
@@ -98,8 +97,6 @@ internal class KspTask(
     // so we conservatively assume they're CPU-intensive.
     override val executionPool: ExecutionPool
         get() = ExecutionPool.CpuIntensive
-
-    private val mavenResolver = CliReportingMavenResolver(userCacheRoot, incrementalCache)
 
     private val leafFragment = fragments
         .filterIsInstance<LeafFragment>()
@@ -207,18 +204,16 @@ internal class KspTask(
     context(_: ProblemReporter)
     private suspend fun downloadKspCli(kspVersion: String): List<Path> {
         val repositories = module.mavenResolveRepositories.map { it.toRepository() }.distinct()
-        val kspDownloadConfiguration = mapOf(
-            "respositories" to repositories.joinToString("|"),
-        )
-        return incrementalCache.execute("download-ksp-cli-$kspVersion", kspDownloadConfiguration, emptyList()) {
+        return mavenResolver.resolveFilesCached(
+            cacheKey = "download-ksp-cli-$kspVersion from ${repositories.joinToString("|")}",
+            inputValues = emptyMap(),
+        ) {
             spanBuilder("download-ksp-cli")
                 .setAttribute("ksp-version", kspVersion)
                 .use {
-                    mavenResolver
-                        .downloadKspJars(kspVersion, repositories)
-                        .toIncrementalCacheResult()
+                    mavenResolver.downloadKspJars(kspVersion, repositories)
                 }
-        }.outputFiles
+        }
     }
 
     context(_: TaskGraphExecutionContext)

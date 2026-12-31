@@ -9,6 +9,7 @@ import io.opentelemetry.api.trace.SpanBuilder
 import kotlinx.serialization.Serializable
 import org.jetbrains.amper.dependency.resolution.telemetry.debugSpanBuilder
 import org.jetbrains.amper.dependency.resolution.telemetry.infoSpanBuilder
+import org.jetbrains.amper.dependency.resolution.trust.MustSetTrustCheck
 import org.jetbrains.amper.dependency.resolution.trust.TrustCheck
 import org.jetbrains.amper.incrementalcache.IncrementalCache
 import org.jetbrains.amper.mavencentral.MavenCentralDefaultConfiguration
@@ -57,6 +58,7 @@ class Context internal constructor(
     private val constraintsByMavenDependency: MutableMap<MavenDependencyConstraintImpl, MavenDependencyConstraintNodeWithContext> = ConcurrentHashMap(),
 ) {
 
+    @MustSetTrustCheck
     constructor(resolutionCache: Cache? = Cache(), block: SettingsBuilder.() -> Unit = {})
             : this(SettingsBuilder(block).settings, resolutionCache ?: Cache())
 

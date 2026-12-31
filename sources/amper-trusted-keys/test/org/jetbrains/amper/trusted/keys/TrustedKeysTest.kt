@@ -156,6 +156,14 @@ class TrustedKeysTest {
     }
 
     @Test
+    fun `a hidden file is ignored`() {
+        trust(key)
+        (keysFolder / ".DS_Store").writeText("Bud1")
+
+        assertTrue(readCheck().checksGroup("com.example"))
+    }
+
+    @Test
     @DisabledOnOs(OS.WINDOWS, disabledReason = "Windows has no POSIX file permissions")
     fun `a key file that cannot be read is an error that names it`() {
         trust(key)

@@ -56,8 +56,7 @@ enum class KnownMavenPhase(
             module = moduleCtx.module,
             moduleDependencies = moduleCtx.moduleDependencies,
             isTest = isTest,
-            incrementalCache = taskBuilder.context.incrementalCache,
-            cacheRoot = taskBuilder.context.userCacheRoot,
+            mavenResolver = taskBuilder.context.mavenResolver,
             sharedMavenProject = sharedMavenProject,
             amperBuildRoot = taskBuilder.context.buildOutputRoot.path,
         )

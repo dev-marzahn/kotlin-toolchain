@@ -6,12 +6,15 @@ package org.jetbrains.amper.test.server
 
 import com.sun.net.httpserver.Authenticator
 import com.sun.net.httpserver.HttpServer
+import com.sun.net.httpserver.HttpsConfigurator
+import com.sun.net.httpserver.HttpsServer
 import org.jetbrains.amper.test.processes.err
 import org.junit.jupiter.api.TestReporter
 import java.io.PrintStream
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.nio.file.Path
+import javax.net.ssl.SSLContext
 import kotlin.io.path.createDirectories
 import kotlin.io.path.exists
 import kotlin.io.path.writeBytes
@@ -31,10 +34,11 @@ suspend fun withFileServer(
     wwwRoot: Path,
     testReporter: TestReporter,
     authenticator: Authenticator? = null,
+    tls: SSLContext? = null,
     block: suspend (baseUrl: String) -> Unit,
 ) : RequestHistory {
     val requests = mutableListOf<Request>()
-    val httpServer = HttpServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 10)
+    val httpServer = createServer(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), tls)
     try {
         val context = httpServer.createContext("/") { exchange ->
             requests.add(Request(exchange.requestMethod, exchange.requestURI.path))
@@ -76,9 +80,18 @@ suspend fun withFileServer(
 
         httpServer.start()
 
-        block("http://127.0.0.1:${httpServer.address.port}")
+        block("${if (tls == null) "http" else "https"}://127.0.0.1:${httpServer.address.port}")
     } finally {
         httpServer.stop(15)
     }
     return RequestHistory(requests)
 }
+
+private const val MAX_PENDING_CONNECTIONS = 10
+
+private fun createServer(address: InetSocketAddress, tls: SSLContext?): HttpServer =
+    if (tls == null) {
+        HttpServer.create(address, MAX_PENDING_CONNECTIONS)
+    } else {
+        HttpsServer.create(address, MAX_PENDING_CONNECTIONS).apply { httpsConfigurator = HttpsConfigurator(tls) }
+    }

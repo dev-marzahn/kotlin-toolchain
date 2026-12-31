@@ -7,6 +7,7 @@ import org.jetbrains.amper.dependency.resolution.diagnostics.Message
 import org.jetbrains.amper.dependency.resolution.diagnostics.Severity
 import org.jetbrains.amper.dependency.resolution.diagnostics.SimpleDiagnosticDescriptor
 import org.jetbrains.amper.dependency.resolution.diagnostics.SimpleMessage
+import org.jetbrains.amper.dependency.resolution.diagnostics.WithChildMessages
 import org.jetbrains.amper.dependency.resolution.diagnostics.asMessage
 import java.nio.file.Path
 
@@ -48,4 +49,12 @@ internal object TrustDiagnostics {
     )
 
     fun isRefusal(message: Message): Boolean = message.id == FileRefused.id || message.id == SignatureNotInCache.id
+
+    fun isTrustFailure(message: Message): Boolean = isRefusal(message) || message.id == UnableToDownloadSignature.id
+}
+
+fun Message.trustFailures(): List<Message> = when {
+    TrustDiagnostics.isTrustFailure(this) -> [this]
+    this is WithChildMessages -> childMessages.flatMap { it.trustFailures() }
+    else -> []
 }

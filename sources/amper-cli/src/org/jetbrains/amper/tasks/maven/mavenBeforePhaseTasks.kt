@@ -4,11 +4,9 @@
 
 package org.jetbrains.amper.tasks.maven
 
-import io.opentelemetry.api.GlobalOpenTelemetry
 import org.apache.maven.project.MavenProject
 import org.jetbrains.amper.CliReportingMavenResolver
 import org.jetbrains.amper.buildinfo.AmperBuild
-import org.jetbrains.amper.core.AmperUserCacheRoot
 import org.jetbrains.amper.dependency.resolution.MavenDependencyNode
 import org.jetbrains.amper.dependency.resolution.distinctBfsSequence
 import org.jetbrains.amper.dependency.resolution.group
@@ -19,9 +17,7 @@ import org.jetbrains.amper.engine.ModuleTaskName
 import org.jetbrains.amper.engine.TaskGraphExecutionContext
 import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.frontend.Platform
-import org.jetbrains.amper.frontend.dr.resolver.AmperResolutionSettings
 import org.jetbrains.amper.frontend.dr.resolver.ModuleDependencies
-import org.jetbrains.amper.incrementalcache.IncrementalCache
 import org.jetbrains.amper.problems.reporting.ProblemReporter
 import org.jetbrains.amper.tasks.EmptyTaskResult
 import org.jetbrains.amper.tasks.artifacts.ArtifactTaskBase
@@ -50,8 +46,7 @@ class PhaseTaskParameters(
     val module: AmperModule,
     val moduleDependencies: ModuleDependencies,
     val isTest: Boolean,
-    val incrementalCache: IncrementalCache,
-    val cacheRoot: AmperUserCacheRoot,
+    val mavenResolver: CliReportingMavenResolver,
     val sharedMavenProject: MavenProject,
     amperBuildRoot: Path,
 ) {
@@ -187,16 +182,9 @@ class ClassesAwareMavenPhaseTask(parameters: PhaseTaskParameters) : BeforeMavenP
  */
 class InitialMavenPhaseTask(parameters: PhaseTaskParameters) : BeforeMavenPhaseTask(parameters) {
 
-    private val mavenResolver by lazy {
-        CliReportingMavenResolver(parameters.cacheRoot, parameters.incrementalCache)
-    }
-
     private fun getModuleDependencies() =
         with(ModuleDependencies) {
-            val resolutionSettings = AmperResolutionSettings(
-                parameters.cacheRoot, parameters.incrementalCache, GlobalOpenTelemetry.get()
-            )
-            parameters.module.moduleDependencies(resolutionSettings)
+            parameters.module.moduleDependencies(parameters.mavenResolver.resolutionSettings)
         }
 
     // Here we are converting the external dependencies graph to the flat list of maven artifacts.

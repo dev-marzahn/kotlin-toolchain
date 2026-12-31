@@ -4,25 +4,22 @@
 
 package org.jetbrains.amper.tasks.java
 
-import org.jetbrains.amper.core.AmperUserCacheRoot
+import org.jetbrains.amper.CliReportingMavenResolver
 import org.jetbrains.amper.engine.Compilation
 import org.jetbrains.amper.engine.CompilationTaskName
 import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.frontend.Fragment
 import org.jetbrains.amper.frontend.schema.UnscopedDependency
-import org.jetbrains.amper.incrementalcache.IncrementalCache
 import org.jetbrains.amper.tasks.AbstractResolveJvmExternalDependenciesTask
 
 internal class ResolveJavaAnnotationProcessorDependenciesTask(
     override val taskName: Name,
     module: AmperModule,
     private val fragments: List<Fragment>,
-    userCacheRoot: AmperUserCacheRoot,
-    incrementalCache: IncrementalCache,
+    mavenResolver: CliReportingMavenResolver,
 ) : AbstractResolveJvmExternalDependenciesTask(
     module,
-    userCacheRoot,
-    incrementalCache,
+    mavenResolver,
     "Java annotation processors for ",
 ) {
 

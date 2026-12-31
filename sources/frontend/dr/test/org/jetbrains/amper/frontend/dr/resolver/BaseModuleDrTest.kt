@@ -27,6 +27,7 @@ import org.jetbrains.amper.dependency.resolution.diagnostics.detailedMessage
 import org.jetbrains.amper.dependency.resolution.distinctBfsSequence
 import org.jetbrains.amper.dependency.resolution.getDefaultFileCacheBuilder
 import org.jetbrains.amper.dependency.resolution.prettyPrint
+import org.jetbrains.amper.dependency.resolution.trust.MustSetTrustCheck
 import org.jetbrains.amper.dependency.resolution.unwrap
 import org.jetbrains.amper.dependency.resolution.withFilteredChildren
 import org.jetbrains.amper.frontend.Model
@@ -517,6 +518,7 @@ abstract class BaseModuleDrTest {
         }
     }
 
+    @OptIn(MustSetTrustCheck::class)
     protected fun context(
         scope: ResolutionScope = ResolutionScope.COMPILE,
         platform: Set<ResolutionPlatform> = setOf(ResolutionPlatform.JVM),
@@ -562,6 +564,7 @@ data class TestResolutionInput(
 
 internal val defaultTestResolutionSettings = AmperResolutionSettings(
     amperUserCacheRoot,
+    trustCheck = null,
     incrementalCache = IncrementalCache(
         stateRoot = amperUserCacheRoot.path.resolve("incremental.state"),
         codeVersion = AmperBuild.commitHash

@@ -200,6 +200,7 @@ fun ProjectTasksBuilder.setupJvmTasks(moduleDependenciesMap: Map<AmperModule, Mo
                     JvmHotRunTask(
                         module = module,
                         userCacheRoot = context.userCacheRoot,
+                        mavenResolver = context.mavenResolver,
                         projectRoot = context.projectRoot,
                         buildOutputRoot = context.buildOutputRoot,
                         taskName = JvmHotRunTask.Name(Compilation(module, platform)),
@@ -240,6 +241,7 @@ fun ProjectTasksBuilder.setupJvmTasks(moduleDependenciesMap: Map<AmperModule, Mo
                         module = module,
                         incrementalCache = context.incrementalCache,
                         userCacheRoot = context.userCacheRoot,
+                        mavenResolver = context.mavenResolver,
                         taskOutputRoot = context.getTaskOutputPath(executableJarTaskName),
                         compile = dependOn(JvmCompileTask.Name(Compilation(module, platform, isTest = false))),
                         runtimeClasspath = dependOn(JvmRuntimeClasspathTask.Name(Compilation(module, platform, isTest = false))),

@@ -33,7 +33,7 @@ fun readTrustedKeys(projectRoot: Path): TrustedKeys {
     } catch (e: IOException) {
         return TrustedKeys.Unusable(["$FOLDER_NAME can't be read: $e"])
     }
-    val files = entries.sortedBy { it.name }.map(::readKeyFile)
+    val files = entries.filterNot { it.name.startsWith(".") }.sortedBy { it.name }.map(::readKeyFile)
     val errors = files.filterIsInstance<KeyFile.Unusable>().map { it.error }
     if (errors.isNotEmpty()) return TrustedKeys.Unusable(errors)
 
@@ -52,7 +52,7 @@ private sealed interface KeyFile {
 private fun readKeyFile(file: Path): KeyFile {
     val displayName = "$FOLDER_NAME/${file.name}"
     val groupId = file.name.removeSuffix(KEY_FILE_SUFFIX)
-    if (groupId == file.name || groupId.isEmpty()) {
+    if (groupId == file.name) {
         return KeyFile.Unusable("$displayName is not named <group>$KEY_FILE_SUFFIX. $FOLDER_RULE")
     }
     if (!file.isRegularFile()) return KeyFile.Unusable("$displayName is not a file. $FOLDER_RULE")

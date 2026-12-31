@@ -43,8 +43,7 @@ fun ProjectTasksBuilder.setupCommonTasks(moduleDependenciesMap: Map<AmperModule,
         tasks.registerTask {
             DownloadCompilerPluginsTask(
                 fragment = fragment,
-                userCacheRoot = context.userCacheRoot,
-                incrementalCache = context.incrementalCache,
+                mavenResolver = context.mavenResolver,
             )
         }
     }
@@ -56,8 +55,7 @@ fun ProjectTasksBuilder.setupCommonTasks(moduleDependenciesMap: Map<AmperModule,
             tasks.registerTask {
                 ResolveExternalDependenciesTask(
                     module = module,
-                    userCacheRoot = context.userCacheRoot,
-                    incrementalCache = context.incrementalCache,
+                    mavenResolver = context.mavenResolver,
                     platform = platform,
                     isTest = isTest,
                     moduleDependencies = moduleDependencies,
@@ -85,7 +83,7 @@ fun ProjectTasksBuilder.setupCommonTasks(moduleDependenciesMap: Map<AmperModule,
                     module = it.module,
                     moduleDependencies = moduleDependenciesMap[it.module]!!,
                     fragment = it,
-                    userCacheRoot = context.userCacheRoot,
+                    mavenResolver = context.mavenResolver,
                     taskOutputRoot = context.getTaskOutputPath(taskName),
                     incrementalCache = context.incrementalCache,
                     tempRoot = context.projectTempRoot,

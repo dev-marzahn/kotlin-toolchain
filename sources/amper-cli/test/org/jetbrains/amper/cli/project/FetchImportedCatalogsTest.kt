@@ -5,6 +5,7 @@ import com.sun.net.httpserver.BasicAuthenticator
 import org.jetbrains.amper.cli.UserReadableError
 import org.jetbrains.amper.core.AmperUserCacheRoot
 import org.jetbrains.amper.frontend.VersionCatalog
+import org.jetbrains.amper.frontend.dr.resolver.AmperResolutionSettings
 import org.jetbrains.amper.frontend.messages.renderMessage
 import org.jetbrains.amper.frontend.project.AmperProjectContext
 import org.jetbrains.amper.problems.reporting.CollectingProblemReporter
@@ -31,7 +32,9 @@ class FetchImportedCatalogsTest(private val testReporter: TestReporter) {
 
     private val project by lazy { (tempDir / "project").createDirectories().toRealPath() }
     private val published by lazy { (tempDir / "published").createDirectories().toRealPath() }
-    private val userCacheRoot by lazy { AmperUserCacheRoot(tempDir / "cache") }
+    private val resolutionSettings by lazy {
+        AmperResolutionSettings(AmperUserCacheRoot(tempDir / "cache"), trustCheck = null)
+    }
 
     @Test
     fun `a fetched catalog needs no network until its version changes`() = runTestWithMdc {
@@ -148,7 +151,7 @@ class FetchImportedCatalogsTest(private val testReporter: TestReporter) {
     private suspend fun withRepository(
         authenticator: Authenticator? = null,
         block: suspend (url: String) -> Unit,
-    ): RequestHistory = withFileServer(published, testReporter, authenticator, block)
+    ): RequestHistory = withFileServer(published, testReporter, authenticator, block = block)
 
     private fun publish(version: String, content: String, checksum: String = content.sha256String()) {
         val file = published / "com/example/company-catalog/$version/company-catalog-$version.toml"
@@ -170,14 +173,14 @@ class FetchImportedCatalogsTest(private val testReporter: TestReporter) {
 
     private suspend fun fetch(): List<VersionCatalog> = context(CollectingProblemReporter()) {
         checkNotNull(AmperProjectContext.create(rootDir = project, buildDir = null))
-            .fetchImportedCatalogs(userCacheRoot)
+            .fetchImportedCatalogs(resolutionSettings)
     }
 
     private suspend fun problemOfFetch(): String {
         val problemReporter = CollectingProblemReporter()
         val _ = context(problemReporter) {
             val projectContext = checkNotNull(AmperProjectContext.create(rootDir = project, buildDir = null))
-            assertFailsWith<UserReadableError> { projectContext.fetchImportedCatalogs(userCacheRoot) }
+            assertFailsWith<UserReadableError> { projectContext.fetchImportedCatalogs(resolutionSettings) }
         }
         return renderMessage(problemReporter.problems.single()).replace("$project/", "")
     }

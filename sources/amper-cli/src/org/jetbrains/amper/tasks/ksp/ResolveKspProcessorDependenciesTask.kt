@@ -4,22 +4,20 @@
 
 package org.jetbrains.amper.tasks.ksp
 
-import org.jetbrains.amper.core.AmperUserCacheRoot
+import org.jetbrains.amper.CliReportingMavenResolver
 import org.jetbrains.amper.engine.Compilation
 import org.jetbrains.amper.engine.CompilationTaskName
 import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.frontend.Fragment
 import org.jetbrains.amper.frontend.schema.UnscopedDependency
-import org.jetbrains.amper.incrementalcache.IncrementalCache
 import org.jetbrains.amper.tasks.AbstractResolveJvmExternalDependenciesTask
 
 internal class ResolveKspProcessorDependenciesTask(
     override val taskName: Name,
     module: AmperModule,
     private val fragments: List<Fragment>,
-    userCacheRoot: AmperUserCacheRoot,
-    incrementalCache: IncrementalCache,
-) : AbstractResolveJvmExternalDependenciesTask(module, userCacheRoot, incrementalCache, "KSP processors for ") {
+    mavenResolver: CliReportingMavenResolver,
+) : AbstractResolveJvmExternalDependenciesTask(module, mavenResolver, "KSP processors for ") {
 
     override fun getMavenCoordinatesToResolve(): List<UnscopedDependency> =
         fragments.flatMap { it.settings.kotlin.ksp.processors }

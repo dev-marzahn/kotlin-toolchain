@@ -11,6 +11,8 @@ What was changed:
 - It lets a project take libraries and versions from a version catalog that is
   published to a Maven repository. Settings can take their version from such a
   catalog or from the project's own.
+- It checks the signatures of dependencies with the public keys that a project
+  keeps in its trusted-keys folder, and refuses files that don't match.
 - It can ship the CLI and the Kotlin, Java and Kotlin/Native compilers as
   native executables. The CLI hands over to the JVM for the work that needs one,
   such as Maven plugins.

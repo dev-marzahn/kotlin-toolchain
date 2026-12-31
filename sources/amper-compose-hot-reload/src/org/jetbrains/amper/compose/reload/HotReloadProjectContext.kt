@@ -4,15 +4,11 @@
 
 package org.jetbrains.amper.compose.reload
 
-import io.opentelemetry.api.OpenTelemetry
-import org.jetbrains.amper.core.AmperUserCacheRoot
-import org.jetbrains.amper.incrementalcache.IncrementalCache
+import org.jetbrains.amper.frontend.dr.resolver.AmperResolutionSettings
 
 /**
  * Project context for [HotReloadLoop] needs.
  */
 interface HotReloadProjectContext {
-    val incrementalCache: IncrementalCache
-    val userCacheRoot: AmperUserCacheRoot
-    val openTelemetry: OpenTelemetry
+    val resolutionSettings: AmperResolutionSettings
 }
