@@ -1173,7 +1173,7 @@ open class DependencyFileImpl internal constructor(
      * [action] describes the request in logs and spans, e.g. "download".
      * The request is sent up to [attempts] times while it fails with [IOException].
      */
-    private suspend fun <T, R> httpRequest(
+    internal suspend fun <T, R> httpRequest(
         repository: MavenRepository,
         progress: Progress,
         cache: Cache,
