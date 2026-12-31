@@ -16,6 +16,122 @@
             ]
         },
         {
+            "schemaName": "org.jetbrains.amper.plugins/CompilationType",
+            "entries": [
+                {
+                    "name": "Main",
+                    "schemaName": "main",
+                    "doc": "The code in `src`, `src@jvm`, ..."
+                },
+                {
+                    "name": "Test",
+                    "schemaName": "test",
+                    "doc": "The code in `test`, `test@jvm`, ..."
+                }
+            ]
+        },
+        {
+            "schemaName": "org.jetbrains.amper.plugins/Platform",
+            "entries": [
+                {
+                    "name": "Jvm",
+                    "schemaName": "jvm"
+                },
+                {
+                    "name": "Android",
+                    "schemaName": "android"
+                },
+                {
+                    "name": "Js",
+                    "schemaName": "js"
+                },
+                {
+                    "name": "WasmJs",
+                    "schemaName": "wasmJs"
+                },
+                {
+                    "name": "WasmWasi",
+                    "schemaName": "wasmWasi"
+                },
+                {
+                    "name": "LinuxX64",
+                    "schemaName": "linuxX64"
+                },
+                {
+                    "name": "LinuxArm64",
+                    "schemaName": "linuxArm64"
+                },
+                {
+                    "name": "MacosX64",
+                    "schemaName": "macosX64"
+                },
+                {
+                    "name": "MacosArm64",
+                    "schemaName": "macosArm64"
+                },
+                {
+                    "name": "TvosArm64",
+                    "schemaName": "tvosArm64"
+                },
+                {
+                    "name": "TvosX64",
+                    "schemaName": "tvosX64"
+                },
+                {
+                    "name": "TvosSimulatorArm64",
+                    "schemaName": "tvosSimulatorArm64"
+                },
+                {
+                    "name": "IosArm64",
+                    "schemaName": "iosArm64"
+                },
+                {
+                    "name": "IosSimulatorArm64",
+                    "schemaName": "iosSimulatorArm64"
+                },
+                {
+                    "name": "IosX64",
+                    "schemaName": "iosX64"
+                },
+                {
+                    "name": "WatchosArm64",
+                    "schemaName": "watchosArm64"
+                },
+                {
+                    "name": "WatchosArm32",
+                    "schemaName": "watchosArm32"
+                },
+                {
+                    "name": "WatchosDeviceArm64",
+                    "schemaName": "watchosDeviceArm64"
+                },
+                {
+                    "name": "WatchosSimulatorArm64",
+                    "schemaName": "watchosSimulatorArm64"
+                },
+                {
+                    "name": "MingwX64",
+                    "schemaName": "mingwX64"
+                },
+                {
+                    "name": "AndroidNativeArm32",
+                    "schemaName": "androidNativeArm32"
+                },
+                {
+                    "name": "AndroidNativeArm64",
+                    "schemaName": "androidNativeArm64"
+                },
+                {
+                    "name": "AndroidNativeX64",
+                    "schemaName": "androidNativeX64"
+                },
+                {
+                    "name": "AndroidNativeX86",
+                    "schemaName": "androidNativeX86"
+                }
+            ]
+        },
+        {
             "schemaName": "org.jetbrains.amper.plugins/ResolutionScope",
             "entries": [
                 {
@@ -127,6 +243,86 @@
                 }
             ],
             "doc": "Provides the compilation result of the [given][from] module.\n\nWarning: only JVM platform is currently supported.",
+            "internalAttributes": {}
+        },
+        {
+            "name": "org.jetbrains.amper.plugins/CompilationClasspath",
+            "properties": [
+                {
+                    "name": "platform",
+                    "type": {
+                        "type": "enum",
+                        "schemaName": "org.jetbrains.amper.plugins/Platform"
+                    },
+                    "internalAttributes": {
+                        "isProvided": true
+                    }
+                },
+                {
+                    "name": "compilation",
+                    "type": {
+                        "type": "enum",
+                        "schemaName": "org.jetbrains.amper.plugins/CompilationType"
+                    },
+                    "internalAttributes": {
+                        "isProvided": true
+                    }
+                },
+                {
+                    "name": "resolvedFiles",
+                    "type": {
+                        "type": "list",
+                        "elementType": {
+                            "type": "path"
+                        }
+                    },
+                    "doc": "JARs and directories with the classes of all dependencies, also of other modules in the project.\n\nFor tests, this includes the main classes of the module.\nFor Android, this includes the classes of the Android platform. All classes, also those of libraries, are\nthe ones that the `debug` variant uses. Sources in the folders of other variants may need classes that are\nmissing here.",
+                    "internalAttributes": {
+                        "isProvided": true
+                    }
+                }
+            ],
+            "doc": "The compile classpath that belongs to one [platform], either to its main code or to its tests.\nOnly comes from [PlatformClasspaths.classpaths], a plugin can't use it in its own configuration.\n\n",
+            "internalAttributes": {}
+        },
+        {
+            "name": "org.jetbrains.amper.plugins/CompilationSources",
+            "properties": [
+                {
+                    "name": "platform",
+                    "type": {
+                        "type": "enum",
+                        "schemaName": "org.jetbrains.amper.plugins/Platform"
+                    },
+                    "internalAttributes": {
+                        "isProvided": true
+                    }
+                },
+                {
+                    "name": "compilation",
+                    "type": {
+                        "type": "enum",
+                        "schemaName": "org.jetbrains.amper.plugins/CompilationType"
+                    },
+                    "internalAttributes": {
+                        "isProvided": true
+                    }
+                },
+                {
+                    "name": "sourceDirectories",
+                    "type": {
+                        "type": "list",
+                        "elementType": {
+                            "type": "path"
+                        }
+                    },
+                    "doc": "All directories of this [platform] and [compilation], also those it shares with other platforms, like `src`.\nA shared directory is therefore in the list of each platform that uses it.\n\nFor the main code of an Android app, this includes the directories of all its variants, like `src@debug`.\n\nNot all of them may exist.",
+                    "internalAttributes": {
+                        "isProvided": true
+                    }
+                }
+            ],
+            "doc": "The source directories that belong to one [platform], either to its main code or to its tests.\nOnly comes from [PlatformSources.sources], a plugin can't use it in its own configuration.\n\n",
             "internalAttributes": {}
         },
         {
@@ -250,6 +446,155 @@
                 }
             ],
             "doc": "Use to get module [source directories][sourceDirectories] from the module.\nTakes the source layout option into account.\n\nUse [kind] to get different kinds of module sources.\n\nCurrently, only JVM non-test sources are supported.",
+            "internalAttributes": {}
+        },
+        {
+            "name": "org.jetbrains.amper.plugins/PlatformClasspaths",
+            "properties": [
+                {
+                    "name": "from",
+                    "type": {
+                        "type": "object",
+                        "schemaName": "org.jetbrains.amper.plugins/Dependency/Local"
+                    },
+                    "doc": "Module to get compile classpaths for.",
+                    "internalAttributes": {}
+                },
+                {
+                    "name": "platforms",
+                    "type": {
+                        "type": "list",
+                        "elementType": {
+                            "type": "enum",
+                            "schemaName": "org.jetbrains.amper.plugins/Platform"
+                        }
+                    },
+                    "default": {
+                        "type": "list",
+                        "value": []
+                    },
+                    "doc": "Platforms to get compile classpaths for: `jvm`, `android` or both. If empty, those that the [module][from] has.\nThe task fails if this list has a platform that the module has no compile classpath for.",
+                    "internalAttributes": {}
+                },
+                {
+                    "name": "compilations",
+                    "type": {
+                        "type": "list",
+                        "elementType": {
+                            "type": "enum",
+                            "schemaName": "org.jetbrains.amper.plugins/CompilationType"
+                        }
+                    },
+                    "default": {
+                        "type": "list",
+                        "value": []
+                    },
+                    "doc": "Whether to get the classpath of the main code, of the tests or both. If empty, both.",
+                    "internalAttributes": {}
+                },
+                {
+                    "name": "classpaths",
+                    "type": {
+                        "type": "list",
+                        "elementType": {
+                            "type": "object",
+                            "schemaName": "org.jetbrains.amper.plugins/CompilationClasspath"
+                        }
+                    },
+                    "doc": "The compile classpaths, with one element for each requested platform and compilation.\nThe source directories it belongs to are in the element of [PlatformSources.sources] with the same platform and\ncompilation.",
+                    "internalAttributes": {
+                        "isProvided": true
+                    }
+                }
+            ],
+            "doc": "Use to get the compile classpaths of a [module][from] for its JVM and Android code, of the main code and of the\ntests. Code for other platforms has no compile classpath.\n\nWith only [from] set, it covers every compile classpath that the module has.",
+            "internalAttributes": {}
+        },
+        {
+            "name": "org.jetbrains.amper.plugins/PlatformSources",
+            "properties": [
+                {
+                    "name": "from",
+                    "type": {
+                        "type": "object",
+                        "schemaName": "org.jetbrains.amper.plugins/Dependency/Local"
+                    },
+                    "doc": "Module to get source directories for.",
+                    "internalAttributes": {}
+                },
+                {
+                    "name": "platforms",
+                    "type": {
+                        "type": "list",
+                        "elementType": {
+                            "type": "enum",
+                            "schemaName": "org.jetbrains.amper.plugins/Platform"
+                        }
+                    },
+                    "default": {
+                        "type": "list",
+                        "value": []
+                    },
+                    "doc": "Platforms to get source directories for. If empty, all platforms of the [module][from].\nThe build warns about each platform in this list that the module doesn't have.",
+                    "internalAttributes": {}
+                },
+                {
+                    "name": "compilations",
+                    "type": {
+                        "type": "list",
+                        "elementType": {
+                            "type": "enum",
+                            "schemaName": "org.jetbrains.amper.plugins/CompilationType"
+                        }
+                    },
+                    "default": {
+                        "type": "list",
+                        "value": []
+                    },
+                    "doc": "Whether to get the main code, the tests or both. If empty, both.",
+                    "internalAttributes": {}
+                },
+                {
+                    "name": "kind",
+                    "type": {
+                        "type": "enum",
+                        "schemaName": "org.jetbrains.amper.plugins/SourcesKind"
+                    },
+                    "default": {
+                        "type": "enum",
+                        "value": "KotlinJavaSources"
+                    },
+                    "doc": "What kind of sources to request.",
+                    "internalAttributes": {}
+                },
+                {
+                    "name": "includeGenerated",
+                    "type": {
+                        "type": "boolean"
+                    },
+                    "default": {
+                        "type": "boolean",
+                        "value": false
+                    },
+                    "doc": "`false` if only user sources are to be included with respect to the project layout.\n`true` if sources generated by other tasks (plugins, KSP, etc.) are also to be included.\nFor Android, these are the ones generated for the `debug` variant.\nSources generated by Java annotation processors are not included.",
+                    "internalAttributes": {}
+                },
+                {
+                    "name": "sources",
+                    "type": {
+                        "type": "list",
+                        "elementType": {
+                            "type": "object",
+                            "schemaName": "org.jetbrains.amper.plugins/CompilationSources"
+                        }
+                    },
+                    "doc": "The source directories, with one element for each requested platform and compilation.",
+                    "internalAttributes": {
+                        "isProvided": true
+                    }
+                }
+            ],
+            "doc": "Use to get the source directories of a [module][from] for each of its platforms, of the main code and of the tests.\nTakes the source layout option into account.\n\nWith only [from] set, it covers every platform of the module, main and test.",
             "internalAttributes": {}
         }
     ],

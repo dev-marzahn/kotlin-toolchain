@@ -50,6 +50,19 @@ class NativeRuntimeWithPluginsTest : CliTestBase() {
     }
 
     @Test
+    fun `a plugin gets the sources and compile classpaths of every platform without the JVM`() = runSlowTest {
+        val result = runWithoutTheJvm(testProject("extensibility/platform-classpaths"), "check", "classpaths")
+
+        result.assertStdoutContains(
+            "[android-app][classpaths@plugin] Android Test [test] has " +
+                    "[Activity, ActivityCompat, App, Shared, AssertionsKt]"
+        )
+        result.assertStdoutContains(
+            "[jvm-android-lib][classpaths@plugin] Jvm Test [test, test@jvm] has [Shared, AssertionsKt]"
+        )
+    }
+
+    @Test
     fun `the declarations of a plugin are read only when it changed`() = runSlowTest {
         assertReadsDeclarationsOnlyAfterAChange(testProject("extensibility/custom-checks"))
     }

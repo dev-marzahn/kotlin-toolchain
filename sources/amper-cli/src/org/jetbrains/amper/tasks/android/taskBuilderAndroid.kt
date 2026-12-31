@@ -25,7 +25,6 @@ import org.jetbrains.amper.tasks.ProjectTasksBuilder
 import org.jetbrains.amper.tasks.ProjectTasksBuilder.Companion.getTaskOutputPath
 import org.jetbrains.amper.tasks.ResolveExternalDependenciesTask
 import org.jetbrains.amper.tasks.compose.isComposeEnabledFor
-import org.jetbrains.amper.tasks.dependencyCompileTaskNameFor
 import org.jetbrains.amper.tasks.dependencyJarTaskNameFor
 import org.jetbrains.amper.tasks.java.JavaAnnotationProcessorClasspathTask
 import org.jetbrains.amper.tasks.jvm.JvmClassesJarTask
@@ -34,7 +33,7 @@ import org.jetbrains.amper.tasks.jvm.JvmRuntimeClasspathTask
 import org.jetbrains.amper.tasks.jvm.JvmTestTask
 import org.jetbrains.amper.tasks.jvm.ProvideJdkTask
 import org.jetbrains.amper.tasks.jvm.ProvideKotlinToolchainsTask
-import org.jetbrains.amper.tasks.ksp.kspTaskName
+import org.jetbrains.amper.tasks.jvm.compileClasspathOf
 import org.jetbrains.amper.tasks.modulesInScope
 import org.jetbrains.amper.tasks.platformProvidedFor
 
@@ -150,24 +149,7 @@ fun ProjectTasksBuilder.setupAndroidTasks() {
                         dependOn(JavaAnnotationProcessorClasspathTask.Name(Compilation(module, platform, isTest)))
                     } else null,
                     mavenPhaseResults = [],
-                    classpathElements = buildList {
-                        add(dependOn(GetAndroidPlatformJarTask.Name(Compilation(module, platform, isTest))))
-                        add(dependOn(TransformAarExternalDependenciesTask.Name(resolutionCompilation)))
-                        add(dependOn(ResolveExternalDependenciesTask.Name(resolutionCompilation)))
-                        if (module.type != ProductType.KMP_LIB && !isTest) {
-                            add(dependOn(AndroidResourcesTask.Name(Compilation(module, platform, isTest = false, variant))))
-                        }
-                        if (isTest) {
-                            // test compilation depends on main classes
-                            add(dependOn(JvmCompileTask.Name(Compilation(module, platform, isTest = false, variant))))
-                        }
-                        modulesInScope(ResolutionScope.COMPILE).forEach { dependsOn ->
-                            add(dependOn(dependencyCompileTaskNameFor(dependsOn, platform, buildType)))
-                        }
-                        if (fragments.any { it.settings.kotlin.ksp.enabled }) {
-                            add(dependOn(kspTaskName()))
-                        }
-                    },
+                    classpathElements = compileClasspathOf(this@withEach),
                 )
             }
 
