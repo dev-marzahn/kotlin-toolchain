@@ -126,7 +126,7 @@ private fun VersionCatalog.findInCatalogWithReport(key: String, keyTrace: Trace)
             key,
         )
     }
-    return value
+    return value?.takeIf { checkLibraryCoordinates(it, "$$key", keyTrace) }
 }
 
 class ComposeMaterial3UnknownVersionMappingProblem(

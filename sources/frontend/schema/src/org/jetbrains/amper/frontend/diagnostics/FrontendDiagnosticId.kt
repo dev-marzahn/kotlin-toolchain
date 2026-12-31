@@ -46,6 +46,7 @@ enum class FrontendDiagnosticId : DiagnosticId {
     DependencyResolutionProblem,
     DependencyVersionIsOverridden,
     IncorrectSettingsSection,
+    InvalidCatalogLibrary,
     InvalidDesktopAppSettings,
     InvalidKspProcessorOption,
     InvalidKotlinCompilerVersion,

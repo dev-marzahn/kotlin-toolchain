@@ -12,8 +12,9 @@ import org.jetbrains.amper.frontend.reportBundleError
 import org.jetbrains.amper.problems.reporting.BuildProblemType
 import org.jetbrains.amper.problems.reporting.ProblemReporter
 
-internal fun VersionCatalog.isVersionReference(text: String): Boolean =
-    names.any { text.startsWith("$$it.versions.") }
+private val catalogVersionReference = Regex("\\$$CATALOG_NAME_PATTERN\\.versions\\..*")
+
+internal fun isCatalogVersionReference(text: String): Boolean = text.matches(catalogVersionReference)
 
 context(_: ProblemReporter)
 internal fun VersionCatalog.findVersionWithReport(reference: String, referenceTrace: Trace): PlainCatalogVersion? {

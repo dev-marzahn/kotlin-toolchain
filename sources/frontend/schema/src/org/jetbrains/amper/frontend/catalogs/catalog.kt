@@ -35,6 +35,8 @@ private fun SchemaValueDelegate<KotlinVersion>.asTraceableVersion() =
 
 private fun SchemaValueDelegate<String>.asTraceableVersion(): TraceableVersion = TraceableVersion(value, trace)
 
+internal val BUILT_IN_CATALOG_NAMES: Set<String> = ["compose", "kotlin", "ktor", "spring"]
+
 private class BuiltInCatalog(
     kotlinVersion: TraceableVersion,
     dataframeVersion: TraceableVersion?,
@@ -341,6 +343,11 @@ private class BuiltInCatalog(
             put("spring.boot.testcontainers", library("org.springframework.boot:spring-boot-testcontainers", springBootVersion))
         }
         // @formatter:on
+    }
+
+    init {
+        val unlistedNames = entries.keys.map { it.substringBefore('.') }.toSet() - BUILT_IN_CATALOG_NAMES
+        check(unlistedNames.isEmpty()) { "Add $unlistedNames to BUILT_IN_CATALOG_NAMES" }
     }
 }
 

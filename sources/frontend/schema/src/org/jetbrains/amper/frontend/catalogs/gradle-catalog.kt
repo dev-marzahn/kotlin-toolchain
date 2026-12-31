@@ -28,7 +28,6 @@ import java.nio.file.Path
 private class TomlCatalog(
     override val location: Path,
     private val libraries: Map<String, TomlLibraryDefinition>,
-    override val names: Set<String>,
     override val versions: Map<String, CatalogVersion>,
     override val librariesWithUnusableVersion: Map<String, UnusableCatalogVersion>,
 ) : FileVersionCatalog {
@@ -58,13 +57,27 @@ internal fun parseGradleVersionCatalog(
     problemReporter: ProblemReporter? = null,
     catalogName: String = PROJECT_CATALOG_NAME,
 ): VersionCatalog? {
+    val catalogToml = readCatalogToml(catalogFile, contentProvider) ?: return null
+    reportTomlErrors(catalogToml.parseResult, catalogFile, problemReporter)
+    return catalogToml.toVersionCatalog(catalogName)
+}
+
+internal class CatalogToml(
+    val catalogFile: Path,
+    val text: String,
+    val parseResult: TomlParseResult,
+)
+
+internal fun readCatalogToml(catalogFile: Path, contentProvider: FileContentProvider): CatalogToml? {
     val content = contentProvider.getContent(catalogFile) ?: return null
     // tomlj doesn't strip BOM, so we strip it manually before parsing.
     // The positions in the stripped text are used for the traces as well.
     val text = content.removePrefix("﻿")
-    val parseResult = Toml.parse(text)
+    return CatalogToml(catalogFile, text, Toml.parse(text))
+}
+
+internal fun CatalogToml.toVersionCatalog(catalogName: String): VersionCatalog {
     val catalogText = CatalogText(catalogFile, text)
-    reportTomlErrors(parseResult, catalogFile, problemReporter)
     val librariesTable = parseResult.tableOrEmpty("libraries")
     val versionsTable = parseResult.tableOrEmpty("versions")
 
@@ -84,7 +97,6 @@ internal fun parseGradleVersionCatalog(
     return TomlCatalog(
         location = catalogFile,
         libraries = libraries,
-        names = [catalogName],
         versions = versions.byName.mapKeys { it.key.normalizeVersionKey() },
         librariesWithUnusableVersion = versions.unusableByLibrary(librariesTable)
             .mapKeys { it.key.normalizeLibraryKey() },

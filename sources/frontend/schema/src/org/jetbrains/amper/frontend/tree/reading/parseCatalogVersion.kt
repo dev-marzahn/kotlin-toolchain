@@ -3,7 +3,7 @@ package org.jetbrains.amper.frontend.tree.reading
 import org.jetbrains.amper.frontend.VersionCatalog
 import org.jetbrains.amper.frontend.api.ResolvedReferenceTrace
 import org.jetbrains.amper.frontend.catalogs.findVersionWithReport
-import org.jetbrains.amper.frontend.catalogs.isVersionReference
+import org.jetbrains.amper.frontend.catalogs.isCatalogVersionReference
 import org.jetbrains.amper.frontend.contexts.Contexts
 import org.jetbrains.amper.frontend.tree.ErrorNode
 import org.jetbrains.amper.frontend.tree.TreeNode
@@ -15,7 +15,7 @@ internal fun parseNodeOrCatalogVersion(value: YamlValue, type: SchemaType, expli
     when (val mode = config.catalogVersionsMode) {
         CatalogVersionsParsingMode.LeaveAsText -> parseNode(value, type, explicitContexts)
         is CatalogVersionsParsingMode.TakeFrom -> if (
-            type.canHoldVersion() && value is YamlValue.Scalar && mode.catalog.isVersionReference(value.textValue)
+            type.canHoldVersion() && value is YamlValue.Scalar && isCatalogVersionReference(value.textValue)
         ) {
             parseCatalogVersion(value, mode.catalog, type, explicitContexts)
         } else {

@@ -10,7 +10,7 @@ import org.jetbrains.amper.frontend.FileContentProvider
 import org.jetbrains.amper.frontend.VersionCatalog
 import org.jetbrains.amper.frontend.api.TraceablePath
 import org.jetbrains.amper.frontend.catalogs.builtInCatalog
-import org.jetbrains.amper.frontend.catalogs.projectVersionsCatalogOrMissing
+import org.jetbrains.amper.frontend.catalogs.projectCatalogWith
 import org.jetbrains.amper.frontend.contexts.DefaultInheritance
 import org.jetbrains.amper.frontend.contexts.MainTestInheritance
 import org.jetbrains.amper.frontend.contexts.PathInheritance
@@ -46,7 +46,10 @@ import kotlin.io.path.isRegularFile
  */
 @UsedInIdePlugin
 context(_: ProblemReporter)
-fun AmperProjectContext.readEffectiveCatalogForTemplate(templateFile: Path): VersionCatalog =
+fun AmperProjectContext.readEffectiveCatalogForTemplate(
+    templateFile: Path,
+    fetchedCatalogs: List<VersionCatalog> = [],
+): VersionCatalog =
     context(
         contentProvider,
         projectRoot,
@@ -55,12 +58,13 @@ fun AmperProjectContext.readEffectiveCatalogForTemplate(templateFile: Path): Ver
         // plugin-aware context here.
         SchemaTypingContext(),
     ) {
+        val projectCatalog = projectCatalogWith(fetchedCatalogs)
         // The documents are parsed once per shared cache, so a fresh cache makes this an independent read.
         val (trees, templateGraph) = context(YamlDocumentsCache()) {
             readWithTemplates(
                 templateFile,
                 contextOf<SchemaTypingContext>().templateDeclaration,
-                versionsCatalog = projectVersionsCatalogOrMissing,
+                versionsCatalog = projectCatalog,
             )
         }
         val mergedTrees = mergeTrees(trees)
@@ -74,7 +78,7 @@ fun AmperProjectContext.readEffectiveCatalogForTemplate(templateFile: Path): Ver
             listOf(templateFile.asPathCtx())
         ).completeTree()?.instance<Template>()
         val builtinCatalog = completeTemplate?.settings?.builtInCatalog() ?: EmptyVersionCatalog
-        builtinCatalog + projectVersionsCatalog
+        builtinCatalog + projectCatalog
     }
 
 /**

@@ -18,8 +18,6 @@ sealed interface VersionCatalog {
      */
     val entries: Map<String, TraceableString>
 
-    val names: Set<String>
-
     val versions: Map<String, CatalogVersion>
 
     val librariesWithUnusableVersion: Map<String, UnusableCatalogVersion>
@@ -46,8 +44,6 @@ sealed interface VersionCatalog {
  * A [VersionCatalog] that is defined in memory and isn't backed by a physical file (for instance built-in catalogs).
  */
 interface InMemoryVersionCatalog : VersionCatalog {
-
-    override val names: Set<String> get() = []
 
     override val versions: Map<String, CatalogVersion> get() = emptyMap()
 
@@ -100,8 +96,6 @@ class CompositeVersionCatalog(
         // Last catalogs have the highest priority.
         catalogs.forEach { putAll(it.entries) }
     }
-
-    override val names: Set<String> = catalogs.flatMapTo(mutableSetOf()) { it.names }
 
     override val versions: Map<String, CatalogVersion> = buildMap {
         catalogs.forEach { putAll(it.versions) }

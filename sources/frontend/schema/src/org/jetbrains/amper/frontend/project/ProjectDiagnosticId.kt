@@ -10,8 +10,16 @@ import org.jetbrains.amper.problems.reporting.DiagnosticId
  * Diagnostics reported about the project file.
  */
 enum class ProjectDiagnosticId : DiagnosticId {
+    CatalogChecksumNotConfirmed,
+    CatalogCoordinatesInvalid,
+    CatalogNameInvalid,
+    CatalogNameTaken,
+    CatalogNotInRepository,
+    CatalogRepositoryUnavailable,
+    CatalogVersionNotExact,
     DoubleStarNotSupportedInGlobs,
     GlobMatchesNothing,
+    ImportedFileIsNoCatalog,
     InvalidGlobPattern,
     MalformedProjectLibraryCatalog,
     ProjectHasNoModules,
