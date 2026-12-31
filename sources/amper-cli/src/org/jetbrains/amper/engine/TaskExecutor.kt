@@ -7,6 +7,7 @@ package org.jetbrains.amper.engine
 import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -103,8 +104,10 @@ class TaskExecutor(
                         // this is just to unpack results (by that point, all tasks must have finished executing already)
                         ExecutionResults(results.mapValues { it.value.await() })
                     } finally {
-                        spanBuilder("Post graph execution hooks").use {
-                            hookManager.runPostGraphExecutionHooks()
+                        withContext(NonCancellable) {
+                            spanBuilder("Post graph execution hooks").use {
+                                hookManager.runPostGraphExecutionHooks()
+                            }
                         }
                     }
                 }

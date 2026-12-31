@@ -23,20 +23,31 @@ class NativeRuntimeTest : CliTestBase() {
     @Test
     fun `the switch to the JVM is reported outside the output that scripts read`() = runSlowTest {
         val result = runCli(
-            projectDir = testProject("extensibility/custom-commands"),
+            projectDir = testProject("extensibility-maven/surefire-plugin"),
             "show", "modules", "--format=plain",
             assertEmptyStdErr = false,
         )
-        assertEquals("app\napp2\nmy-plugin\nother-plugin", result.stdoutClean.trim())
-        result.assertStderrContains("Going on with the JVM, which is needed: the project uses plugins")
+        assertEquals("app", result.stdoutClean.trim())
+        result.assertStderrContains("Going on with the JVM, which is needed: the project uses Maven plugins")
     }
 
     @Test
-    fun `a CLI that may not use the JVM refuses a project with plugins`() = runSlowTest {
+    fun `a project with Maven plugins builds on the JVM`() = runSlowTest {
+        val result = runCli(
+            projectDir = testProject("extensibility-maven/surefire-plugin"),
+            "build",
+            assertEmptyStdErr = false,
+        )
+        result.assertStderrContains("Going on with the JVM, which is needed: the project uses Maven plugins")
+        result.assertStdoutContains("Build successful")
+    }
+
+    @Test
+    fun `a CLI that may not use the JVM refuses a project with Maven plugins`() = runSlowTest {
         assertRefusesTheJvm(
-            projectDir = testProject("extensibility/custom-commands"),
-            command = ["do", "my-plugin:uploadPictures"],
-            reason = "the project uses plugins",
+            projectDir = testProject("extensibility-maven/surefire-plugin"),
+            command = ["task", ":app:maven-surefire-plugin.test"],
+            reason = "the project uses Maven plugins",
         )
     }
 

@@ -27,6 +27,7 @@ fun ProjectTasksBuilder.setupAmperPluginTasks() {
                 projectRoot = context.projectRoot,
                 incrementalCache = context.incrementalCache,
                 processRunner = context.processRunner,
+                jdkProvider = context.jdkProvider,
                 unregisteredPluginModules = unregisteredPluginModules,
             )
         }

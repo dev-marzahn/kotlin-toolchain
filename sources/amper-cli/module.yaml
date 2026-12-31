@@ -32,6 +32,7 @@ dependencies:
   - //sources/frontend-api
   - //sources/frontend/schema
   - //sources/frontend/dr
+  - //sources/extensibility/amper-plugin-task-runner
   - //sources/libraries/agent-detection
   - //sources/libraries/android-device-tests
   - //sources/libraries/android-lint
@@ -107,6 +108,7 @@ plugins:
     enabled: true
     extraClasspaths:
       "plugins-processor": [ //sources/extensibility/amper-schema-processor ]
+      "plugin-task-runner": [ //sources/extensibility/amper-plugin-task-runner ]
       "amper-jic-runner": [ //sources/java-incremental-compilation/amper-jic-runner ]
       "kotlin-build-tools-compat": [ $libs.kotlin.buildToolsCompat ]
     extraFilteredClasspaths:

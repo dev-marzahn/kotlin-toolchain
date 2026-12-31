@@ -4,8 +4,13 @@
 
 package org.jetbrains.amper.engine
 
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.yield
 import org.jetbrains.amper.cli.UserReadableError
 import org.jetbrains.amper.core.extract.DirectoryInUseException
 import org.jetbrains.amper.engine.TaskExecutor.Mode
@@ -119,6 +124,28 @@ class TaskExecutorTest {
         assertIs<ExecutionResult.DependencyFailed>(resultA)
         assertEquals(setOf(resultB), resultA.unsuccessfulDependencies)
         assertEquals(setOf(resultC), resultA.transitiveFailures)
+    }
+
+    @Test
+    fun postGraphExecutionHooksCompleteWhenTheRunIsCancelled() = runTestWithMdc {
+        val taskIsRunning = CompletableDeferred<Unit>()
+        var hookCompleted = false
+        val builder = TaskGraphBuilder()
+        builder.registerTestTask("A") {
+            contextOf<TaskGraphExecutionContext>().executionUtils.addPostGraphExecutionHook {
+                yield()
+                hookCompleted = true
+            }
+            taskIsRunning.complete(Unit)
+            awaitCancellation()
+        }
+        val executor = TaskExecutor(builder.build(), TaskExecutor.Mode.FAIL_FAST)
+
+        val run = launch { executor.run(setOf(TaskId("A"))) }
+        taskIsRunning.await()
+        run.cancelAndJoin()
+
+        assertTrue(hookCompleted)
     }
 
     @Test
@@ -435,7 +462,7 @@ class TaskExecutorTest {
     private fun TaskGraphBuilder.registerTestTask(
         name: String,
         dependsOn: List<TestTaskName> = [],
-        action: suspend () -> Unit = {},
+        action: suspend context(TaskGraphExecutionContext) () -> Unit = {},
     ): TaskName<TaskResult> = registerTask {
         dependsOn.forEach { val _ = dependOn(it) }
         TestTask(name, action)
@@ -445,7 +472,7 @@ class TaskExecutorTest {
 
     private inner class TestTask(
         val name: String,
-        val body: suspend () -> Unit = {},
+        val body: suspend context(TaskGraphExecutionContext) () -> Unit = {},
     ): Task<TaskResult> {
         override val executionPool: ExecutionPool
             get() = ExecutionPool.IoIntensive

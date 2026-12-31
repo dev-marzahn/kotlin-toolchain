@@ -16,6 +16,7 @@ The build needs GRAALVM_HOME, the checks an Android SDK.
 
   glibc                name the glibc version the executables need (only on Linux)
   apps                 build the desktop and the Android app and run their tests
+  plugin               build the apps with a plugin that checks code and run its check
   kotlin-native        build a Kotlin/Native app for this machine and run it
   incremental          compare the output of incremental and clean builds
   clean                measure a clean build of 900 Kotlin files

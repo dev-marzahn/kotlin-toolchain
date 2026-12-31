@@ -17,6 +17,7 @@ const linuxChecks: [string, Check][] = [["glibc", reportNeededGlibc]];
 export const checks = new Map<string, Check>([
   ...(platform() === "linux" ? linuxChecks : []),
   ["apps", buildAndTestApps],
+  ["plugin", buildWithPlugin],
   ["kotlin-native", runKotlinNativeApp],
   ["incremental", compareIncremental],
   ["clean", measure("clean")],
@@ -35,6 +36,15 @@ async function buildAndTestApps(launcher: string, report: Report): Promise<void>
   report(`build ${build.seconds.toFixed(1)} s`);
   const tests = await runSuccessfully(workspace, project, "test");
   report(`tests ${tests.seconds.toFixed(1)} s`);
+}
+
+async function buildWithPlugin(launcher: string, report: Report): Promise<void> {
+  using workspace = new Workspace(launcher, withoutJvm);
+  const project = workspace.addProject("plugin", { withPlugin: true });
+  const build = await runSuccessfully(workspace, project, "build");
+  report(`build ${build.seconds.toFixed(1)} s`);
+  const check = await runSuccessfully(workspace, project, "check", "codeStyle");
+  report(`check ${check.seconds.toFixed(1)} s`);
 }
 
 async function runKotlinNativeApp(launcher: string, report: Report): Promise<void> {

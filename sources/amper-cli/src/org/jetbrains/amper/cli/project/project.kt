@@ -32,7 +32,7 @@ import kotlin.io.path.pathString
  * @throws UserReadableError if any error (or fatal error) is diagnosed in the model
  */
 internal suspend fun ProjectCliContext.preparePluginsAndReadModel(): Model {
-    if (projectContext.usesPlugins()) requireJvmRuntime("the project uses plugins")
+    if (projectContext.externalMavenPlugins.isNotEmpty()) requireJvmRuntime("the project uses Maven plugins")
     val pluginData = spanBuilder("Prepare plugins")
         .use { preparePlugins(context = this@preparePluginsAndReadModel) }
     val mavenPluginsWithXmls = spanBuilder("Prepare Maven plugins").use {
@@ -66,9 +66,6 @@ internal suspend fun ProjectCliContext.preparePluginsAndReadModel(): Model {
     checkUniqueModuleNames(model.modules)
     return model
 }
-
-private fun AmperProjectContext.usesPlugins(): Boolean =
-    enabledLocalAmperPluginModuleFiles.isNotEmpty() || externalMavenPlugins.isNotEmpty()
 
 /**
  * Dedicated incremental cache for downloading maven plugins meta-information.
