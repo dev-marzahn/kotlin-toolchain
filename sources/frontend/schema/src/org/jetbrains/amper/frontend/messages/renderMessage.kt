@@ -4,6 +4,7 @@
 
 package org.jetbrains.amper.frontend.messages
 
+import org.jetbrains.amper.frontend.CatalogVersionBuildProblemSource
 import org.jetbrains.amper.frontend.SchemaBundle
 import org.jetbrains.amper.frontend.api.TraceableString
 import org.jetbrains.amper.frontend.asFileBuildProblemSourceOrNull
@@ -122,5 +123,8 @@ private fun StringBuilder.appendFileSource(source: FileBuildProblemSource) {
     if (source is FileWithRangeBuildProblemSource) {
         (val line, val column) = source.range.start
         append(':').append(line + 1).append(':').append(column + 1)
+    }
+    if (source is CatalogVersionBuildProblemSource) {
+        append(" (").append(source.versionOrigin).append(')')
     }
 }

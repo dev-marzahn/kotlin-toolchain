@@ -51,10 +51,11 @@ fun readTree(
     unknownPropertiesMode: UnknownPropertiesParsingMode = UnknownPropertiesParsingMode.BestEffortAndReport,
     referenceParsingMode: ReferencesParsingMode = ReferencesParsingMode.IgnoreButWarn,
     parseContexts: Boolean = true,
+    catalogVersionsMode: CatalogVersionsParsingMode = CatalogVersionsParsingMode.LeaveAsText,
 ): MappingNode {
     val type = declaration.toType()
     val rootContexts = contexts.toSet()
-    val config = parsingConfig(file, unknownPropertiesMode, referenceParsingMode, parseContexts)
+    val config = parsingConfig(file, unknownPropertiesMode, referenceParsingMode, parseContexts, catalogVersionsMode)
     // The content is only read on a cache miss, so a cached file is not read again. Malformed files
     // are not cached, so every read of such a file reads and parses it anew and reports the problem.
     val yamlDocuments = yamlCache.getOrLoad(file) {
@@ -82,12 +83,14 @@ private fun parsingConfig(
     unknownPropertiesMode: UnknownPropertiesParsingMode,
     referenceParsingMode: ReferencesParsingMode,
     parseContexts: Boolean,
+    catalogVersionsMode: CatalogVersionsParsingMode,
 ): ParsingConfig = ParsingConfig(
     rootPath = projectRoot.path,
     basePath = file.absolute().parent,
     unknownPropertiesMode = unknownPropertiesMode,
     supportContexts = parseContexts,
     referenceParsingMode = referenceParsingMode,
+    catalogVersionsMode = catalogVersionsMode,
 )
 
 /**
@@ -128,6 +131,7 @@ internal class ParsingConfig(
     val unknownPropertiesMode: UnknownPropertiesParsingMode,
     val referenceParsingMode: ReferencesParsingMode,
     val supportContexts: Boolean,
+    val catalogVersionsMode: CatalogVersionsParsingMode,
 )
 
 /**

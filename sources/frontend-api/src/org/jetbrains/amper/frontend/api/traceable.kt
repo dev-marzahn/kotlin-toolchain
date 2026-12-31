@@ -292,7 +292,7 @@ class TraceableValue<T>(
  * Marker type to find which derived value is the version in DR diagnostics.
  */
 // TODO: Move closer to DR code where its used
-class TraceableVersion(
+open class TraceableVersion(
     val value: String,
     override val trace: Trace,
 ) : Traceable {

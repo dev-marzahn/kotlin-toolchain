@@ -105,9 +105,12 @@ internal class CatalogVersionsSubstitutor(
  * Get dependency notation by key. Reports on a missing value.
  */
 context(problemReporter: ProblemReporter)
-private fun VersionCatalog.findInCatalogWithReport(key: String, keyTrace: Trace?): TraceableString? {
+private fun VersionCatalog.findInCatalogWithReport(key: String, keyTrace: Trace): TraceableString? {
     val value = findInCatalog(key)
-    if (value == null && keyTrace is FileTrace) {
+    val unusableVersion = librariesWithUnusableVersion[key]
+    if (value == null && unusableVersion != null) {
+        reportUnusableVersion(unusableVersion, "$$key", keyTrace)
+    } else if (value == null && keyTrace is FileTrace) {
         problemReporter.reportBundleError(
             source = keyTrace.asBuildProblemSource(),
             diagnosticId = FrontendDiagnosticId.NoCatalogValue,

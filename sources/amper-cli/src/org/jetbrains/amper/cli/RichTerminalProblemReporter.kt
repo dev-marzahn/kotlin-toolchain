@@ -20,6 +20,7 @@ import com.github.ajalt.mordant.widgets.Text
 import kotlinx.io.IOException
 import org.jetbrains.amper.cli.widgets.withStyle
 import org.jetbrains.amper.compilation.CompilerBuildProblem
+import org.jetbrains.amper.frontend.CatalogVersionBuildProblemSource
 import org.jetbrains.amper.frontend.catalogs.ComposeMaterial3UnknownVersionMappingProblem
 import org.jetbrains.amper.frontend.messages.renderMessage
 import org.jetbrains.amper.frontend.tree.ConflictingProperties
@@ -112,6 +113,7 @@ class RichTerminalProblemReporter(
             // Ranges are 0-based, but the terminal location is displayed 1-based.
             span?.let { append(":${it.start.line + 1}:${it.start.column + 1}") }
             moduleName?.let { append(" ($it)") }
+            if (source is CatalogVersionBuildProblemSource) append(" (${source.versionOrigin})")
         }
         val locationWithHyperlink = TextStyles.hyperlink("file://${source.file}")(location)
         val snippet = span?.let { resolveSnippet(source.file, it) }

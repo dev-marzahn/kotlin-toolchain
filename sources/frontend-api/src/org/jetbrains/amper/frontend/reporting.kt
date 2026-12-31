@@ -88,6 +88,7 @@ fun Trace.asFileBuildProblemSourceOrNull(): FileBuildProblemSource? = when (this
     is FileTrace -> FileOnlyBuildProblemSource(file)
     is DefaultTrace -> null
     is BuiltinCatalogTrace -> version.trace.asFileBuildProblemSourceOrNull()
-    is DerivedValueTrace -> definitionTrace.asFileBuildProblemSourceOrNull() ?: sourceValue.trace.asFileBuildProblemSourceOrNull()
+    is DerivedValueTrace -> asCatalogVersionBuildProblemSourceOrNull()
+        ?: definitionTrace.asFileBuildProblemSourceOrNull() ?: sourceValue.trace.asFileBuildProblemSourceOrNull()
 }
 

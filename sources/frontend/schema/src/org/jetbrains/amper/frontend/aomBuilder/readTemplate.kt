@@ -10,6 +10,7 @@ import org.jetbrains.amper.frontend.FileContentProvider
 import org.jetbrains.amper.frontend.VersionCatalog
 import org.jetbrains.amper.frontend.api.TraceablePath
 import org.jetbrains.amper.frontend.catalogs.builtInCatalog
+import org.jetbrains.amper.frontend.catalogs.projectVersionsCatalogOrMissing
 import org.jetbrains.amper.frontend.contexts.DefaultInheritance
 import org.jetbrains.amper.frontend.contexts.MainTestInheritance
 import org.jetbrains.amper.frontend.contexts.PathInheritance
@@ -27,6 +28,7 @@ import org.jetbrains.amper.frontend.tree.completeTree
 import org.jetbrains.amper.frontend.tree.copy
 import org.jetbrains.amper.frontend.tree.instance
 import org.jetbrains.amper.frontend.tree.mergeTrees
+import org.jetbrains.amper.frontend.tree.reading.CatalogVersionsParsingMode
 import org.jetbrains.amper.frontend.tree.reading.YamlDocumentsCache
 import org.jetbrains.amper.frontend.tree.reading.readTree
 import org.jetbrains.amper.frontend.tree.traceableValue
@@ -57,7 +59,8 @@ fun AmperProjectContext.readEffectiveCatalogForTemplate(templateFile: Path): Ver
         val (trees, templateGraph) = context(YamlDocumentsCache()) {
             readWithTemplates(
                 templateFile,
-                contextOf<SchemaTypingContext>().templateDeclaration
+                contextOf<SchemaTypingContext>().templateDeclaration,
+                versionsCatalog = projectVersionsCatalogOrMissing,
             )
         }
         val mergedTrees = mergeTrees(trees)
@@ -105,8 +108,10 @@ internal fun readWithTemplates(
     file: Path,
     fileDeclaration: SchemaObjectDeclaration,
     templatesCache: MutableMap<Path, MappingNode> = hashMapOf(),
+    versionsCatalog: VersionCatalog,
 ): ModuleTreesReadResult {
-    val rootTree = readTree(file, fileDeclaration, file.asPathCtx())
+    val catalogVersionsMode = CatalogVersionsParsingMode.TakeFrom(versionsCatalog)
+    val rootTree = readTree(file, fileDeclaration, file.asPathCtx(), catalogVersionsMode = catalogVersionsMode)
 
     val templateEdges = mutableMapOf<Path, Set<TraceablePath>>()
     val allTemplateTrees = mutableListOf<MappingNode>()
@@ -127,7 +132,12 @@ internal fun readWithTemplates(
         val templateTree = synchronized(templatesCache) {
             templatesCache.getOrPut(templatePath) {
                 if (!templatePath.isRegularFile()) continue@loop
-                readTree(templatePath, types.templateDeclaration, templatePath.asPathCtx())
+                readTree(
+                    templatePath,
+                    types.templateDeclaration,
+                    templatePath.asPathCtx(),
+                    catalogVersionsMode = catalogVersionsMode,
+                )
             }
         }
         allTemplateTrees.add(templateTree.withoutUnknownProperties())

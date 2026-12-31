@@ -4,6 +4,7 @@
 
 package org.jetbrains.amper.frontend.helpers
 
+import org.jetbrains.amper.frontend.EmptyVersionCatalog
 import org.jetbrains.amper.frontend.FileContentProvider
 import org.jetbrains.amper.frontend.aomBuilder.readWithTemplates
 import org.jetbrains.amper.frontend.contexts.Contexts
@@ -200,6 +201,7 @@ internal fun readAndRefineModuleWithTemplates(contexts: (Path) -> Contexts): Tre
         val templateResult = readWithTemplates(
             file = file,
             fileDeclaration = contextOf<SchemaTypingContext>().moduleDeclaration,
+            versionsCatalog = EmptyVersionCatalog,
         )
         val resultTree = mergeTrees(templateResult.trees)
         val pathInheritance = PathInheritance(

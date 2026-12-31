@@ -4,8 +4,10 @@
 
 package org.jetbrains.amper.frontend.catalogs
 
+import org.jetbrains.amper.frontend.CatalogVersion
 import org.jetbrains.amper.frontend.FileContentProvider
 import org.jetbrains.amper.frontend.FileVersionCatalog
+import org.jetbrains.amper.frontend.UnusableCatalogVersion
 import org.jetbrains.amper.frontend.VersionCatalog
 import org.jetbrains.amper.frontend.api.FileWithRangeTraceImpl
 import org.jetbrains.amper.frontend.api.TraceableString
@@ -26,6 +28,9 @@ import java.nio.file.Path
 private class TomlCatalog(
     override val location: Path,
     private val libraries: Map<String, TomlLibraryDefinition>,
+    override val names: Set<String>,
+    override val versions: Map<String, CatalogVersion>,
+    override val librariesWithUnusableVersion: Map<String, UnusableCatalogVersion>,
 ) : FileVersionCatalog {
     override val entries: Map<String, TraceableString>
         get() = libraries.map {
@@ -51,6 +56,7 @@ internal fun parseGradleVersionCatalog(
     catalogFile: Path,
     contentProvider: FileContentProvider,
     problemReporter: ProblemReporter? = null,
+    catalogName: String = PROJECT_CATALOG_NAME,
 ): VersionCatalog? {
     val content = contentProvider.getContent(catalogFile) ?: return null
     // tomlj doesn't strip BOM, so we strip it manually before parsing.
@@ -59,26 +65,33 @@ internal fun parseGradleVersionCatalog(
     val parseResult = Toml.parse(text)
     val catalogText = CatalogText(catalogFile, text)
     reportTomlErrors(parseResult, catalogFile, problemReporter)
-    val librariesTable = parseResult.get("libraries") as? TomlTable ?: return null
-    val versionsTable = parseResult.get("versions") as? TomlTable
+    val librariesTable = parseResult.tableOrEmpty("libraries")
+    val versionsTable = parseResult.tableOrEmpty("versions")
 
-    fun String.normalizeLibraryKey() = "libs." + replace("-", ".").replace("_", ".")
+    fun String.normalizeLibraryKey() = "$catalogName." + replace("-", ".").replace("_", ".")
+    fun String.normalizeVersionKey() = "versions.$this".normalizeLibraryKey()
 
     val libraries = buildMap {
         for (key in librariesTable.keySet()) {
-            val keyPath = [key]
-            val position = librariesTable.inputPositionOf(keyPath) ?: continue
-            val start = catalogText.offsetAt(position)
-            val end = catalogText.keyTokenEndAt(start)
-            val value = librariesTable.getInlineNotation(keyPath, versionsTable) ?: continue
+            val value = librariesTable.getInlineNotation([key], versionsTable) ?: continue
             put(
                 key.normalizeLibraryKey(),
-                TomlLibraryDefinition(value, catalogText.traceAt(start..end))
+                TomlLibraryDefinition(value, catalogText.traceOfKey(librariesTable, key))
             )
         }
     }
-    return TomlCatalog(catalogFile, libraries)
+    val versions = TomlVersions(versionsTable, catalogText::traceOfKey)
+    return TomlCatalog(
+        location = catalogFile,
+        libraries = libraries,
+        names = [catalogName],
+        versions = versions.byName.mapKeys { it.key.normalizeVersionKey() },
+        librariesWithUnusableVersion = versions.unusableByLibrary(librariesTable)
+            .mapKeys { it.key.normalizeLibraryKey() },
+    )
 }
+
+private fun TomlParseResult.tableOrEmpty(key: String): TomlTable = get(key) as? TomlTable ?: Toml.parse("")
 
 /**
  * Reports each TOML syntax error of the [parseResult] with its position in the catalog file to the
@@ -113,6 +126,12 @@ private class CatalogText(
     private val text: String,
 ) {
     private val lines: TextPositions = TextPositions(text)
+
+    fun traceOfKey(table: TomlTable, key: String): FileWithRangeTraceImpl {
+        val position = checkNotNull(table.inputPositionOf(listOf(key))) { "No position for the key `$key` in $file" }
+        val start = offsetAt(position)
+        return traceAt(start..keyTokenEndAt(start))
+    }
 
     /**
      * The 0-based text offset of the given tomlj [position] (1-based line and column).
@@ -186,12 +205,16 @@ private fun Char.isBareKeyChar(): Boolean =
  * the same nested tables as the inline-table style
  */
 // TODO: Add simple diagnostics for incorrect semantics
-private fun TomlTable.getInlineNotation(keyPath: List<String>, versionsTable: TomlTable?): String? {
+private fun TomlTable.getInlineNotation(keyPath: List<String>, versionsTable: TomlTable): String? {
     return when (val libraryValue = get(keyPath)) {
         is String -> libraryValue
         is TomlTable -> try {
-            val version = libraryValue.get("version") as? String
-            val versionRef = (libraryValue.get("version") as? TomlTable)?.get("ref") as? String
+            val version = when (val declaredVersion = libraryValue.get("version")) {
+                null -> null
+                is String -> declaredVersion
+                is TomlTable -> declaredVersion.referencedVersion(versionsTable) ?: return null
+                else -> return null
+            }
 
             val module = libraryValue.get("module") as? String
             val group = libraryValue.get("group") as? String
@@ -204,14 +227,9 @@ private fun TomlTable.getInlineNotation(keyPath: List<String>, versionsTable: To
             } ?: return null
 
             // The version might come from BOM
-            if (version == null && versionRef == null) return finalModuleName
+            if (version.isNullOrEmpty()) return finalModuleName
 
-            val finalVersion = when {
-                version != null -> version
-                else -> versionsTable?.get(versionRef) as? String
-            } ?: return null
-
-            "$finalModuleName:$finalVersion"
+            "$finalModuleName:$version"
         } catch (_: TomlInvalidTypeException) {
             // TODO: Diagnostic?
             return null
@@ -219,4 +237,9 @@ private fun TomlTable.getInlineNotation(keyPath: List<String>, versionsTable: To
 
         else -> null
     }
+}
+
+private fun TomlTable.referencedVersion(versionsTable: TomlTable): String? {
+    val name = get("ref") as? String ?: return null
+    return versionsTable.get(listOf(name)) as? String
 }
