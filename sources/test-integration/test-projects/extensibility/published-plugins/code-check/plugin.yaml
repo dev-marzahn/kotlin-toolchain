@@ -1,0 +1,10 @@
+tasks:
+  check:
+    action: !com.example.check.checkCode
+      settings: ${pluginSettings}
+      logging:
+        - $libs.slf4j.simple
+      report: ${taskOutputDir}/report.txt
+
+checks:
+  - check

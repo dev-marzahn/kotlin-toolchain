@@ -16,7 +16,6 @@ import org.jetbrains.amper.frontend.Platform
 import org.jetbrains.amper.frontend.aomBuilder.plugins.AmperPluginImpl
 import org.jetbrains.amper.frontend.project.AmperProjectContext
 import org.jetbrains.amper.frontend.types.SchemaTypingContext
-import org.jetbrains.amper.plugins.schema.model.PluginData
 import org.jetbrains.amper.problems.reporting.CollectingProblemReporter
 import org.jetbrains.amper.problems.reporting.anyErrorsReported
 import org.jetbrains.amper.problems.reporting.plus
@@ -46,14 +45,10 @@ class BuildAmperPluginInfoTask(
     context(executionContext: TaskGraphExecutionContext)
     override suspend fun run(): EmptyTaskResult {
         if (isRegistered) {
-            // Do nothing for now, as we don't know the "plugin binary format" yet.
-            // TODO: fetch plugin data from the model
             return EmptyTaskResult
         }
 
-        val globalResult = checkNotNull(preProcessDependency).result
-        val modulePath = PluginData.Source.Local(module.source.moduleDir)
-        val (pluginData, diagnostics) = globalResult.result.first { it.pluginData.source == modulePath }
+        val (pluginData, diagnostics) = checkNotNull(preProcessDependency).result.of(module)
 
         val collecting = CollectingProblemReporter()
         val reporter = collecting + executionContext
@@ -78,8 +73,6 @@ class BuildAmperPluginInfoTask(
         }
 
         logger.info("Kotlin Toolchain plugin passed validation - OK")
-
-        // TODO: Actually save something
 
         return EmptyTaskResult
     }

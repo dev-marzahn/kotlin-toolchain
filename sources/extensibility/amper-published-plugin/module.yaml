@@ -1,0 +1,14 @@
+product: jvm/lib
+
+description: The files that tell another project about a plugin, in the JAR the plugin is published with.
+
+apply:
+  - //sources/common.module-template.yaml
+
+dependencies:
+  - //sources/extensibility/amper-extensibility-schema-model: exported
+  - $kotlin.serialization.json
+
+settings:
+  kotlin:
+    serialization: enabled

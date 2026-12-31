@@ -1,0 +1,5 @@
+product: jvm/app
+
+plugins:
+  code-check:
+    enabled: true

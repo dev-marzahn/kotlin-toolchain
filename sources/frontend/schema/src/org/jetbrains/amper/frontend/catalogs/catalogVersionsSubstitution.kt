@@ -28,6 +28,7 @@ import org.jetbrains.amper.frontend.tree.TransformResult
 import org.jetbrains.amper.frontend.tree.TreeNode
 import org.jetbrains.amper.frontend.tree.TreeTransformer
 import org.jetbrains.amper.frontend.tree.copy
+import org.jetbrains.amper.frontend.types.SchemaObjectDeclaration
 import org.jetbrains.amper.frontend.types.SchemaType
 import org.jetbrains.amper.frontend.types.generated.*
 import org.jetbrains.amper.problems.reporting.BuildProblem
@@ -42,16 +43,18 @@ context(problemReporter: ProblemReporter)
 internal fun MappingNode.substituteCatalogDependencies(catalog: VersionCatalog) =
     CatalogVersionsSubstitutor(catalog, problemReporter).transform(this) as? MappingNode ?: this
 
+private val substitutionTypes: Map<SchemaObjectDeclaration, SchemaObjectDeclaration> = mapOf(
+    DeclarationOfCatalogDependency to DeclarationOfExternalMavenDependency,
+    DeclarationOfUnscopedCatalogDependency to DeclarationOfUnscopedExternalMavenDependency,
+    DeclarationOfShadowDependencyCatalog to DeclarationOfShadowDependencyMaven,
+)
+
+val catalogDependencyTypes: Set<SchemaObjectDeclaration> = substitutionTypes.keys
+
 internal class CatalogVersionsSubstitutor(
     private val catalog: VersionCatalog,
     private val problemReporter: ProblemReporter,
 ) : TreeTransformer() {
-    private val substitutionTypes = mapOf(
-        DeclarationOfCatalogDependency to DeclarationOfExternalMavenDependency,
-        DeclarationOfUnscopedCatalogDependency to DeclarationOfUnscopedExternalMavenDependency,
-        DeclarationOfShadowDependencyCatalog to DeclarationOfShadowDependencyMaven,
-    )
-
     override fun visitMap(node: MappingNode): TransformResult<TreeNode> {
         val substituted = substitutionTypes[node.declaration]
             ?: return super.visitMap(node)
@@ -105,7 +108,7 @@ internal class CatalogVersionsSubstitutor(
  * Get dependency notation by key. Reports on a missing value.
  */
 context(problemReporter: ProblemReporter)
-private fun VersionCatalog.findInCatalogWithReport(key: String, keyTrace: Trace): TraceableString? {
+fun VersionCatalog.findInCatalogWithReport(key: String, keyTrace: Trace): TraceableString? {
     val value = findInCatalog(key)
     val unusableVersion = librariesWithUnusableVersion[key]
     if (value == null && unusableVersion != null) {

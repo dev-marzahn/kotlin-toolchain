@@ -1,0 +1,13 @@
+product: jvm/amper-plugin
+
+description: Checks the code of a module
+
+apply:
+  - ../publishing.module-template.yaml
+
+pluginInfo:
+  id: code-check
+  settingsClass: com.example.check.CodeCheckSettings
+
+dependencies:
+  - $libs.slf4j.api

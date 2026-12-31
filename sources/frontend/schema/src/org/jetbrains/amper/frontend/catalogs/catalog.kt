@@ -35,7 +35,7 @@ private fun SchemaValueDelegate<KotlinVersion>.asTraceableVersion() =
 
 private fun SchemaValueDelegate<String>.asTraceableVersion(): TraceableVersion = TraceableVersion(value, trace)
 
-internal val BUILT_IN_CATALOG_NAMES: Set<String> = ["compose", "kotlin", "ktor", "spring"]
+val BUILT_IN_CATALOG_NAMES: Set<String> = ["compose", "kotlin", "ktor", "spring"]
 
 private class BuiltInCatalog(
     kotlinVersion: TraceableVersion,
