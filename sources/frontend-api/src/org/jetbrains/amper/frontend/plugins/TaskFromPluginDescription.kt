@@ -74,6 +74,8 @@ class TaskFromPluginDescription(
      */
     val requestedModuleSources: List<ModuleSourcesRequest>,
 
+    val requestedPlatformSources: List<PlatformSourcesRequest>,
+
     /**
      * Requested classpaths to be resolved. All the nodes are from the [actionArguments].
      *

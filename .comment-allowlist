@@ -103,3 +103,7 @@ sources/extensibility/amper-plugin-task-runner/src/org/jetbrains/amper/plugins/r
 sources/extensibility/amper-plugin-task-runner/src/org/jetbrains/amper/plugins/runner/runPluginTask.kt	* Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 sources/extensibility/amper-plugin-task-runner/src/org/jetbrains/amper/plugins/runner/runPluginTask.kt	*/
 sources/amper-wrapper/testResources/released-scripts/**	*
+sources/frontend-api/src/org/jetbrains/amper/frontend/plugins/generated/generatedShadowSchema.kt	*
+sources/extensibility/amper-extensibility-api/src/org/jetbrains/amper/plugins/Platform.kt	*
+sources/extensibility/amper-extensibility-api/src/org/jetbrains/amper/plugins/CompilationType.kt	*
+sources/extensibility/amper-extensibility-api/src/org/jetbrains/amper/plugins/PlatformSources.kt	*

@@ -9,6 +9,7 @@ import org.jetbrains.amper.frontend.api.TraceablePath
 import org.jetbrains.amper.frontend.plugins.generated.ShadowClasspath
 import org.jetbrains.amper.frontend.plugins.generated.ShadowCompilationArtifact
 import org.jetbrains.amper.frontend.plugins.generated.ShadowModuleSources
+import org.jetbrains.amper.frontend.plugins.generated.ShadowPlatformSources
 import org.jetbrains.amper.frontend.tree.CompleteListNode
 import org.jetbrains.amper.frontend.tree.CompleteMapNode
 import org.jetbrains.amper.frontend.tree.CompleteObjectNode
@@ -28,6 +29,7 @@ internal class InputOutputCollector(
     private val _allOutputPaths = mutableListOf<TraceablePath>()
     private val _classpathNodes = mutableSetOf<NodeWithPropertyLocation<ShadowClasspath>>()
     private val _moduleSourcesNodes = mutableSetOf<NodeWithPropertyLocation<ShadowModuleSources>>()
+    private val _platformSourcesNodes = mutableSetOf<NodeWithPropertyLocation<ShadowPlatformSources>>()
     private val _compilationArtifactNodes = mutableSetOf<ShadowCompilationArtifact>()
 
     /**
@@ -48,6 +50,9 @@ internal class InputOutputCollector(
 
     val moduleSourcesNodes: Set<NodeWithPropertyLocation<ShadowModuleSources>>
         get() = _moduleSourcesNodes
+
+    val platformSourcesNodes: Set<NodeWithPropertyLocation<ShadowPlatformSources>>
+        get() = _platformSourcesNodes
 
     val compilationArtifactNodes: Set<ShadowCompilationArtifact>
         get() = _compilationArtifactNodes
@@ -77,6 +82,7 @@ internal class InputOutputCollector(
                 when (val instance = value.instance) {
                     is ShadowClasspath -> _classpathNodes.add(NodeWithPropertyLocation(instance, location))
                     is ShadowModuleSources -> _moduleSourcesNodes.add(NodeWithPropertyLocation(instance, location))
+                    is ShadowPlatformSources -> _platformSourcesNodes.add(NodeWithPropertyLocation(instance, location))
                     is ShadowCompilationArtifact -> _compilationArtifactNodes.add(instance)
                 }
             }

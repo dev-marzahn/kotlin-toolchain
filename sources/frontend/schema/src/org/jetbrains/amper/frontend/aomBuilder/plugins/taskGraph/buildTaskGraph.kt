@@ -98,14 +98,13 @@ internal fun buildTaskGraph(
                     ShadowSourcesKind.Resources -> TaskGraph.Node.ResourceGeneration(request.from)
                 }
                 dependencies += TaskGraph.Edge(generation, request.node.includeGeneratedDelegate.trace) {
-                    FrontendTaskGraphBundle.message(
-                        when (request.node.kind) {
-                            ShadowSourcesKind.KotlinJavaSources -> "task.graph.reasons.generated.sources"
-                            ShadowSourcesKind.Resources -> "task.graph.reasons.generated.resources"
-                        }
-                    )
+                    FrontendTaskGraphBundle.message(request.node.kind.reasonMessageKey)
                 }
             }
+        }
+
+        for (request in task.requestedPlatformSources) {
+            dependencies += request.edgesToGeneratingTasks(tasks)
         }
 
         for ((path, outputMark) in task.outputs) {

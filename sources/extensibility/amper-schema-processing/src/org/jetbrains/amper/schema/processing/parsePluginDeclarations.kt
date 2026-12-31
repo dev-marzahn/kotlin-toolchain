@@ -149,6 +149,7 @@ fun KaSession.parsePluginDeclarations(
 
     context(resolver, diagnosticCollector) {
         diagnoseCyclicReferences(resolver.resolvedClasses())
+        diagnoseTypesOnlyBuildCanFill(resolver.resolvedClasses() + tasks.map { it.syntheticType })
     }
 
     return PluginData.Declarations(

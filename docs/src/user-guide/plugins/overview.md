@@ -40,6 +40,7 @@ Task actions can consume:
 
 - [Typed contents](topics/tasks.md#consuming-things-from-the-build) from the build:
     - module sources/resources (via built‑in `ModuleSources` configurable, e.g., `${module.kotlinJavaSources}`/`${module.resources}`)
+    - module sources/resources of [every platform, main and test](topics/tasks.md#requesting-the-sources-of-every-platform) (via built‑in `PlatformSources` configurable)
     - module compilation result (via built‑in `CompilationArtifact` configurable, e.g., `${module.jar}`)
     - module runtime/compilation classpath (via built‑in `Classpath` configurable, e.g., `${module.runtimeClasspath}`/`${module.compileClasspath}`)
     - resolve arbitrary Maven dependencies as an ad hoc classpath (via a custom `Classpath` configuration, like `myClasspath: [ "group:name:version", ... ]`)

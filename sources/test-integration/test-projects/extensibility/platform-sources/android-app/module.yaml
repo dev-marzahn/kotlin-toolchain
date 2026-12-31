@@ -1,0 +1,8 @@
+product: android/app
+
+plugins:
+  plugin: enabled
+
+settings:
+  android:
+    applicationId: com.example.app

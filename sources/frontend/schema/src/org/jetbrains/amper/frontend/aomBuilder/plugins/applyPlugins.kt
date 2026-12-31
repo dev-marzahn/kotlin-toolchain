@@ -19,6 +19,7 @@ import org.jetbrains.amper.frontend.plugins.CustomCommandFromPlugin
 import org.jetbrains.amper.frontend.plugins.FragmentDescriptor
 import org.jetbrains.amper.frontend.plugins.GeneratedPathKind
 import org.jetbrains.amper.frontend.plugins.GeneratedSourcesLanguage
+import org.jetbrains.amper.frontend.plugins.PlatformSourcesRequest
 import org.jetbrains.amper.frontend.plugins.PluginYamlRoot
 import org.jetbrains.amper.frontend.plugins.TaskFromPluginDescription
 import org.jetbrains.amper.frontend.plugins.generated.ShadowDependencyLocal
@@ -85,6 +86,10 @@ internal fun applyPlugins(
                         from = module,
                         propertyLocation = propertyLocation,
                     )
+                },
+                requestedPlatformSources = pathsCollector.platformSourcesNodes.mapNotNull { (node, propertyLocation) ->
+                    val module = node.from.resolve(allModules) ?: return@mapNotNull null
+                    PlatformSourcesRequest(node, module, propertyLocation)
                 },
                 requestedClasspaths = pathsCollector.classpathNodes.map { (node, propertyLocation) ->
                     val localModules = node.dependencies.filterIsInstance<ShadowDependencyLocal>()
