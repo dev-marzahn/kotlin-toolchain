@@ -18,6 +18,7 @@ import org.jetbrains.amper.frontend.VersionCatalog
 import org.jetbrains.amper.frontend.aomBuilder.plugins.buildAndApplyPlugins
 import org.jetbrains.amper.frontend.api.Trace
 import org.jetbrains.amper.frontend.catalogs.builtInCatalog
+import org.jetbrains.amper.frontend.catalogs.projectCatalogWith
 import org.jetbrains.amper.frontend.catalogs.substituteCatalogDependencies
 import org.jetbrains.amper.frontend.contexts.DefaultInheritance
 import org.jetbrains.amper.frontend.contexts.MainTestInheritance
@@ -61,6 +62,7 @@ import org.jetbrains.amper.maven.MavenPluginXml
 import org.jetbrains.amper.plugins.schema.model.PluginData
 import org.jetbrains.amper.problems.reporting.ProblemReporter
 import org.jetbrains.amper.problems.reporting.mapConcurrentlyPreservingProblemOrder
+import org.jetbrains.amper.problems.reporting.withoutRepetitions
 import org.jetbrains.amper.system.info.SystemInfo
 import java.nio.file.Path
 import java.util.concurrent.ConcurrentHashMap
@@ -84,7 +86,8 @@ context(problemReporter: ProblemReporter)
 suspend fun AmperProjectContext.readProjectModel(
     pluginData: List<PluginData>,
     mavenPluginXmls: List<MavenPluginXml>,
-): Model = doReadProjectModel(pluginData, mavenPluginXmls)
+    fetchedCatalogs: List<VersionCatalog> = [],
+): Model = doReadProjectModel(pluginData, mavenPluginXmls, fetchedCatalogs = fetchedCatalogs)
 
 /**
  * Testable version of [readProjectModel].
@@ -94,18 +97,21 @@ internal suspend fun AmperProjectContext.doReadProjectModel(
     pluginData: List<PluginData>,
     mavenPluginXmls: List<MavenPluginXml>,
     systemInfo: SystemInfo = SystemInfo.CurrentHost,
+    fetchedCatalogs: List<VersionCatalog> = [],
 ): Model = context(
     contentProvider,
     projectRoot,
     SchemaTypingContext(pluginData, mavenPluginXmls),
     systemInfo,
+    problemReporter.withoutRepetitions(),
 ) {
     val templateCache = hashMapOf<Path, MappingNode>()
     val yamlCache = YamlDocumentsCache()
+    val projectCatalog = projectCatalogWith(fetchedCatalogs)
     val rawModulesByFile = amperModuleFiles
         .mapConcurrentlyPreservingProblemOrder { moduleFile, moduleReporter ->
             moduleFile to context(moduleReporter, yamlCache) {
-                readModuleMergedTree(moduleFile, projectVersionsCatalog, templateCache)
+                readModuleMergedTree(moduleFile, projectCatalog, templateCache)
             }
         }
         .toMap()
@@ -149,7 +155,7 @@ context(
 )
 internal fun readModuleMergedTree(
     moduleFile: Path,
-    projectVersionsCatalog: VersionCatalog?,
+    projectVersionsCatalog: VersionCatalog,
     templatesCache: MutableMap<Path, MappingNode> = hashMapOf(),
 ): ModuleBuildCtx? {
     val moduleCtx = moduleFile.asPathCtx()
@@ -159,7 +165,12 @@ internal fun readModuleMergedTree(
     val minimalModule = tryReadMinimalModule(moduleFile) ?: return null
 
     // Read the whole module and used templates (including nested ones).
-    val treesReadResult = readWithTemplates(moduleFile, types.moduleDeclaration, templatesCache)
+    val treesReadResult = readWithTemplates(
+        moduleFile,
+        types.moduleDeclaration,
+        templatesCache,
+        versionsCatalog = projectVersionsCatalog,
+    )
 
     val moduleDir = moduleFile.parent ?: error("A module file necessarily has a parent")
 

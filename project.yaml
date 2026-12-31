@@ -34,6 +34,7 @@ modules:
   - sources/amper-project-templates
   - sources/amper-project-templates/amper-project-template-resources
   - sources/amper-project-wizard
+  - sources/amper-published-files
   - sources/amper-swift-pm-resolution-model
   - sources/amper-teamcity-events
   - sources/amper-telemetry

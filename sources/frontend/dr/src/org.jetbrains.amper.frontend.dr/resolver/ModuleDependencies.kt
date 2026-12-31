@@ -789,14 +789,13 @@ class ModuleDependencies private constructor(
             val acceptedRepositories = mutableListOf<Repository>()
             for (repository in resolvableRepositories()) {
                 if (repository is MavenRepository) {
-                    @Suppress("HttpUrlsUsage")
-                    if (repository.url.startsWith("http://")) {
+                    if (isInsecureRepositoryUrl(repository.url)) {
                         // TODO: Special --insecure-http-repositories option or some flag in project.yaml
                         // to acknowledge http:// usage
 
                         // report only once per `url`
                         if (alreadyReportedHttpRepositories.put(repository.url, true) == null) {
-                            logger.warn("http:// repositories are not secure and should not be used: ${repository.url}")
+                            logger.warnAboutInsecureRepository(repository.url)
                         }
 
                         continue

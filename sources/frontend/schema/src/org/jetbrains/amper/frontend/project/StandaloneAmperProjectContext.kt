@@ -50,6 +50,7 @@ class StandaloneAmperProjectContext(
      * The reporter for the problems found when the [projectVersionsCatalog] is read.
      */
     private val problemReporter: ProblemReporter? = null,
+    override val importedCatalogs: List<ImportedCatalog> = [],
 ) : AmperProjectContext {
 
     override val projectRoot by lazy {
@@ -199,6 +200,7 @@ class StandaloneAmperProjectContext(
                 externalMavenPlugins = amperProject?.mavenPlugins.orEmpty(),
                 contentProvider = contentProvider,
                 problemReporter = problemReporter,
+                importedCatalogs = amperProject?.importedCatalogs().orEmpty(),
             )
         }
     }

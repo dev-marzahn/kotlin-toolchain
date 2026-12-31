@@ -8,6 +8,9 @@ What was changed:
 - It checks Android apps with Android Lint.
 - It runs tests on an Android device or emulator, of an app or of a library.
 - It packages desktop apps as a DMG for macOS.
+- It lets a project take libraries and versions from a version catalog that is
+  published to a Maven repository. Settings can take their version from such a
+  catalog or from the project's own.
 - It can ship the CLI and the Kotlin, Java and Kotlin/Native compilers as
   native executables. The CLI hands over to the JVM for the work that needs one,
   such as Maven plugins.

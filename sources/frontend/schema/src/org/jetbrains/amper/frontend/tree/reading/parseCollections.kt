@@ -121,4 +121,4 @@ internal fun parseNodeFromKeyValue(
     keyValue: YamlKeyValue,
     type: SchemaType,
     explicitContexts: Contexts,
-): TreeNode = parseNode(keyValue.value, type, explicitContexts)
+): TreeNode = parseNodeOrCatalogVersion(keyValue.value, type, explicitContexts)

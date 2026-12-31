@@ -18,6 +18,10 @@ sealed interface VersionCatalog {
      */
     val entries: Map<String, TraceableString>
 
+    val versions: Map<String, CatalogVersion>
+
+    val librariesWithUnusableVersion: Map<String, UnusableCatalogVersion>
+
     /**
      * Whether any of the catalog entries have representation on the disk.
      */
@@ -40,6 +44,10 @@ sealed interface VersionCatalog {
  * A [VersionCatalog] that is defined in memory and isn't backed by a physical file (for instance built-in catalogs).
  */
 interface InMemoryVersionCatalog : VersionCatalog {
+
+    override val versions: Map<String, CatalogVersion> get() = emptyMap()
+
+    override val librariesWithUnusableVersion: Map<String, UnusableCatalogVersion> get() = emptyMap()
 
     @Deprecated(
         message = "This property is unnecessary on this type of catalog, it is always false.",
@@ -87,6 +95,14 @@ class CompositeVersionCatalog(
     override val entries: Map<String, TraceableString> = buildMap {
         // Last catalogs have the highest priority.
         catalogs.forEach { putAll(it.entries) }
+    }
+
+    override val versions: Map<String, CatalogVersion> = buildMap {
+        catalogs.forEach { putAll(it.versions) }
+    }
+
+    override val librariesWithUnusableVersion: Map<String, UnusableCatalogVersion> = buildMap {
+        catalogs.forEach { putAll(it.librariesWithUnusableVersion) }
     }
 
     @Deprecated(

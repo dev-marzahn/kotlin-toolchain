@@ -39,6 +39,8 @@ interface AmperProjectContext {
      */
     val projectVersionsCatalog: VersionCatalog?
 
+    val importedCatalogs: List<ImportedCatalog> get() = []
+
     /**
      * The paths to all Amper module files that belong to this project.
      */

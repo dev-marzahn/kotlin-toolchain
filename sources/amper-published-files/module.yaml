@@ -1,0 +1,15 @@
+product: jvm/lib
+
+description: Fetches single files published to a Maven repository by their coordinates, before the modules are read.
+
+apply:
+  - //sources/common.module-template.yaml
+
+dependencies:
+  - //sources/core: exported
+  - //sources/dependency-resolution: exported
+
+test-dependencies:
+  - $libs.junit.jupiter.params
+  - //sources/libraries/stdlib-extended
+  - //sources/test-base

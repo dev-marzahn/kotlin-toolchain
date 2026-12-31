@@ -446,6 +446,38 @@ format and exposes it as the `$libs` catalog. Only the `[versions]` and `[librar
 `[plugins]` doesn't apply, and `[bundles]` is not supported.
 See [Library catalogs](../user-guide/dependencies.md#library-catalogs).
 
+If your `settings.gradle(.kts)` imports a published catalog with `versionCatalogs { ... from(...) }`, import it in the
+`catalogs` section of `project.yaml`. The repository, which Gradle takes from `repositories { ... }`, is part of the entry:
+
+<div class="grid" markdown>
+```kotlin title="settings.gradle.kts"
+dependencyResolutionManagement {
+    repositories {
+        maven("https://repo.example.com/maven")
+    }
+    versionCatalogs {
+        create("company") {
+            from("com.example:company-catalog:1.2.0")
+        }
+    }
+}
+```
+
+```yaml title="project.yaml"
+catalogs:
+  company:
+    from: com.example:company-catalog:1.2.0
+    repository: https://repo.example.com/maven
+```
+</div>
+
+The libraries of the catalog are then available as `$company.<key>`. If the catalog is named `libs` in Gradle, choose
+another name, because `$libs` is always the catalog from `libs.versions.toml`.
+See [Imported catalogs](../user-guide/dependencies.md#imported-catalogs).
+
+Versions that you used in the build scripts, such as `libs.versions.kotlin.get()`, can stay in the catalog too.
+See [Versions from a catalog in settings](../user-guide/dependencies.md#versions-from-a-catalog-in-settings).
+
 The `repositories { ... }` block maps to the `repositories:` list. Maven Central and Google's Maven repository are
 configured by default, so most projects don't need this section at all.
 See [Managing Maven repositories](../user-guide/dependencies.md#managing-maven-repositories).
