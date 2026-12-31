@@ -18,6 +18,11 @@ What was changed:
   such as Maven plugins.
 - It runs the tasks of a project's own plugins in a Java process that ends with
   the build, and not in the CLI.
+- It gives plugins the source folders of every platform of a module, main and
+  test, and warns when a plugin asks for a platform that the module lacks.
+- It gives plugins the compile classpaths of a module's JVM and Android code,
+  main and test. When a plugin asks for a JAR, classes or a classpath that a
+  module lacks, only the commands that need the plugin's task fail.
 - Its native compiler recompiles only the Kotlin files that a change affects.
 - It leaves no process running after a build. After tests on an Android device,
   the adb server keeps running, because other tools may use it.

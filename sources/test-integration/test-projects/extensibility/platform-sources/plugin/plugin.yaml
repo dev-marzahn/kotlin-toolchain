@@ -1,0 +1,40 @@
+tasks:
+  jvmSources:
+    action: !com.example.printModuleSources
+      sources: ${module.kotlinJavaSources}
+  jvmResources:
+    action: !com.example.printModuleSources
+      sources: ${module.resources}
+  allSources:
+    action: !com.example.printPlatformSources
+      sources:
+        from: ${module.self}
+        includeGenerated: true
+  allResources:
+    action: !com.example.printPlatformSources
+      sources:
+        from: ${module.self}
+        kind: resources
+  iosTests:
+    action: !com.example.printPlatformSources
+      sources:
+        from: ${module.self}
+        platforms: [ iosArm64 ]
+        compilations: [ test ]
+  generateTests:
+    action: !com.example.generateTests
+      directory: ${taskOutputDir}/generated-tests
+
+checks:
+  - jvmSources
+  - jvmResources
+  - allSources
+  - allResources
+  - iosTests
+
+generated:
+  sources:
+    - language: kotlin
+      directory: ${tasks.generateTests.action.directory}
+      fragment:
+        isTest: true

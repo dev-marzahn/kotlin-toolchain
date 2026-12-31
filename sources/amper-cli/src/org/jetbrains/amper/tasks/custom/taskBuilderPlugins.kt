@@ -13,7 +13,6 @@ import org.jetbrains.amper.frontend.dr.resolver.ModuleDependencies
 import org.jetbrains.amper.frontend.fragmentsTargeting
 import org.jetbrains.amper.frontend.plugins.generated.ShadowCompilationArtifactKind
 import org.jetbrains.amper.frontend.plugins.generated.ShadowResolutionScope
-import org.jetbrains.amper.frontend.plugins.generated.ShadowSourcesKind
 import org.jetbrains.amper.tasks.ProjectTasksBuilder
 import org.jetbrains.amper.tasks.getModuleDependencies
 import org.jetbrains.amper.tasks.jvm.JvmClassesJarTask
@@ -43,15 +42,18 @@ fun ProjectTasksBuilder.setupTasksFromPlugins(moduleDependenciesMap: Map<AmperMo
                     taskDependencies.add(taskName)
                 } else {
                     sourcesRequest.node.sourceDirectories =
-                        sourcesRequest.from.fragmentsTargeting(Platform.JVM, isTest = false).flatMap {
-                            when (sourcesRequest.node.kind) {
-                                ShadowSourcesKind.KotlinJavaSources -> it.sourceRoots
-                                ShadowSourcesKind.Resources -> listOf(it.resourcesPath)
-                            }
-                        }
+                        fragments.flatMap { it.sourceDirectories(sourcesRequest.node.kind) }
                 }
             }
-            taskDependencies += taskDescription.requestedClasspaths.map { classpathRequest ->
+            taskDependencies += taskDescription.requestedPlatformSources.map { sourcesRequest ->
+                val taskName = PlatformSourcesResolveTask.Name(taskDescription, sourcesRequest)
+                tasks.registerTask { PlatformSourcesResolveTask(taskName, sourcesRequest) }
+                taskName
+            }
+            taskDependencies += taskDescription.requestedPlatformClasspaths.map { classpathsRequest ->
+                registerPlatformClasspathsTask(taskDescription, classpathsRequest)
+            }
+            taskDependencies += taskDescription.requestedClasspaths.filter { it.existsInModules }.map { classpathRequest ->
                 val resolutionScope = when(classpathRequest.node.scope) {
                     ShadowResolutionScope.Runtime -> ResolutionScope.RUNTIME
                     ShadowResolutionScope.Compile -> ResolutionScope.COMPILE
@@ -108,7 +110,7 @@ fun ProjectTasksBuilder.setupTasksFromPlugins(moduleDependenciesMap: Map<AmperMo
                     pluginTaskProcesses = pluginTaskProcesses,
                     incrementalCache = context.incrementalCache,
                     compilationResults = buildMap {
-                        for (request in taskDescription.requestedCompilationArtifacts) {
+                        for (request in taskDescription.requestedCompilationArtifacts.filter { it.existsInModule }) {
                             val compilation = Compilation(request.from, Platform.JVM)
                             this[request.node] = when (request.node.kind) {
                                 ShadowCompilationArtifactKind.Jar ->

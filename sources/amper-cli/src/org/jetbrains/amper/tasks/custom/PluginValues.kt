@@ -3,8 +3,12 @@ package org.jetbrains.amper.tasks.custom
 import org.jetbrains.amper.frontend.api.toStableJsonLikeString
 import org.jetbrains.amper.frontend.plugins.generated.ShadowClasspath
 import org.jetbrains.amper.frontend.plugins.generated.ShadowCompilationArtifact
+import org.jetbrains.amper.frontend.plugins.generated.ShadowCompilationClasspath
+import org.jetbrains.amper.frontend.plugins.generated.ShadowCompilationSources
 import org.jetbrains.amper.frontend.plugins.generated.ShadowMaps
 import org.jetbrains.amper.frontend.plugins.generated.ShadowModuleSources
+import org.jetbrains.amper.frontend.plugins.generated.ShadowPlatformClasspaths
+import org.jetbrains.amper.frontend.plugins.generated.ShadowPlatformSources
 import org.jetbrains.amper.frontend.tree.BooleanNode
 import org.jetbrains.amper.frontend.tree.CompleteListNode
 import org.jetbrains.amper.frontend.tree.CompleteMapNode
@@ -21,6 +25,7 @@ import org.jetbrains.amper.plugins.runner.IndexInValues
 import org.jetbrains.amper.plugins.runner.PluginValue
 import java.nio.file.Path
 import java.util.IdentityHashMap
+import kotlin.reflect.KClass
 
 internal class PluginValues {
     private val indexByNode = IdentityHashMap<CompleteTreeNode, IndexInValues>()
@@ -59,10 +64,48 @@ internal class PluginValues {
         when (val instance = instance) {
             is ShadowClasspath -> mapOf("resolvedFiles" to add(instance.resolvedFiles))
             is ShadowModuleSources -> mapOf("sourceDirectories" to add(instance.sourceDirectories))
+            is ShadowPlatformSources -> mapOf("sources" to add(PluginValue.ListValue(instance.sources.map(::add))))
+            is ShadowPlatformClasspaths ->
+                mapOf("classpaths" to add(PluginValue.ListValue(instance.classpaths.map(::add))))
             is ShadowCompilationArtifact -> mapOf("artifact" to add(instance.artifact))
             else -> emptyMap()
         }
+
+    private fun add(sources: ShadowCompilationSources): IndexInValues = add(
+        PluginValue.ObjectValue(
+            interfaceName = sources::class.publicClassName(),
+            properties = mapOf(
+                "platform" to add(sources.platform),
+                "compilation" to add(sources.compilation),
+                "sourceDirectories" to add(sources.sourceDirectories),
+            ),
+            stringRepresentation = sources.toUserReadableString(),
+        )
+    )
+
+    private fun add(classpath: ShadowCompilationClasspath): IndexInValues = add(
+        PluginValue.ObjectValue(
+            interfaceName = classpath::class.publicClassName(),
+            properties = mapOf(
+                "platform" to add(classpath.platform),
+                "compilation" to add(classpath.compilation),
+                "resolvedFiles" to add(classpath.resolvedFiles),
+            ),
+            stringRepresentation = classpath.toUserReadableString(),
+        )
+    )
+
+    private fun add(constant: Enum<*>): IndexInValues =
+        add(PluginValue.EnumValue(constant::class.publicClassName(), constant.name))
 }
+
+internal fun ShadowCompilationSources.toUserReadableString(): String =
+    "{platform: ${platform.schemaValue}, compilation: ${compilation.schemaValue}, sourceDirectories: $sourceDirectories}"
+
+internal fun ShadowCompilationClasspath.toUserReadableString(): String =
+    "{platform: ${platform.schemaValue}, compilation: ${compilation.schemaValue}, resolvedFiles: $resolvedFiles}"
+
+private fun KClass<*>.publicClassName(): String = ShadowMaps.ShadowNodeClassToPublicReflectionName.getValue(this)
 
 private fun CompleteObjectNode.publicClassName(): String =
     declaration.publicInterfaceReflectionName ?: errorNoPublicClass(declaration)

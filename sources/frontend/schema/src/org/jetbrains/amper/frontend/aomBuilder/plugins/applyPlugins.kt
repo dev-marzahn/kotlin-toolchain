@@ -19,6 +19,8 @@ import org.jetbrains.amper.frontend.plugins.CustomCommandFromPlugin
 import org.jetbrains.amper.frontend.plugins.FragmentDescriptor
 import org.jetbrains.amper.frontend.plugins.GeneratedPathKind
 import org.jetbrains.amper.frontend.plugins.GeneratedSourcesLanguage
+import org.jetbrains.amper.frontend.plugins.PlatformClasspathsRequest
+import org.jetbrains.amper.frontend.plugins.PlatformSourcesRequest
 import org.jetbrains.amper.frontend.plugins.PluginYamlRoot
 import org.jetbrains.amper.frontend.plugins.TaskFromPluginDescription
 import org.jetbrains.amper.frontend.plugins.generated.ShadowDependencyLocal
@@ -86,6 +88,10 @@ internal fun applyPlugins(
                         propertyLocation = propertyLocation,
                     )
                 },
+                requestedPlatformSources = pathsCollector.platformSourcesNodes.mapNotNull { (node, propertyLocation) ->
+                    val module = node.from.resolve(allModules) ?: return@mapNotNull null
+                    PlatformSourcesRequest(node, module, propertyLocation)
+                },
                 requestedClasspaths = pathsCollector.classpathNodes.map { (node, propertyLocation) ->
                     val localModules = node.dependencies.filterIsInstance<ShadowDependencyLocal>()
                         .mapNotNull { it.resolve(allModules) }
@@ -105,11 +111,16 @@ internal fun applyPlugins(
                         propertyLocation = propertyLocation,
                     )
                 },
-                requestedCompilationArtifacts = pathsCollector.compilationArtifactNodes.mapNotNull { node ->
+                requestedPlatformClasspaths = pathsCollector.platformClasspathsNodes.mapNotNull { (node, propertyLocation) ->
+                    val module = node.from.resolve(allModules) ?: return@mapNotNull null
+                    PlatformClasspathsRequest(node, module, propertyLocation)
+                },
+                requestedCompilationArtifacts = pathsCollector.compilationArtifactNodes.mapNotNull { (node, propertyLocation) ->
                     val from = node.from.resolve(allModules) ?: return@mapNotNull null
                     TaskFromPluginDescription.CompilationResultRequest(
                         node = node,
                         from = from,
+                        propertyLocation = propertyLocation,
                     )
                 },
                 outputs = outputsToMarks,

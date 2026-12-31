@@ -1,0 +1,6 @@
+product:
+  type: kmp/lib
+  platforms: [ android, iosArm64 ]
+
+plugins:
+  plugin: enabled
