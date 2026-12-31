@@ -1,0 +1,6 @@
+product: jvm/lib
+
+description: The interface through which the CLI reads and writes Xcode projects and property lists.
+
+apply:
+  - //sources/common.module-template.yaml

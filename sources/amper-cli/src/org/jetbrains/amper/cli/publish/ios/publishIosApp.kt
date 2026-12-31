@@ -10,7 +10,6 @@ import com.github.ajalt.mordant.table.table
 import com.github.ajalt.mordant.terminal.Terminal
 import com.github.ajalt.mordant.terminal.muted
 import com.github.ajalt.mordant.terminal.warning
-import com.jetbrains.cidr.xcode.plist.XMLPlistDriver
 import io.ktor.http.*
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
@@ -45,8 +44,10 @@ import org.jetbrains.amper.tasks.ios.IosPublishToTestflightTask
 import org.jetbrains.amper.tasks.ios.XcodeBuildSettingsResolution
 import org.jetbrains.amper.tasks.ios.developmentTeam
 import org.jetbrains.amper.tasks.ios.getXcodeEnvironment
-import org.jetbrains.amper.tasks.ios.toPlist
+import org.jetbrains.amper.tasks.ios.loadXcodeModel
+import org.jetbrains.amper.tasks.ios.writePlist
 import org.jetbrains.amper.util.BuildType
+import org.jetbrains.amper.xcode.model.XcodeModel
 import java.nio.file.Path
 import kotlin.io.path.createParentDirectories
 import kotlin.io.path.div
@@ -218,7 +219,8 @@ private suspend fun preparePublication(
             getXcodeEnvironment(cliContext.processRunner)
         }
     }
-    val project = context(environment) { XcodeBuildSettingsResolution.load(module, BuildType.Release) }
+    val xcodeModel = context(environment) { loadXcodeModel(cliContext.userCacheRoot) }
+    val project = context(xcodeModel) { XcodeBuildSettingsResolution.load(module, BuildType.Release) }
     val authKey = setupMilestone("App Store Connect access") {
         obtainAuthKey(module.source.moduleDir / "app-store-connect-auth.properties")
     }
@@ -229,7 +231,7 @@ private suspend fun preparePublication(
         ?: userReadableError("PRODUCT_NAME is missing from the Release configuration. Set it in Xcode and rerun this command.")
     val bundleId = setupMilestone("Bundle ID") {
         ensureBundleId(authKey, project, appName).also {
-            alignPlistBundleId(module, project, it.identifier)
+            context(xcodeModel) { alignPlistBundleId(module, project, it.identifier) }
         }
     }
     val teamId = setupMilestone("Team ID") {
@@ -239,10 +241,10 @@ private suspend fun preparePublication(
         ensureAppRecord(authKey, bundleId, appName, teamId)
     }
     setupMilestone("Encryption declaration") {
-        prepareEncryption(module, project)
+        context(xcodeModel) { prepareEncryption(module, project) }
     }
     terminal.printCompletedMilestone("Setup is done")
-    val exportOptionsPlistPath = writeExportOptions(module, cliContext, teamId)
+    val exportOptionsPlistPath = context(xcodeModel) { writeExportOptions(module, cliContext, teamId) }
     return PreparedIosPublication(
         publication = IosPublishSettings(module, authKey, app, exportOptionsPlistPath),
         packageSettings = PackageSettings(
@@ -430,6 +432,7 @@ internal suspend fun prepareSigning(project: XcodeBuildSettingsResolution.FromMo
     }
 }
 
+context(_: XcodeModel)
 private fun writeExportOptions(
     module: AmperModule,
     cliContext: ProjectCliContext,
@@ -437,7 +440,7 @@ private fun writeExportOptions(
 ): Path {
     val exportOptions = (cliContext.projectTempRoot.path / module.userReadableName / "testflight-export-options.plist")
         .createParentDirectories()
-    XMLPlistDriver().write(
+    writePlist(
         mapOf(
             "method" to "app-store-connect",
             "destination" to "upload",
@@ -445,7 +448,8 @@ private fun writeExportOptions(
             "signingStyle" to "automatic",
             "manageAppVersionAndBuildNumber" to true,
             "uploadSymbols" to true,
-        ).toPlist(), exportOptions.toFile()
+        ),
+        exportOptions,
     )
     return exportOptions
 }

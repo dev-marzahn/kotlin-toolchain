@@ -35,7 +35,7 @@ class ReleasedScriptsFitArchiveTest {
             baseClasspath = EmptyClasspath,
             thirdPartyStagingDir = thirdPartyStagingDir,
         )
-        distribution.tarGzTo(archive)
+        packArchive(distribution, archive, requiredNotices = [])
 
         assertReleasedScriptsFindTheirFiles(unpack(archive))
     }

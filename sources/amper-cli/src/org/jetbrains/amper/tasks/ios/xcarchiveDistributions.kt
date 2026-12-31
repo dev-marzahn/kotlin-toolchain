@@ -4,6 +4,7 @@
 
 package org.jetbrains.amper.tasks.ios
 
+import org.jetbrains.amper.xcode.model.XcodeModel
 import java.nio.file.Path
 import kotlin.io.path.isRegularFile
 
@@ -18,6 +19,7 @@ import kotlin.io.path.isRegularFile
  * Reads the `Distributions` array from the Xcode archive's `Info.plist` at the given [path].
  * A fresh archive has no `Distributions` key until it is uploaded for the first time, so an empty list is returned.
  */
+context(_: XcodeModel)
 internal fun readXcarchiveDistributions(path: Path): List<*> {
     if (!path.isRegularFile()) {
         error("Xcode archive metadata is missing: '$path'.")

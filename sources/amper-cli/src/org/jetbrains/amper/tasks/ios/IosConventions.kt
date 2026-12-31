@@ -32,6 +32,8 @@ object IosConventions {
      * @see xcodeProjectPath
      */
     const val XCODE_PROJECT_DIRECTORY_NAME = "module.xcodeproj"
+
+    const val XCODE_PROJECT_FILE_NAME = "project.pbxproj"
 }
 
 /**

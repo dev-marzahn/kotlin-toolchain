@@ -4,15 +4,6 @@
 
 package org.jetbrains.amper.tasks.ios
 
-import com.jetbrains.cidr.xcode.XcodeProjectId
-import com.jetbrains.cidr.xcode.frameworks.buildSystem.BuildSettingNames
-import com.jetbrains.cidr.xcode.model.PBXProjectFile
-import com.jetbrains.cidr.xcode.model.PBXTarget
-import com.jetbrains.cidr.xcode.model.ProjectFilesChanges
-import com.jetbrains.cidr.xcode.model.XCBuildConfiguration
-import com.jetbrains.cidr.xcode.model.saveProperly
-import com.jetbrains.cidr.xcode.util.XcodeUserDataHolder
-import fleet.com.intellij.openapi.util.UserDataHolderEx
 import org.jetbrains.amper.cli.userReadableError
 import org.jetbrains.amper.engine.TaskDependency
 import org.jetbrains.amper.engine.TaskGraphExecutionContext
@@ -20,6 +11,8 @@ import org.jetbrains.amper.engine.TaskName
 import org.jetbrains.amper.engine.result
 import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.util.BuildType
+import org.jetbrains.amper.xcode.model.XcodeModel
+import org.jetbrains.amper.xcode.model.XcodeTarget
 import kotlin.io.path.div
 import kotlin.io.path.isRegularFile
 
@@ -79,12 +72,11 @@ interface XcodeBuildSettingsResolution {
 
         /**
          * Loads an existing module project without running tasks, generating files, or updating its integration.
-         * The supplied environment must have been initialized by [getXcodeEnvironment].
          */
-        context(@Suppress("unused") _: XcodeEnvironment)
+        context(xcodeModel: XcodeModel)
         internal fun load(module: AmperModule, buildType: BuildType): Resolver {
             val projectDir = module.xcodeProjectPath
-            val pbxProjectFilePath = projectDir / PBXProjectFile.PROJECT_FILE
+            val pbxProjectFilePath = projectDir / IosConventions.XCODE_PROJECT_FILE_NAME
             if (!pbxProjectFilePath.isRegularFile()) {
                 userReadableError(
                     "No Xcode project found at '$projectDir'. " +
@@ -92,36 +84,26 @@ interface XcodeBuildSettingsResolution {
                             "with the Kotlin Toolchain integration at this location, then retry."
                 )
             }
-            val projectFile = PBXProjectFile(XcodeProjectHandle(), projectDir, pbxProjectFilePath).apply {
-                load(ProjectFilesChanges())
-                lock()
-            }
-            val target = ManageXCodeProjectTask.findKotlinIntegratedTarget(projectFile)?.first
+            val target = ManageXCodeProjectTask.findKotlinIntegratedTarget(xcodeModel.openProject(projectDir))?.first
                 ?: userReadableError(
                     "Xcode project '$projectDir' must contain a single target with the Kotlin Toolchain integration"
                 )
             return Resolver(target, buildType)
         }
 
-        private class XcodeProjectHandle : XcodeProjectId, UserDataHolderEx by XcodeUserDataHolder()
-
-        /**
-         * Reads the necessary settings from the [PBXTarget].
-         */
         class Resolver(
-            private val target: PBXTarget,
+            private val target: XcodeTarget,
             private val buildType: BuildType,
         ) : XcodeBuildSettingsResolution.Resolver {
-            private val configuration = target.buildConfigurations.find { it.name == buildType.name } ?: run {
+            private val configuration = target.findConfiguration(buildType.name) ?: run {
                 // TODO: Assist user in creating this configuration back?
                 userReadableError("Missing ${buildType.name} configuration in Xcode project.")
             }
-            private val resolverImpl = ConfigurationSettingsResolver(target, configuration)
             private val buildSettings
-                get() = configuration.getDictionary(XCBuildConfiguration.BUILD_SETTINGS_ATTRIBUTE, null)
+                get() = configuration.ownSettings
                     ?: userReadableError("The ${buildType.name} configuration in the Xcode project has no build settings")
 
-            override fun getSetting(key: String): String? = resolverImpl.getBuildSetting(key).string
+            override fun getSetting(key: String): String? = configuration.resolveSetting(key)
 
             override fun getRequiredSetting(key: String) = getSetting(key) ?: userReadableError(
                 "Unable to resolve $key in the Xcode project. " +
@@ -131,8 +113,8 @@ interface XcodeBuildSettingsResolution {
 
             /** Writes a target configuration setting and immediately saves the project. */
             internal fun setSetting(key: String, value: String) {
-                buildSettings.setAttribute(key, value)
-                target.file.saveProperly()
+                buildSettings[key] = value
+                target.project.save()
             }
 
             internal fun hasQualifiedSetting(key: String): Boolean = buildSettings.keys.any { it.startsWith("$key[") }
@@ -147,9 +129,9 @@ interface XcodeBuildSettingsResolution {
                     buildSettings.remove(key)
                 }
                 for ([key, value] in settings) {
-                    buildSettings.setAttribute(key, value)
+                    buildSettings[key] = value
                 }
-                target.file.saveProperly()
+                target.project.save()
             }
         }
     }

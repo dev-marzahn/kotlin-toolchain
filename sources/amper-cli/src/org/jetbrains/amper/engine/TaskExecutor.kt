@@ -43,11 +43,6 @@ class TaskExecutor(
     private val problemReporter: ProblemReporter,
     private val globalEventSink: GlobalEventSink,
 ) {
-    class ExecutionPlan(
-        val totalTasksCount: Int,
-        val firstTaskNeedingJvmRuntime: TaskId?,
-    )
-
     // TODO Should be configurable
     private val cpuParallelism = Runtime.getRuntime().availableProcessors() + 1
 
@@ -92,11 +87,11 @@ class TaskExecutor(
         spanBuilder("Run tasks")
             .setAttribute("root-tasks", tasksToRun.joinToString { it.value })
             .use {
-                val executionPlan = buildExecutionPlan(tasksToRun)
-                executionPlan.firstTaskNeedingJvmRuntime?.let { requireJvmRuntime("${it.value} loads code at run time") }
+                val tasks = withDependencies(tasksToRun)
+                requireJvmRuntimeIfNeededBy(tasks)
                 val hookManager = DefaultTaskGraphExecutionUtils()
                 buildEventScope(
-                    totalTaskCount = executionPlan.totalTasksCount,
+                    totalTaskCount = tasks.size,
                     sink = globalEventSink,
                 ) {
                     try {
@@ -242,15 +237,17 @@ class TaskExecutor(
         }
     }
 
-    private fun buildExecutionPlan(initialTaskNames: Collection<TaskId>): ExecutionPlan {
-        val taskIds = depthFirstNodeSequence(
+    private fun withDependencies(initialTaskNames: Collection<TaskId>): List<Task<*>> =
+        depthFirstNodeSequence(
             roots = initialTaskNames,
             adjacent = { graph.dependencies[it] ?: emptyList() }
-        ).onEach(::assertTaskIsKnown).toList()
-        return ExecutionPlan(
-            totalTasksCount = taskIds.size,
-            firstTaskNeedingJvmRuntime = taskIds.find { graph.nameToTask.getValue(it).needsJvmRuntime },
-        )
+        ).onEach(::assertTaskIsKnown).map(graph.nameToTask::getValue).toList()
+
+    private fun requireJvmRuntimeIfNeededBy(tasks: List<Task<*>>) {
+        for (task in tasks) {
+            val reason = task.reasonForJvmRuntime ?: continue
+            requireJvmRuntime("$reason (task ${task.taskName.id.value})")
+        }
     }
 
     private suspend inline fun <R> withTaskSemaphore(

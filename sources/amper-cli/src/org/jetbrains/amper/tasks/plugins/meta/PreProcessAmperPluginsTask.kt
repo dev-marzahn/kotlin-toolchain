@@ -6,6 +6,7 @@ package org.jetbrains.amper.tasks.plugins.meta
 
 import org.jetbrains.amper.ProcessRunner
 import org.jetbrains.amper.cli.context.AmperProjectRoot
+import org.jetbrains.amper.cli.runtime.CODE_LOADED_AT_RUN_TIME
 import org.jetbrains.amper.engine.ExecutionPool
 import org.jetbrains.amper.engine.ProjectTaskName
 import org.jetbrains.amper.engine.Task
@@ -43,8 +44,8 @@ class PreProcessAmperPluginsTask(
     override val executionPool: ExecutionPool
         get() = ExecutionPool.CpuIntensive
 
-    override val needsJvmRuntime: Boolean
-        get() = true
+    override val reasonForJvmRuntime: String
+        get() = CODE_LOADED_AT_RUN_TIME
 
     context(executionContext: TaskGraphExecutionContext)
     override suspend fun run(): Result {

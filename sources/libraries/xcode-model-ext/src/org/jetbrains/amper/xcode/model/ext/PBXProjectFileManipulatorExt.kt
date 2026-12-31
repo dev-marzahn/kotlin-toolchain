@@ -2,7 +2,12 @@
  * Copyright 2000-2024 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
  */
 
-package com.jetbrains.cidr.xcode.model
+package org.jetbrains.amper.xcode.model.ext
+
+import com.jetbrains.cidr.xcode.model.PBXGroup
+import com.jetbrains.cidr.xcode.model.PBXObject
+import com.jetbrains.cidr.xcode.model.PBXProjectFileManipulator
+import com.jetbrains.cidr.xcode.model.PBXTarget
 
 /**
  * Adds a special `PBXFileSystemSynchronizedRootGroup` group to the project.
@@ -10,7 +15,7 @@ package com.jetbrains.cidr.xcode.model
  * @param addToTargets targets that are going to be built from the sources in the group
  * @param membershipExceptions paths relative to the group [path] that are not going to belong to the group
  */
-fun PBXProjectFileManipulator.addFileSystemSynchronizedRootGroup(
+internal fun PBXProjectFileManipulator.addFileSystemSynchronizedRootGroup(
     sourceTree: String?,
     name: String?,
     path: String,
@@ -33,8 +38,7 @@ fun PBXProjectFileManipulator.addFileSystemSynchronizedRootGroup(
             exceptionSet["membershipExceptions"] = membershipExceptions.toList()
             exceptionSet["target"] = target.createReference()
 
-            // This API is package-private
-            pbxProjectFile.addObject(exceptionSet, null)
+            pbxProjectFile.addObject(exceptionSet)
 
             group.addToAttributeList("exceptions", exceptionSet.createReference())
         }

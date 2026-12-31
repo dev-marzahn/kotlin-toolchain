@@ -21,8 +21,8 @@ interface Task<out R : TaskResult> {
 
     val executionPool: ExecutionPool
 
-    val needsJvmRuntime: Boolean
-        get() = false
+    val reasonForJvmRuntime: String?
+        get() = null
 
     context(executionContext: TaskGraphExecutionContext)
     suspend fun run(): R

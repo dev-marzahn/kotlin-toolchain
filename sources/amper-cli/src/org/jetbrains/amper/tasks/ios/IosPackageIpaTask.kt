@@ -5,7 +5,6 @@
 package org.jetbrains.amper.tasks.ios
 
 import com.github.ajalt.mordant.terminal.Terminal
-import com.jetbrains.cidr.xcode.plist.XMLPlistDriver
 import org.jetbrains.amper.ProcessRunner
 import org.jetbrains.amper.cli.context.AmperBuildOutputRoot
 import org.jetbrains.amper.cli.userReadableError
@@ -24,6 +23,7 @@ import org.jetbrains.amper.tasks.IpaPackageSettings
 import org.jetbrains.amper.tasks.PackageTaskResult
 import org.jetbrains.amper.tasks.TaskOutputRoot
 import org.jetbrains.amper.util.BuildType
+import org.jetbrains.amper.xcode.model.XcodeModel
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 import kotlin.io.path.copyTo
@@ -65,6 +65,9 @@ internal class IosPackageIpaTask(
     override val format: PackageTask.Format
         get() = PackageTask.Format.Ipa
 
+    override val reasonForJvmRuntime: String
+        get() = XCODE_LIBRARY_LOADED_AT_RUN_TIME
+
     context(executionContext: TaskGraphExecutionContext)
     override suspend fun run(): Result = context(
         executionContext.eventSink,
@@ -84,7 +87,7 @@ internal class IosPackageIpaTask(
 
         val exportOptionsPath = settings.exportOptionsPlistPath ?: (workingDir / "ExportOptions.plist")
         if (settings.exportOptionsPlistPath == null) {
-            writeExportOptions(exportOptionsPath, teamId)
+            context(loadXcodeModel(userCacheRoot)) { writeExportOptions(exportOptionsPath, teamId) }
         }
         operationEventScope("exporting the archive") {
             export(archiveResult.archivePath, exportPath, exportOptionsPath, workingDir, prebuildResult)
@@ -127,6 +130,7 @@ internal class IosPackageIpaTask(
         )
     }
 
+    context(_: XcodeModel)
     private fun writeExportOptions(path: Path, teamId: String) {
         val options = mapOf(
             "method" to "debugging",
@@ -134,7 +138,7 @@ internal class IosPackageIpaTask(
             "teamID" to teamId,
             "signingStyle" to "automatic",
         )
-        XMLPlistDriver().write(options.toPlist(), path.toFile())
+        writePlist(options, path)
     }
 
     class Result(

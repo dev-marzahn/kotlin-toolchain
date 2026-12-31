@@ -42,7 +42,8 @@ internal enum class ExtraClasspath(private val classpathName: String) {
     EXTENSIBILITY_SDK_STUB(classpathName = "extensibility-sdk-stub"),
     AMPER_JIC_RUNNER(classpathName = "amper-jic-runner"),
     KOTLIN_BUILD_TOOLS_COMPAT(classpathName = "kotlin-build-tools-compat"),
-    KOTLIN_ABI_PLUGIN(classpathName = "kotlin-abi-plugin");
+    KOTLIN_ABI_PLUGIN(classpathName = "kotlin-abi-plugin"),
+    XCODE_MODEL(classpathName = "xcode-model");
 
     private val extraDir get() = distributionRoot / "extra"
 

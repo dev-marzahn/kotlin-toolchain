@@ -27,9 +27,8 @@ fun packJvmArchive(@Input distributionDir: Path, @Output archiveDir: Path) {
 }
 
 private fun pack(distributionDir: Path, archiveDir: Path, archive: ReleaseArchive) {
-    checkNotices(distributionDir, archive.requiredNotices)
     archiveDir.clean()
-    distributionDir.tarGzTo(archiveDir / archive.fileName(AmperBuild.mavenVersion))
+    packArchive(distributionDir, archiveDir / archive.fileName(AmperBuild.mavenVersion), archive.requiredNotices)
 }
 
 private fun nativeArchiveOfThisMachine(): ReleaseArchive {

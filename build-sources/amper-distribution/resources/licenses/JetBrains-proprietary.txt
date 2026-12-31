@@ -1,5 +1,0 @@
-The software provided in this JAR file is proprietary to JetBrains s.r.o. ("JetBrains") and is licensed for use solely as an integrated
-component of JetBrains products. As such, it is subject to and governed by the terms of the JetBrains User Agreement which sets forth the
-legal use, rights, and obligations concerning the use of JetBrains products. For detailed terms on usage, rights, restrictions, and
-obligations related to the use of this software as part of JetBrains products, please refer to the JetBrains User Agreement available
-at https://www.jetbrains.com/legal/docs/toolbox/user/.

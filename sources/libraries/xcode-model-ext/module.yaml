@@ -1,11 +1,13 @@
 product: jvm/lib
 
-description: Extensions for working with Xcode models.
+description: Reads and writes Xcode projects and property lists with JetBrains' Xcode library, which is not distributed.
 
 apply:
   - //sources/common.module-template.yaml
 
 dependencies:
-  - $libs.intellij.amper.xcodemodel
+  - //sources/libraries/xcode-model
+  - $libs.intellij.amper.xcodemodel: compile-only
   - $libs.intellij.parsing.core
   - $libs.intellij.deps.fastutil: runtime-only
+  - com.jetbrains.intellij.platform:util-base-squashed:233.7677: runtime-only

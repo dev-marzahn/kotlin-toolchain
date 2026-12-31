@@ -57,11 +57,11 @@ fun ProjectTasksBuilder.setupIosTasks(moduleDependenciesMap: Map<AmperModule, Mo
         .withEach {
             val manageXcodeProjectTaskName = ManageXCodeProjectTask.Name(module)
             tasks.registerTask {
-                val _ = dependOn(XcodeEnvironmentTask.Name)
                 ManageXCodeProjectTask(
                     taskName = manageXcodeProjectTaskName,
                     module = module,
-                    terminal = context.terminal,
+                    userCacheRoot = context.userCacheRoot,
+                    xcodeEnvironmentDependency = dependOn(XcodeEnvironmentTask.Name),
                 )
             }
             tasks.registerTask {

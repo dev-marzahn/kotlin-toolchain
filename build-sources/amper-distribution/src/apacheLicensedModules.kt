@@ -117,7 +117,7 @@ internal val apacheLicensedModules: List<String> = mapOf(
         "kotlinx-serialization-core-jvm", "kotlinx-serialization-json-io-jvm", "kotlinx-serialization-json-jvm",
     ],
     "org.jetbrains.teamcity" to ["serviceMessages"],
-    "org.jetbrains" to ["annotations", "annotations-java5", "ij-parsing-core", "markdown-jvm"],
+    "org.jetbrains" to ["annotations", "ij-parsing-core", "markdown-jvm"],
     "org.jspecify" to ["jspecify"],
     "org.opentest4j" to ["opentest4j"],
     "org.slf4j" to ["jcl-over-slf4j"],

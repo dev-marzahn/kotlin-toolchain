@@ -6,7 +6,6 @@ package org.jetbrains.amper.cli.publish.ios
 
 import com.github.ajalt.mordant.terminal.Terminal
 import com.github.ajalt.mordant.terminal.warning
-import com.jetbrains.cidr.xcode.plist.Plist
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jetbrains.amper.appstoreconnect.AppStoreConnectAuthKey
@@ -21,6 +20,7 @@ import org.jetbrains.amper.tasks.ios.XcodeBuildSettingsResolution
 import org.jetbrains.amper.tasks.ios.infoPlistPath
 import org.jetbrains.amper.tasks.ios.readPlist
 import org.jetbrains.amper.tasks.ios.writePlist
+import org.jetbrains.amper.xcode.model.XcodeModel
 import java.nio.file.InvalidPathException
 import java.nio.file.Path
 import java.util.*
@@ -139,7 +139,7 @@ private fun validAuthValue(field: AuthField, value: String?): Boolean {
     }
 }
 
-context(_: OperationEventSink, terminal: Terminal)
+context(_: OperationEventSink, terminal: Terminal, _: XcodeModel)
 internal suspend fun prepareEncryption(
     module: AmperModule,
     project: XcodeBuildSettingsResolution.FromModel.Resolver,
@@ -183,6 +183,7 @@ internal suspend fun prepareEncryption(
     }
 }
 
+context(_: XcodeModel)
 private fun readEncryption(plist: Path): Boolean? =
     when (val value = readAppInfoPlist(plist)["ITSAppUsesNonExemptEncryption"]) {
         is Boolean -> value
@@ -194,6 +195,7 @@ private fun readEncryption(plist: Path): Boolean? =
         else -> null
     }
 
+context(_: XcodeModel)
 internal fun alignPlistBundleId(
     module: AmperModule,
     project: XcodeBuildSettingsResolution.FromModel.Resolver,
@@ -207,15 +209,15 @@ internal fun alignPlistBundleId(
     }
 }
 
-private fun readAppInfoPlist(plist: Path): Plist {
+context(_: XcodeModel)
+private fun readAppInfoPlist(plist: Path): Map<String, Any?> {
     if (!plist.isRegularFile()) userReadableError("The app's Info.plist does not exist at '$plist'. Check INFOPLIST_FILE in Xcode.")
     return readPlist(plist)
 }
 
+context(_: XcodeModel)
 private fun writePlistValue(plist: Path, key: String, value: Any) {
-    val contents = readAppInfoPlist(plist)
-    contents[key] = value
-    writePlist(contents, plist)
+    writePlist(readAppInfoPlist(plist) + (key to value), plist)
 }
 
 private enum class AuthField(val label: String, val environmentVariable: String, val propertyName: String) {

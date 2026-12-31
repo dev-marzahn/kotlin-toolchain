@@ -4,11 +4,9 @@ import License.Bsd2
 import License.Bsd3
 import License.CcBy40
 import License.Cddl10
-import License.Cddl11
 import License.Epl2
 import License.IndianaExtreme
 import License.Jdom
-import License.JetBrainsProprietary
 import License.Mit
 import License.Mpl2
 import License.Netscape
@@ -275,19 +273,10 @@ private val modulesUnderOtherLicenses = [
     ),
     LicensedModules([Cddl10], ["javax.annotation:javax.annotation-api", "javax.servlet:javax.servlet-api"]),
     LicensedModules(
-        [Cddl11],
-        [
-            "com.sun.activation:javax.activation",
-            "javax.activation:javax.activation-api",
-            "javax.xml.bind:jaxb-api",
-        ],
-    ),
-    LicensedModules(
         [Epl2],
         ["org.eclipse.sisu:org.eclipse.sisu.inject", "org.eclipse.sisu:org.eclipse.sisu.plexus"],
     ),
     LicensedModules([Jdom], ["org.jetbrains.intellij.deps:jdom"], [jdomCopyright]),
-    LicensedModules([JetBrainsProprietary], ["com.jetbrains.intellij.amper:amper-deps-proprietary-xcode-model-squashed"]),
     LicensedModules([Mit], ["com.github.ajalt.colormath:colormath-jvm"], ["Copyright 2021 AJ Alt"]),
     LicensedModules(
         [Mit],

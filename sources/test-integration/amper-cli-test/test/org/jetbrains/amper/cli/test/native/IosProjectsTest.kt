@@ -9,6 +9,7 @@ import org.jetbrains.amper.cli.test.CliTestBase
 import org.jetbrains.amper.cli.test.utils.UpdatedAttribute
 import org.jetbrains.amper.cli.test.utils.assertStderrContains
 import org.jetbrains.amper.cli.test.utils.assertStdoutContains
+import org.jetbrains.amper.cli.test.utils.assertStdoutDoesNotContain
 import org.jetbrains.amper.cli.test.utils.konancSpans
 import org.jetbrains.amper.cli.test.utils.readTelemetrySpans
 import org.jetbrains.amper.cli.test.utils.runSlowTest
@@ -75,6 +76,9 @@ class IosProjectsTest : CliTestBase() {
             "build", "-p", "iosSimulatorArm64",
             assertEmptyStdErr = false,
         )
+        result.assertStderrContains(
+            "Going on with the JVM, which is needed: JetBrains' Xcode library, which iOS apps need, is loaded at run time"
+        )
         result.withTelemetrySpans {
             xcodeProjectGenSpans.assertNone()
             assertFalse { xcodeProjectManagementSpans.assertSingle().getAttribute(UpdatedAttribute) }
@@ -138,6 +142,7 @@ class IosProjectsTest : CliTestBase() {
             assertEmptyStdErr = false,
         )
         firstBuildResult.readTelemetrySpans().xcodeProjectGenSpans.assertSingle()
+        firstBuildResult.assertStdoutDoesNotContain("Processing xcspec file")
 
         val secondBuildResult = runCli(
             projectDir = firstBuildResult.projectDir, // new root in temp dir

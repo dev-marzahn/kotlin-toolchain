@@ -17,7 +17,6 @@
     { "bundle": "messages.ProjectTemplatesBundle" },
     { "bundle": "messages.SchemaBundle" },
     { "bundle": "messages.SchemaProcessorBundle" },
-    { "bundle": "messages.XcodeCoreBundle" },
     { "bundle": "org.eclipse.jgit.gitrepo.internal.RepoText" },
     { "bundle": "org.eclipse.jgit.internal.JGitText" },
     { "bundle": "org.eclipse.jgit.internal.storage.dfs.DfsText" }

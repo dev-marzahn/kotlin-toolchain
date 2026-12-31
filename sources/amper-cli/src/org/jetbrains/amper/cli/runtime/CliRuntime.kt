@@ -11,6 +11,8 @@ import kotlin.io.path.deleteRecursively
 import kotlin.io.path.div
 import kotlin.io.path.pathString
 
+internal const val CODE_LOADED_AT_RUN_TIME = "code is loaded at run time"
+
 private const val runtimeVariable = "KOTLIN_CLI_RUNTIME"
 
 private val isNativeExecutable: Boolean = System.getProperty("org.graalvm.nativeimage.imagecode") == "runtime"
@@ -20,6 +22,7 @@ internal class JvmRuntimeRequiredException(reason: String) : RuntimeException("T
 internal fun requireJvmRuntime(reason: String) {
     if (!isNativeExecutable) return
     failIfJvmIsForbidden(reason)
+    System.err.println("Going on with the JVM, which is needed: $reason")
     throw JvmRuntimeRequiredException(reason)
 }
 
