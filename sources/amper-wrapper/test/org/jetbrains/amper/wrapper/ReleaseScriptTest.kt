@@ -18,7 +18,6 @@ import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 
 @DisabledOnOs(OS.WINDOWS, disabledReason = "the kotlin script needs a POSIX shell")
 class ReleaseScriptTest {
@@ -70,15 +69,15 @@ class ReleaseScriptTest {
     }
 
     @Test
-    fun `a replaced canary is named, with the way to update`() {
-        val release = releases.publish(version = "100.0.0+5.abc1234", tag = "canary")
+    fun `a version that is gone is named, with the way to update`() {
+        val release = releases.publish(version = "100.0.0", tag = "v100.0.0")
         val project = projectPinning(release)
         release.archive(ReleaseArchive.LinuxX64).deleteExisting()
 
         val run = project.runScript(system = "Linux x86_64")
 
         assertEquals(1, run.exitCode)
-        assertContains(run.output, "Kotlin Toolchain distribution v100.0.0+5.abc1234 is not available")
+        assertContains(run.output, "Kotlin Toolchain distribution v100.0.0 is not available")
         assertContains(run.output, "To update, replace the scripts kotlin and kotlin.bat")
     }
 
@@ -95,27 +94,13 @@ class ReleaseScriptTest {
     @Test
     fun `two projects run their own versions at the same time`() {
         val release = releases.publish(version = "100.0.0", tag = "v100.0.0")
-        val canary = releases.publish(version = "100.0.0+5.abc1234", tag = "canary")
+        val nextRelease = releases.publish(version = "100.1.0", tag = "v100.1.0")
 
         val releaseRun = projectPinning(release).startScript(system = "Linux x86_64")
-        val canaryRun = projectPinning(canary).startScript(system = "Linux x86_64")
+        val nextReleaseRun = projectPinning(nextRelease).startScript(system = "Linux x86_64")
 
         assertRan(release, "linux-x64", releaseRun.await())
-        assertRan(canary, "linux-x64", canaryRun.await())
-    }
-
-    @Test
-    fun `a canary and a nightly of one version stay installed side by side`() {
-        val canary = releases.publish(version = "100.0.0+5.abc1234", tag = "canary")
-        val nightly = releases.publish(version = "100.0.0+5.abc1234", tag = "nightly")
-        val canaryProject = projectPinning(canary)
-        val nightlyProject = projectPinning(nightly)
-        assertRan(canary, "linux-x64", canaryProject.runScript(system = "Linux x86_64"))
-        assertRan(nightly, "linux-x64", nightlyProject.runScript(system = "Linux x86_64"))
-
-        canary.archive(ReleaseArchive.LinuxX64).deleteExisting()
-
-        assertRan(canary, "linux-x64", canaryProject.runScript(system = "Linux x86_64"))
+        assertRan(nextRelease, "linux-x64", nextReleaseRun.await())
     }
 
     @Test
@@ -142,34 +127,6 @@ class ReleaseScriptTest {
 
         assertEquals("100.0.0", AmperWrapperData.parse(runInProject.pinningScript).version)
         assertEquals("100.1.0", AmperWrapperData.parse(runOutside.pinningScript).version)
-    }
-
-    @Test
-    fun `a version without executables for the Mac runs there on the JVM and says so when it is installed`() {
-        val canary = releases.publish(version = "100.0.0+5.abc1234", tag = "canary", macExecutables = false)
-        val project = projectPinning(canary)
-        val notice = "has no executables for the Mac and runs on the JVM"
-
-        val firstRun = project.runScript(system = "Darwin arm64")
-        val secondRun = project.runScript(system = "Darwin arm64")
-
-        assertRan(canary, "jvm", firstRun)
-        assertContains(firstRun.output, notice)
-        assertRan(canary, "jvm", secondRun)
-        assertFalse(notice in secondRun.output)
-        assertRan(canary, "linux-x64", project.runScript(system = "Linux x86_64"))
-    }
-
-    @Test
-    fun `a global script runs a project's version that has no executables for the Mac`() {
-        val globalInstallation = projectPinning(releases.publish(version = "100.1.0", tag = "v100.1.0"))
-        val canary = releases.publish(version = "100.0.0+5.abc1234", tag = "canary", macExecutables = false)
-        val project = projectPinning(canary)
-        (project / "project.yaml").writeText("modules: []")
-
-        val run = project.runScript(system = "Darwin arm64", script = globalInstallation / "kotlin")
-
-        assertRan(canary, "jvm", run)
     }
 
     @Test

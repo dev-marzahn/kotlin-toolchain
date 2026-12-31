@@ -20,7 +20,7 @@ application[^1], and serves as an entry point for all Kotlin CLI commands.
 Of course, the Kotlin CLI application is only downloaded once (per release) and subsequent calls to the wrapper
 immediately delegate to it.
 
-[^1]: On [some Linux systems](index.md#systems), the Kotlin CLI is a native executable, which hands over to the JVM for the
+[^1]: On [some systems](index.md#systems), the Kotlin CLI is a native executable, which hands over to the JVM for the
       work that needs one. On other systems it is a JVM application. The Java Runtime Environment (JRE) that runs it is
       downloaded when it is first needed. This is an implementation detail and may change in the future, so you should not
       rely on it.
@@ -169,16 +169,14 @@ $KOTLIN_CLI_DOWNLOAD_ROOT/${tag}/kotlin-cli-${version}-${system}.tgz
 
 - `$KOTLIN_CLI_DOWNLOAD_ROOT` is `https://github.com/dev-marzahn/kotlin-toolchain/releases/download` by default, GitHub's
   address for the files of this fork's releases. Set the variable to download from a server of your own.
-- `${tag}` and `${version}` are in the wrapper script. The tag of version `100.0.0` is `v100.0.0`, that of the nightly is
-  `nightly`, and that of the canary is `canary`.
-- `${system}` is `linux-x64` on Linux x64 and `jvm` everywhere else. On macOS with Apple Silicon it is `macos-aarch64` if
-  the script contains a checksum for that archive.
+- `${tag}` and `${version}` are in the wrapper script. The tag of version `100.0.0` is `v100.0.0`.
+- `${system}` is `macos-aarch64` on macOS with Apple Silicon, `linux-x64` on Linux x64, and `jvm` everywhere else.
 
 Wherever the file comes from, the script runs it only if it has the checksum that the script contains.
 
 `kotlin update` downloads the scripts `kotlin` and `kotlin.bat` from the folder of the release's tag. Those of the newest
-stable release are in the folder `latest`. If the URL ends in `/download`, they are in `latest/download` next to that
-folder instead, as on GitHub.
+release are in the folder `latest`. If the URL ends in `/download`, they are in `latest/download` next to that folder
+instead, as on GitHub.
 
 The wrapper scripts of a version that JetBrains published contain no tag. If a project has such scripts, a globally
 installed `kotlin` of this fork builds it only if `KOTLIN_CLI_DOWNLOAD_ROOT` is set to the Maven repository that has the

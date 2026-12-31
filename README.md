@@ -31,8 +31,8 @@ chmod +x kotlin
 ```
 
 [Installation](docs/src/cli/index.md#installation) has the commands for Windows and for a project that uses JetBrains'
-version. It also says what nightlies and canaries are, which systems get native executables, how to check a download, and
-which licenses apply. One of them matters for iOS apps: their build downloads a library that JetBrains licenses only for use
+version. It also says how to choose a version, which systems get native executables, how to check a download, and which
+licenses apply. One of them matters for iOS apps: their build downloads a library that JetBrains licenses only for use
 in its own products.
 
 ## Documentation

@@ -21,6 +21,7 @@ import org.jetbrains.amper.test.AmperCliWithWrapperTestBase
 import org.jetbrains.amper.test.Dirs
 import org.jetbrains.amper.test.JavaHomeMode
 import org.jetbrains.amper.test.LocalAmperPublication
+import org.jetbrains.amper.test.NeedsExecutables
 import org.jetbrains.amper.test.TempDirExtension
 import org.jetbrains.amper.wrapper.AmperWrapperData
 import org.junit.jupiter.api.BeforeEach
@@ -69,6 +70,7 @@ class AmperShellScriptsTest : AmperCliWithWrapperTestBase() {
     }
 
     @Test
+    @NeedsExecutables
     fun `a CLI that is an executable starts without downloading a JRE`() = runBlocking {
         val bootstrapCacheDir = tempDir.resolve("boot strap")
 

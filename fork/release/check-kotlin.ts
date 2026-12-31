@@ -8,16 +8,16 @@ import { type Build, containerOf, macWithoutSettings } from "./machines";
 
 const usage = `Usage: bun fork/release/check-kotlin.ts <folder> --tag <tag> --version <version> [--image <image>]
 
-Checks that the script kotlin of a version installs it and builds a project,
-before the version is published. The folder holds the script and the archive
-for the machine. This machine serves the archive itself.
+Checks that the script kotlin of a version installs it and builds and runs an
+app for the JVM and a Kotlin/Native app with the native executables, before the
+version is published. The folder holds the script and the archive for the
+machine. This machine serves the archive itself.
 
   --tag <tag>          the tag of the release that the script downloads from
   --version <version>  the version that the script has to install
-  --image <image>      build with the native executables in a container of this
-                       Docker image, a Linux for x64 that has curl or is an
-                       Ubuntu, which gets it; without --image, build on the
-                       JVM on this Mac`;
+  --image <image>      build in a container of this Docker image, a Linux for
+                       x64 that has curl or is an Ubuntu, which gets it;
+                       without --image, build on this Mac`;
 
 const { values: options, positionals } = parseCommandLine(usage, {
   allowPositionals: true,
@@ -45,7 +45,7 @@ process.exit(0);
 
 function addProject(parent: string, script: string): string {
   const project = join(parent, "project");
-  cpSync(join(import.meta.dir, "project"), project, { recursive: true });
+  cpSync(join(import.meta.dir, "../native/project"), project, { recursive: true });
   copyFileSync(script, join(project, "kotlin"));
   chmodSync(join(project, "kotlin"), 0o755);
   return project;

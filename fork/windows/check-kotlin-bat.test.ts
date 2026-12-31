@@ -4,12 +4,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { faults } from "./fakeCmd";
 
-const version = "100.0.0+5.abc1234";
+const version = "100.0.0";
 const correctScript = [
   "@echo off",
   `set kotlin_cli_version=${version}`,
   `set kotlin_cli_sha256=${"a".repeat(64)}`,
-  "set kotlin_cli_release_tag=canary",
+  "set kotlin_cli_release_tag=v100.0.0",
 ].join("\r\n");
 
 let directory: string;

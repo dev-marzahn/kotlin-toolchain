@@ -20,6 +20,7 @@ import org.junit.jupiter.params.provider.ValueSource
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.nio.file.Path
+import kotlin.io.path.copyTo
 import kotlin.io.path.createDirectory
 import kotlin.io.path.div
 import kotlin.io.path.name
@@ -53,10 +54,9 @@ class UpdateToForkReleaseTest {
     }
 
     @Test
-    fun `update moves a project to the newest stable release`() = runTestWithMdc {
+    fun `update moves a project to the newest release`() = runTestWithMdc {
         releases.publish("100.0.0").copyScriptsTo(project)
-        releases.publish("100.1.0+7.abc1234", tag = "nightly")
-        val newest = releases.publishNewestStable("100.1.0")
+        val newest = releases.publishNewest("100.1.0")
 
         val run = update()
 
@@ -65,7 +65,7 @@ class UpdateToForkReleaseTest {
 
     @Test
     fun `update says so when the project already has the newest release`() = runTestWithMdc {
-        releases.publishNewestStable("100.1.0").copyScriptsTo(project)
+        releases.publishNewest("100.1.0").copyScriptsTo(project)
 
         val run = update()
 
@@ -75,7 +75,7 @@ class UpdateToForkReleaseTest {
 
     @Test
     fun `update moves a project to the release it is told`() = runTestWithMdc {
-        releases.publishNewestStable("100.1.0").copyScriptsTo(project)
+        releases.publishNewest("100.1.0").copyScriptsTo(project)
         val older = releases.publish("100.0.0")
 
         val run = update("--target-version", "100.0.0")
@@ -84,9 +84,9 @@ class UpdateToForkReleaseTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = ["100.9.0", "x/../nightly"])
+    @ValueSource(strings = ["100.9.0", "x/../v100.1.0"])
     fun `a version that the download address lacks is named and changes nothing`(version: String) = runTestWithMdc {
-        releases.publish("100.1.0+7.abc1234", tag = "nightly")
+        releases.publish("100.1.0")
         val current = releases.publish("100.0.0").also { it.copyScriptsTo(project) }
 
         val run = update("--target-version", version)
@@ -97,7 +97,7 @@ class UpdateToForkReleaseTest {
     @Test
     fun `a download address may end with a slash`() = runTestWithMdc {
         releases.publish("100.0.0").copyScriptsTo(project)
-        val newest = releases.publishNewestStable("100.1.0")
+        val newest = releases.publishNewest("100.1.0")
 
         val run = update("--repository", "${releases.url}/")
 
@@ -123,31 +123,9 @@ class UpdateToForkReleaseTest {
     }
 
     @Test
-    fun `update --dev moves a project to the nightly and says that the next one replaces it`() = runTestWithMdc {
-        releases.publishNewestStable("100.0.0").copyScriptsTo(project)
-        val nightly = releases.publish("100.0.0+7.abc1234", tag = "nightly")
-
-        val run = update("--dev")
-
-        assertUpdated(nightly, run)
-        assertContains(run.stdoutAndStderr, "The next nightly replaces it")
-    }
-
-    @Test
-    fun `update --dev moves a project from one nightly to the next`() = runTestWithMdc {
-        releases.publish("100.0.0").copyScriptsTo(project)
-        assertUpdated(releases.publish("100.0.0+7.abc1234", tag = "nightly"), update("--dev"))
-        val nightly = releases.publish("100.0.0+8.def5678", tag = "nightly")
-
-        val run = update("--dev")
-
-        assertUpdated(nightly, run)
-    }
-
-    @Test
     fun `a project with JetBrains' scripts moves to the fork's newest release`() = runTestWithMdc {
         generateScriptsOfJetBrains(project)
-        val newest = releases.publishNewestStable("100.1.0")
+        val newest = releases.publishNewest("100.1.0")
 
         val run = update()
 
@@ -167,11 +145,10 @@ class UpdateToForkReleaseTest {
     @Test
     fun `scripts of two different versions are refused`() = runTestWithMdc {
         val current = releases.publish("100.0.0").also { it.copyScriptsTo(project) }
-        val nightly = releases.publish("100.0.0+7.abc1234", tag = "nightly")
-        val batScript = nightly.folder / "kotlin.bat"
-        batScript.writeText(batScript.readText().replace("100.0.0+7.abc1234", "100.0.0+8.def5678"))
+        val newest = releases.publishNewest("100.1.0")
+        releases.publish("100.2.0").scripts.last().copyTo(newest.folder.resolveSibling("latest") / "kotlin.bat", overwrite = true)
 
-        val run = update("--dev")
+        val run = update()
 
         assertRefused(current, run, "Run the command again")
     }
@@ -195,7 +172,7 @@ class UpdateToForkReleaseTest {
     @Test
     fun `a version that can't be installed leaves the scripts as they were`() = runTestWithMdc {
         val current = releases.publish("100.0.0").also { it.copyScriptsTo(project) }
-        val newest = releases.publishNewestStable("100.1.0")
+        val newest = releases.publishNewest("100.1.0")
         newest.deleteArchives()
 
         val run = update()

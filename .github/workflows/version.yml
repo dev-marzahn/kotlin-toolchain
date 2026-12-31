@@ -1,0 +1,296 @@
+name: Version
+run-name: Version ${{ inputs.version }} of ${{ github.sha }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: The version to publish, X.Y.Z without a v
+        type: string
+        required: true
+
+concurrency:
+  group: version
+  cancel-in-progress: false
+
+permissions: {}
+
+env:
+  GH_REPO: ${{ github.repository }}
+  KOTLIN_TOOLCHAIN_VERSION: ${{ inputs.version }}
+  KOTLIN_TOOLCHAIN_RELEASE_TAG: v${{ inputs.version }}
+
+jobs:
+  approval:
+    name: Approval of ${{ inputs.version }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: release
+    permissions:
+      contents: read
+    steps:
+      - name: Show the version and the commit
+        run: |
+          [[ $KOTLIN_TOOLCHAIN_VERSION =~ ^[1-9][0-9]{2,}\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || {
+            echo '::error::The version must look like 100.0.0'
+            exit 1
+          }
+          echo "Version $KOTLIN_TOOLCHAIN_VERSION of commit $GITHUB_SHA" | tee "$GITHUB_STEP_SUMMARY"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Check that the version is new
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: sh fork/release/refuse-published-version.sh "$KOTLIN_TOOLCHAIN_VERSION"
+
+  linux-x64:
+    name: Archive for Linux x64
+    needs: approval
+    runs-on: ubuntu-22.04
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    env:
+      KOTLIN_TOOLCHAIN_LAST_VERSION_DIR: ${{ github.workspace }}/build/last-version
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version: 1.5.0
+      - name: Install what native-image and the tests need
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes build-essential zlib1g-dev libcurl4-openssl-dev
+      - name: Install GraalVM
+        run: bash fork/native/prepare-github-runner.sh
+      - name: Take the last version's archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: sh fork/release/unpack-last-version.sh linux-x64 "$KOTLIN_TOOLCHAIN_LAST_VERSION_DIR"
+      - name: Pack the archive
+        run: ./kotlin do packNativeArchive
+      - name: Compare the needed glibc with the one the launcher names
+        run: bun fork/native/check-glibc.ts
+      - name: Build apps with the native programs
+        run: |
+          bun fork/native/build-and-check.ts \
+            --launcher build/tasks/_amper-cli_buildNative@amper-distribution/dist/bin/launcher.sh
+      - name: Run the tests that need the native programs
+        env:
+          KOTLIN_TOOLCHAIN_TEST_EXECUTABLES: 'true'
+        run: ./kotlin test --include-module=amper-cli-test --include-module=amper-wrapper-test --include-tag=executables
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: archive-linux-x64
+          path: build/tasks/_amper-cli_packNativeArchive@amper-distribution/*.tgz
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+          overwrite: true
+
+  scripts:
+    name: Archive for the JVM and scripts to check
+    needs: linux-x64
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Pack the archive
+        run: ./kotlin do packJvmArchive
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: archive-linux-x64
+          path: ${{ runner.temp }}/version
+      - name: Generate the scripts with a stand-in for the archive for the Mac
+        env:
+          KOTLIN_TOOLCHAIN_ARCHIVES_DIR: ${{ runner.temp }}/version
+        run: |
+          cp build/tasks/_amper-cli_packJvmArchive@amper-distribution/*.tgz "$KOTLIN_TOOLCHAIN_ARCHIVES_DIR"
+          echo stand-in >"$KOTLIN_TOOLCHAIN_ARCHIVES_DIR/kotlin-cli-$KOTLIN_TOOLCHAIN_VERSION-macos-aarch64.tgz"
+          ./kotlin do generateReleaseScripts
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: archive-jvm
+          path: build/tasks/_amper-cli_packJvmArchive@amper-distribution/*.tgz
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+          overwrite: true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: scripts-to-check
+          path: |
+            build/tasks/_amper-cli_generateReleaseScripts@amper-distribution/kotlin
+            build/tasks/_amper-cli_generateReleaseScripts@amper-distribution/kotlin.bat
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true
+
+  check-kotlin:
+    name: Build a project in ${{ matrix.image }}
+    needs: scripts
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ['almalinux:9', 'ubuntu:22.04', 'ubuntu:24.04', 'ubuntu:26.04']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version: 1.5.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: '{archive-linux-x64,scripts-to-check}'
+          path: ${{ runner.temp }}/version
+          merge-multiple: true
+      - name: Build a project with the native programs
+        env:
+          IMAGE: ${{ matrix.image }}
+        run: |
+          bun fork/release/check-kotlin.ts "$RUNNER_TEMP/version" \
+            --tag "$KOTLIN_TOOLCHAIN_RELEASE_TAG" --version "$KOTLIN_TOOLCHAIN_VERSION" --image "$IMAGE"
+
+  check-kotlin-bat:
+    name: Check kotlin.bat on Windows
+    needs: scripts
+    runs-on: windows-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version: 1.5.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: '{archive-jvm,scripts-to-check}'
+          path: ${{ runner.temp }}/version
+          merge-multiple: true
+      - name: Check kotlin.bat
+        shell: bash
+        run: bun fork/windows/check-kotlin-bat.ts "$RUNNER_TEMP\\version"
+
+  macos-aarch64:
+    name: Archive for the Mac and final scripts
+    needs: [check-kotlin, check-kotlin-bat]
+    runs-on: blacksmith-6vcpu-macos-26
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    env:
+      KOTLIN_TOOLCHAIN_ARCHIVES_DIR: ${{ github.workspace }}/build/version
+      KOTLIN_TOOLCHAIN_LAST_VERSION_DIR: ${{ github.workspace }}/build/last-version
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version: 1.5.0
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: ~/Library/Caches/JetBrains/Kotlin
+          key: kotlin-macos-${{ hashFiles('kotlin', 'libs.versions.toml', '**/module.yaml') }}
+          restore-keys: kotlin-macos-
+      - name: Install GraalVM
+        run: bash fork/native/prepare-github-runner.sh
+      - name: Take the last version's archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: sh fork/release/unpack-last-version.sh macos-aarch64 "$KOTLIN_TOOLCHAIN_LAST_VERSION_DIR"
+      - name: Pack the archive
+        run: |
+          ./kotlin do buildUnpackedDistribution
+          ./kotlin do packNativeArchive
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: archive-*
+          path: ${{ env.KOTLIN_TOOLCHAIN_ARCHIVES_DIR }}
+          merge-multiple: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: scripts-to-check
+          path: build/checked-scripts
+      - name: Generate the scripts, which differ from the checked ones only in the checksum of this archive
+        run: |
+          cp build/tasks/_amper-cli_packNativeArchive@amper-distribution/*.tgz "$KOTLIN_TOOLCHAIN_ARCHIVES_DIR"
+          ./kotlin do generateReleaseScripts
+          cp build/tasks/_amper-cli_generateReleaseScripts@amper-distribution/kotlin{,.bat} "$KOTLIN_TOOLCHAIN_ARCHIVES_DIR"
+          bun fork/release/compare-scripts.ts build/checked-scripts "$KOTLIN_TOOLCHAIN_ARCHIVES_DIR"
+      - name: Build a project with the native programs
+        run: |
+          bun fork/release/check-kotlin.ts "$KOTLIN_TOOLCHAIN_ARCHIVES_DIR" \
+            --tag "$KOTLIN_TOOLCHAIN_RELEASE_TAG" --version "$KOTLIN_TOOLCHAIN_VERSION"
+      - name: Run the tests that need the native programs on a Mac
+        env:
+          KOTLIN_TOOLCHAIN_TEST_EXECUTABLES: 'true'
+        run: |
+          ./kotlin test --include-module=amper-cli-test \
+            --include-classes='*.NativeRuntimeTest' --include-classes='*.ComposeDesktopDmgTest'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: version
+          path: ${{ env.KOTLIN_TOOLCHAIN_ARCHIVES_DIR }}
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+          overwrite: true
+
+  publish:
+    name: Publish the version
+    needs: macos-aarch64
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: version
+          path: ${{ runner.temp }}/version
+      - name: Write the checksums and the notes
+        run: |
+          sh fork/release/describe-base.sh >"$RUNNER_TEMP/based-on.md"
+          cd "$RUNNER_TEMP/version"
+          sha256sum kotlin kotlin.bat "kotlin-cli-$KOTLIN_TOOLCHAIN_VERSION"-{jvm,linux-x64,macos-aarch64}.tgz >SHA256SUMS
+      - name: Check that the version is still new
+        run: sh fork/release/refuse-published-version.sh "$KOTLIN_TOOLCHAIN_VERSION"
+      - name: Attest the files
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
+        with:
+          subject-checksums: ${{ runner.temp }}/version/SHA256SUMS
+      - name: Publish the release and its tag
+        run: |
+          gh api --paginate "repos/$GH_REPO/releases" \
+            --jq '.[] | select(.draft and .tag_name == env.KOTLIN_TOOLCHAIN_RELEASE_TAG) | .id' |
+            xargs -I{} gh api --method DELETE "repos/$GH_REPO/releases/{}"
+          gh release create "$KOTLIN_TOOLCHAIN_RELEASE_TAG" --repo "$GH_REPO" --target "$GITHUB_SHA" \
+            --title "$KOTLIN_TOOLCHAIN_VERSION" --generate-notes --notes-file "$RUNNER_TEMP/based-on.md" \
+            "$RUNNER_TEMP/version"/*

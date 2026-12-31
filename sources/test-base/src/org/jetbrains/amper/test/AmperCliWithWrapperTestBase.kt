@@ -10,6 +10,7 @@ import io.opentelemetry.sdk.trace.data.SpanData
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.serialization.json.Json
+import org.jetbrains.amper.buildinfo.AmperBuild
 import org.jetbrains.amper.processes.ExitCode
 import org.jetbrains.amper.processes.ProcessInput
 import org.jetbrains.amper.processes.ProcessResult
@@ -52,8 +53,7 @@ abstract class AmperCliWithWrapperTestBase {
         wwwInterceptor = { urlPath ->
             val amperCliDistRegex = Regex("org/jetbrains/kotlin/(kotlin-)?cli/(?<version>[^/]+)/.*")
             val match = amperCliDistRegex.matchEntire(urlPath)
-            if (match != null && match.groups["version"]!!.value != "1.0-SNAPSHOT") {
-                // we only want to serve 1.0-SNAPSHOT from local m2 (and serve other versions from the real maven)
+            if (match != null && match.groups["version"]!!.value != AmperBuild.mavenVersion) {
                 WwwResult.Download(url = "https://cache-redirector.jetbrains.com/packages.jetbrains.team/maven/p/amper/amper/$urlPath")
             } else {
                 WwwResult.LocalFile

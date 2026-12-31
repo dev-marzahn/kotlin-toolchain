@@ -1,12 +1,3 @@
-import kotlinx.coroutines.runBlocking
-import org.jetbrains.amper.core.AmperUserCacheInitializationFailure
-import org.jetbrains.amper.core.AmperUserCacheRoot
-import org.jetbrains.amper.core.downloader.Downloader
-import org.jetbrains.amper.events.sink.NoopEventSink
-import org.jetbrains.amper.frontend.schema.DefaultVersions
-import org.jetbrains.amper.frontend.schema.DiscouragedDirectDefaultVersionAccess
-import org.jetbrains.amper.kotlin.native.KonanDistribution
-import org.jetbrains.amper.kotlin.native.downloadAndExtractKotlinNative
 import org.jetbrains.amper.plugins.Classpath
 import org.jetbrains.amper.plugins.Input
 import org.jetbrains.amper.plugins.Output
@@ -14,7 +5,6 @@ import org.jetbrains.amper.plugins.TaskAction
 import org.jetbrains.amper.stdlib.io.path.clean
 import java.nio.file.Path
 import kotlin.io.path.copyToRecursively
-import kotlin.io.path.createDirectories
 import kotlin.io.path.div
 
 internal const val kotlinCompilerName = "kotlin-compiler"
@@ -67,12 +57,12 @@ fun buildNativeCompiler(
             "--add-opens=java.desktop/javax.swing=ALL-UNNAMED",
             findJdkClassesWhenTheCompilerStarts,
         ),
-    ).buildInOwnFolder(kotlinCompilerName, compilersDir)
+    ).takeFromLastVersionOrBuild(kotlinCompilerName, compilersDir)
 }
 
-@OptIn(DiscouragedDirectDefaultVersionAccess::class)
 @TaskAction
 fun buildKonanCompiler(
+    @Input konanPartsDir: Path,
     @Input pluginsClasspath: Classpath,
     @Input configurationDir: Path,
     @Input sharedMetadataDir: Path,
@@ -82,39 +72,12 @@ fun buildKonanCompiler(
 
     NativeImage(
         mainClass = "org.jetbrains.kotlin.cli.utilities.MainKt",
-        classpath = konanCompilerClasspath(pluginsClasspath, DefaultVersions.kotlin),
+        classpath = listOf(KonanParts(konanPartsDir).compilerJar) + pluginsClasspath.resolvedFiles,
         configurationDir = configurationDir,
         sharedMetadataDirs = listOf(sharedMetadataDir),
         preservedPackages = preservedPsiPackages + preservedInteropPackages +
                 "org.jetbrains.kotlin.cli.common.arguments",
         classesInitializedAtBuildTime = classesInitializedAtBuildTime,
         options = compilerOptions,
-    ).buildInOwnFolder(konanCompilerName, compilersDir)
-}
-
-internal fun NativeImage.buildInOwnFolder(
-    name: String,
-    parentDir: Path,
-    environment: Map<String, String> = System.getenv(),
-) {
-    val folder = (parentDir / name).createDirectories()
-    build(folder / name, environment)
-}
-
-private fun konanCompilerClasspath(plugins: Classpath, kotlinVersion: String): List<Path> {
-    val konanDistribution = downloadKonanDistribution(kotlinVersion)
-    val compilerJar = konanDistribution.konanLibDir / "kotlin-native-compiler-embeddable.jar"
-    return listOf(compilerJar) + plugins.resolvedFiles
-}
-
-internal fun downloadKonanDistribution(kotlinVersion: String): KonanDistribution = runBlocking {
-    val distribution = context(NoopEventSink) {
-        Downloader.downloadAndExtractKotlinNative(kotlinVersion, userCacheRoot())
-    }
-    checkNotNull(distribution) { "Kotlin/Native $kotlinVersion is not available for the current platform" }
-}
-
-private fun userCacheRoot(): AmperUserCacheRoot = when (val result = AmperUserCacheRoot.fromCurrentUserResult()) {
-    is AmperUserCacheRoot -> result
-    is AmperUserCacheInitializationFailure -> error(result.defaultMessage)
+    ).takeFromLastVersionOrBuild(konanCompilerName, compilersDir)
 }

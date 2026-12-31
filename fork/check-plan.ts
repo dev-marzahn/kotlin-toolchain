@@ -10,7 +10,6 @@ export type CheckPlan = {
 
 const rulesModule = "repository-restrictions";
 const scriptsFolder = "fork/";
-const rulesOfTheNotes = "cliff.toml";
 const everyScriptTest = "./fork";
 const slowClassesTest = "./fork/slow-tests.test.ts";
 const integrationTestsFolder = "sources/test-integration/";
@@ -47,9 +46,7 @@ export function planCheck(
   const fastModulePaths = fastModules(modulePaths);
   const affectedPaths = new Set(checkedFiles.flatMap((file) => modulesAffectedBy(file, fastModulePaths)));
   return {
-    scriptTests: [
-      hasChangeIn(scriptsFolder) || checkedFiles.includes(rulesOfTheNotes) ? everyScriptTest : slowClassesTest,
-    ],
+    scriptTests: [hasChangeIn(scriptsFolder) ? everyScriptTest : slowClassesTest],
     testedModules: moduleNames([rulesModule, ...affectedPaths]),
     leftOutClasses: slowTestClasses.filter(({ modulePath }) => affectedPaths.has(modulePath)).map(({ name }) => name),
     keptTests: testsToKeep(slowTestClasses.filter(({ modulePath }) => hasChangeIn(`${modulePath}/`))),

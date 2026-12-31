@@ -9,6 +9,8 @@ type BuildMachine = {
   expectedTexts: string[];
 };
 
+const expectedTexts = ["Hello from Kotlin/JVM", "Hello from Kotlin/Native"];
+
 const buildInContainer = `
 if ! command -v curl >/dev/null; then
   apt-get -qq update
@@ -41,7 +43,7 @@ export function containerOf(image: string, project: string): BuildMachine {
       ],
       environment: process.env,
     }),
-    expectedTexts: ["Hello from Kotlin/JVM", "Hello from Kotlin/Native"],
+    expectedTexts,
   };
 }
 
@@ -51,9 +53,14 @@ export function macWithoutSettings(workspace: string): BuildMachine {
   return {
     nameOfThisHost: "127.0.0.1",
     buildWith: (downloadRoot) => ({
-      command: ["./kotlin", "run", "-m", "jvm-app"],
-      environment: { HOME: home, PATH: "/usr/bin:/bin", KOTLIN_CLI_DOWNLOAD_ROOT: downloadRoot },
+      command: ["sh", "-euc", "./kotlin run -m jvm-app; ./kotlin run -m macos-app"],
+      environment: {
+        HOME: home,
+        PATH: "/usr/bin:/bin",
+        KOTLIN_CLI_DOWNLOAD_ROOT: downloadRoot,
+        KOTLIN_CLI_RUNTIME: "native",
+      },
     }),
-    expectedTexts: ["has no executables for the Mac and runs on the JVM", "Hello from Kotlin/JVM"],
+    expectedTexts,
   };
 }

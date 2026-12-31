@@ -1,8 +1,9 @@
 package org.jetbrains.amper.cli.test.android
 
 import org.jetbrains.amper.cli.test.CliTestBase
-import org.jetbrains.amper.cli.test.utils.noJvmToFallBackTo
+import org.jetbrains.amper.cli.test.utils.javaHomeOfTestedDistribution
 import org.jetbrains.amper.cli.test.utils.runSlowTest
+import org.jetbrains.amper.test.EXECUTABLES_TAG
 import org.jetbrains.amper.test.AmperCliResult
 import org.junit.jupiter.api.Tag
 import kotlin.io.path.div
@@ -15,6 +16,7 @@ private val PRINTED_PROBLEM = Regex(
 )
 
 @Tag("cli-test-group-android")
+@Tag(EXECUTABLES_TAG)
 class AndroidLintCheckTest : CliTestBase() {
 
     @Test
@@ -48,7 +50,7 @@ class AndroidLintCheckTest : CliTestBase() {
         "check", "lint", "-m", "app", "-v", variant,
         expectedExitCode = expectedExitCode,
         assertEmptyStdErr = expectedExitCode == 0,
-        amperJavaHomeMode = noJvmToFallBackTo,
+        amperJavaHomeMode = javaHomeOfTestedDistribution,
         configureAndroidHome = true,
     )
 

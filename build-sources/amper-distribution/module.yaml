@@ -32,3 +32,4 @@ dependencies:
 
 test-dependencies:
   - //sources/test-base
+  - $libs.junit.jupiter.params

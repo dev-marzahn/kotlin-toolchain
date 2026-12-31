@@ -19,6 +19,7 @@ import org.jetbrains.amper.frontend.schema.MinVersions
 import org.jetbrains.amper.test.AmperCliResult
 import org.jetbrains.amper.test.MacOnly
 import org.jetbrains.amper.test.MacOrLinuxOnly
+import org.jetbrains.amper.test.NeedsExecutables
 import org.jetbrains.amper.test.WindowsOnly
 import org.jetbrains.amper.test.assertEqualsWithDiff
 import org.jetbrains.amper.test.spans.assertEachKotlinNativeCompilationSpan
@@ -358,6 +359,7 @@ class AmperBuildTest : CliTestBase() {
     private fun String.jsonEscaped(): String = Json.encodeToString(this).removeSurrounding("\"")
 
     @Test
+    @NeedsExecutables
     fun `dependents are only recompiled when the ABI of their dependency changes`() = runSlowTest {
         val projectDir = testProject("incremental-compilation")
         projectDir.resolve("common.module-template.yaml")
@@ -384,6 +386,7 @@ class AmperBuildTest : CliTestBase() {
     }
 
     @Test
+    @NeedsExecutables
     fun `an edit only compiles the affected files with the bundled compiler`() = runSlowTest {
         val projectDir = testProject("incremental-compilation")
         projectDir.resolve("common.module-template.yaml")

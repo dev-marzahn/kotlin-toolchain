@@ -1,8 +1,9 @@
 package org.jetbrains.amper.cli.test.android
 
 import org.jetbrains.amper.cli.test.CliTestBase
-import org.jetbrains.amper.cli.test.utils.noJvmToFallBackTo
+import org.jetbrains.amper.cli.test.utils.javaHomeOfTestedDistribution
 import org.jetbrains.amper.cli.test.utils.runSlowTest
+import org.jetbrains.amper.test.EXECUTABLES_TAG
 import org.jetbrains.amper.processes.output.ProcessOutputMode
 import org.jetbrains.amper.processes.runProcess
 import org.jetbrains.amper.test.processes.checkExitCodeIsZero
@@ -17,6 +18,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 @Tag("cli-test-group-android")
+@Tag(EXECUTABLES_TAG)
 class AndroidVariantsTest : CliTestBase() {
 
     @Test
@@ -27,7 +29,7 @@ class AndroidVariantsTest : CliTestBase() {
         val result = runCli(
             projectDir,
             "build", "--variant=debug", "--variant=release", "--variant=smoke",
-            amperJavaHomeMode = noJvmToFallBackTo,
+            amperJavaHomeMode = javaHomeOfTestedDistribution,
             configureAndroidHome = true,
         )
 

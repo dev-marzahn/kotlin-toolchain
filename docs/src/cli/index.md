@@ -13,9 +13,8 @@ SDKMAN and the IDE install JetBrains' version instead.
 
 A project contains two scripts, `kotlin` for macOS and Linux and `kotlin.bat` for Windows. Each names one version of the
 fork, which it downloads on its first run. Commit both. The commands below take them from the newest release on
-[the fork's releases page](https://github.com/dev-marzahn/kotlin-toolchain/releases). If the page lists only a canary or a
-nightly, there is no release yet: replace `latest/download` in the commands with `download/nightly` or `download/canary`,
-and read [which version to use](#which-version-to-use) first.
+[the fork's releases page](https://github.com/dev-marzahn/kotlin-toolchain/releases). They work once the page lists a
+release.
 
 ### In a new project
 
@@ -72,31 +71,20 @@ If your shell doesn't find `kotlin`, add `~/.local/bin` to your `PATH`. On Windo
 your `PATH`. In a project that has its own scripts, `kotlin` uses
 [the version that they name](provisioning.md#project-local-version-detection).
 
-### Which version to use
+### Choosing a version
 
-| Version | What it is | How long you can download it |
-| --- | --- | --- |
-| Release, such as `100.0.0` | a nightly that was chosen and built again as a release | it stays |
-| Nightly | the state of the fork that passed all nightly tests | until the next nightly |
-| Canary | the state of the fork after its latest merge, without the nightly tests | until the next canary |
-
-Use a release in a project. Use a nightly or a canary only to try something: the next one replaces it, and a project that
-names the old one then stops building on every machine that hasn't downloaded it, such as a new computer or CI.
-
-The scripts of a release name that release, also if you got them from `latest`. For a particular release, replace
-`latest/download` with its tag, such as `download/v100.0.0`. To change the version later, see
-[Updating](#updating-the-kotlin-toolchain-to-a-newer-version).
+The scripts of a release name that release, also if you got them from `latest`. A project therefore stays on its version
+until you change it. For a particular release, replace `latest/download` with its tag, such as `download/v100.0.0`. To
+change the version later, see [Updating](#updating-the-kotlin-toolchain-to-a-newer-version).
 
 ### Systems
 
-Releases, nightlies and canaries run on the same systems:
-
 | System | How the CLI runs |
 | --- | --- |
+| macOS on Apple Silicon | as a native executable, with native compilers |
 | Linux x64 with glibc 2.34 or newer, such as Red Hat Enterprise Linux 9 or Ubuntu 22.04 | as a native executable, with native compilers |
 | Linux x64 with an older glibc | on the JVM |
-| macOS | on the JVM; the fork has no executables for the Mac |
-| Windows, and Linux on ARM64 | on the JVM |
+| Windows, macOS on Intel, and Linux on ARM64 | on the JVM |
 
 The script downloads the Java that it needs. That Java needs glibc, so the CLI doesn't start on a Linux without it, such as
 Alpine.
@@ -126,11 +114,11 @@ Get-Content SHA256SUMS
 Get-FileHash kotlin, kotlin.bat | Format-List
 ```
 
-GitHub also attests the files of a release, but not those of a nightly or a canary. With the
-[GitHub CLI](https://cli.github.com), after `gh auth login`, this shows whether the fork's workflow published a file:
+GitHub also attests the scripts and archives of a release. With the [GitHub CLI](https://cli.github.com), after
+`gh auth login`, this shows whether the fork's workflow published a file:
 
 ```shell
-gh attestation verify kotlin --repo dev-marzahn/kotlin-toolchain --signer-repo dev-marzahn/conventions
+gh attestation verify kotlin --repo dev-marzahn/kotlin-toolchain
 ```
 
 ### Licenses
@@ -140,7 +128,7 @@ under their licenses:
 
 - `NOTICE.txt` and the folder `licenses` in the archive name them and contain their texts.
 - `CHANGES.txt` says what the fork changed.
-- The native executables for Linux contain parts of Oracle GraalVM, under the GraalVM Free Terms and Conditions. You may
+- The native executables contain parts of Oracle GraalVM, under the GraalVM Free Terms and Conditions. You may
   pass them on only free of charge and under the same terms.
 
 **iOS apps need a library that isn't open source.** To build one, the CLI downloads JetBrains' Xcode library from JetBrains'
@@ -244,7 +232,7 @@ You should now have tab completion available for Kotlin CLI subcommands, options
 
 ## Updating the Kotlin Toolchain to a newer version
 
-Run `kotlin update` in a project to replace its `kotlin` and `kotlin.bat` scripts with those of the newest stable release.
+Run `kotlin update` in a project to replace its `kotlin` and `kotlin.bat` scripts with those of the newest release.
 Outside a project, or with `--self`, the command updates the script that runs it instead, usually your globally installed
 `kotlin`.
 
@@ -252,13 +240,7 @@ The command looks for versions among [this fork's releases](https://github.com/d
 never installs a version that JetBrains published. If the release you ask for doesn't exist, the command says so and changes
 nothing.
 
-To choose another version, use one of these options:
-
-- `--target-version 100.0.0` installs that release, which can also be an older one.
-- `--dev` installs the current nightly. The next nightly replaces it, and the old one can then no longer be downloaded: the
-  project still builds on machines that already have it, but not on others.
-
-Without either option, a project on a nightly goes to the newest stable release, even if that is older than the nightly.
+With `--target-version 100.0.0`, the command installs that release, which can also be an older one.
 
 The command runs the new version once before it replaces the scripts. If the download or that run fails, the scripts stay
 as they are.

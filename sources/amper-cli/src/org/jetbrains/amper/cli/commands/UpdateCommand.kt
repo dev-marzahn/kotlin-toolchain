@@ -6,7 +6,6 @@ package org.jetbrains.amper.cli.commands
 
 import com.github.ajalt.clikt.core.Context
 import com.github.ajalt.clikt.core.terminal
-import com.github.ajalt.clikt.parameters.groups.default
 import com.github.ajalt.clikt.parameters.groups.mutuallyExclusiveOptions
 import com.github.ajalt.clikt.parameters.groups.single
 import com.github.ajalt.clikt.parameters.options.convert
@@ -87,22 +86,16 @@ internal class UpdateCommand : AmperSubcommand(name = "update") {
     private val downloadRoot by option(
         "-r", "--repository",
         help = "The URL to download releases from instead of GitHub. It has a folder for each release, named like its " +
-                "tag, and a folder 'latest' with the scripts of the newest stable release. If the URL ends in " +
+                "tag, and a folder 'latest' with the scripts of the newest release. If the URL ends in " +
                 "'/download', these scripts are in 'latest/download' next to that folder, as on GitHub.",
     )
         .convert { DownloadRoot(it, customizedBy = "--repository") }
         .defaultLazy(defaultForHelp = GITHUB_DOWNLOAD_ROOT) { DownloadRoot.fromEnvironment() }
 
-    private val desiredRelease by mutuallyExclusiveOptions(
-        option("--dev", help = "Use the current nightly instead of the newest stable release. The next nightly replaces it.")
-            .flag()
-            .convert { DesiredRelease.Nightly },
-        // avoid --version to avoid confusion with the "./kotlin --version" command
-        option("--target-version", help = "The specific release to update to. By default, the newest stable release is used.")
-            .convert { DesiredRelease.Version(it) },
+    private val targetVersion by option(
+        "--target-version",
+        help = "The specific release to update to. By default, the newest release is used.",
     )
-        .single() // fail if both --dev and --target-version are used at the same time
-        .default(DesiredRelease.NewestStable)
 
     private val create by option("-c", "--create", help = "Create the Kotlin wrappers if they don't exist yet")
         .flag()
@@ -139,15 +132,12 @@ internal class UpdateCommand : AmperSubcommand(name = "update") {
         terminal.println("Downloading Kotlin wrapper scripts...")
         val scripts = spanBuilder("Download wrapper scripts").use {
             ForkReleases(downloadRoot,scriptsCache = commonOptions.sharedCachesRoot.downloadCache)
-                .fetchScripts(desiredRelease)
+                .fetchScripts(targetVersion?.let(DesiredRelease::Version) ?: DesiredRelease.Newest)
         }
         val version = scripts.version
         val newBashWrapperPath = scripts.sh.apply { setReadExecPermissions() }
         val newBatWrapperPath = scripts.bat.apply { setReadExecPermissions() }
         terminal.println("Download complete.")
-        if (desiredRelease == DesiredRelease.Nightly) {
-            terminal.println("The current nightly is ${terminal.theme.info(version)}. The next nightly replaces it, and this one can then no longer be downloaded.")
-        }
 
         val (targetShPath = sh, targetBatPath = bat) = targetWrappers
         if ((targetShPath == null || targetShPath.isUpToDate(newBashWrapperPath)) &&

@@ -43,7 +43,7 @@ object LocalAmperPublication {
             FileMutexGroup.Default.withDoubleLock(lockFile) {
                 publishWithCheckoutWrapper(
                     monikerString = "publish distribution",
-                    args = ["do", "-m", "amper-cli", "uploadAmperDistributionLocal"],
+                    args = ["do", "-m", "amper-cli", publishTestedDistribution],
                 )
             }
         }

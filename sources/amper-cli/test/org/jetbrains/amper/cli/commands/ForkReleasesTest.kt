@@ -30,7 +30,7 @@ class ForkReleasesTest {
 
     @ParameterizedTest
     @ValueSource(strings = ["https://github.com/dev-marzahn/kotlin-toolchain/releases", "https://proxy.example/releases"])
-    fun `the newest stable release is the one that GitHub calls latest, also behind a proxy`(releasesPage: String) = runTestWithMdc {
+    fun `the newest release is the one that GitHub calls latest, also behind a proxy`(releasesPage: String) = runTestWithMdc {
         val scripts = generateScripts()
         val answers = mapOf(
             "$releasesPage/latest/download/kotlin" to scripts.getValue("kotlin"),
@@ -38,7 +38,7 @@ class ForkReleasesTest {
         )
 
         val fetched = releasesAnswering("$releasesPage/download") { respond(answers.getValue(it.url.toString())) }
-            .fetchScripts(DesiredRelease.NewestStable)
+            .fetchScripts(DesiredRelease.Newest)
 
         assertEquals("100.1.0", fetched.version)
     }
@@ -60,7 +60,7 @@ class ForkReleasesTest {
             respond(scripts.getValue(request.url.segments.last()).replace("v100.1.0", "v100 1 0"))
         }
 
-        val error = assertFailsWith<UserReadableError> { releases.fetchScripts(DesiredRelease.NewestStable) }
+        val error = assertFailsWith<UserReadableError> { releases.fetchScripts(DesiredRelease.Newest) }
 
         assertContains(error.message, "is not a script of the Kotlin Toolchain")
         assertContains(error.message, "v100 1 0")
@@ -70,9 +70,9 @@ class ForkReleasesTest {
     fun `without a network the message names the address and the cause`() = runTestWithMdc {
         val releases = releasesAnswering { throw UnknownHostException("github.com") }
 
-        val error = assertFailsWith<UserReadableError> { releases.fetchScripts(DesiredRelease.Nightly) }
+        val error = assertFailsWith<UserReadableError> { releases.fetchScripts(DesiredRelease.Version("100.0.0")) }
 
-        assertContains(error.message, "https://github.com/dev-marzahn/kotlin-toolchain/releases/download/nightly/kotlin")
+        assertContains(error.message, "https://github.com/dev-marzahn/kotlin-toolchain/releases/download/v100.0.0/kotlin")
         assertContains(error.message, "UnknownHostException: github.com")
     }
 

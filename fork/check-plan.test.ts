@@ -56,9 +56,8 @@ test.each([
   expect(plan(file).testedModules).toEqual(["repository-restrictions"]);
 });
 
-test("a change to a script or to the rules of the notes runs all tests of the scripts, any other only the one of the slow classes", () => {
+test("a change to a script under fork/ runs all tests of the scripts, any other only the one of the slow classes", () => {
   expect(plan("fork/check.ts").scriptTests).toEqual(["./fork"]);
-  expect(plan("cliff.toml").scriptTests).toEqual(["./fork"]);
   expect(plan("sources/core/src/A.kt").scriptTests).toEqual(["./fork/slow-tests.test.ts"]);
 });
 

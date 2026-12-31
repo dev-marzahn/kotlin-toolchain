@@ -17,14 +17,27 @@ tasks:
       introduction: ${project.rootDir}/CHANGES.txt
       statement: ${taskOutputDir}/CHANGES.txt
 
+  copyKonanParts:
+    action: !copyKonanParts
+      konanPartsDir: ${taskOutputDir}/konan
+
   collectNativeNotices:
     action: !collectNativeNotices
       compilerClasspath: ${pluginSettings.nativeCompiler.classpath}
       konanPluginsClasspath: ${pluginSettings.konanCompiler.classpath}
+      konanPartsDir: ${tasks.copyKonanParts.action.konanPartsDir}
       ourLicenseFile: ${project.rootDir}/LICENSE.txt
       outputDir: ${taskOutputDir}/notices
 
   build:
+    action: !buildDist
+      distribution:
+        cliTgz: ${taskOutputDir}/cli.tgz
+        wrappersDir: ${taskOutputDir}/wrappers
+        installersDir: ${taskOutputDir}/installers
+      unpackedDistDir: ${tasks.buildUnpacked.action.outputDir}
+
+  buildWithExecutables:
     action: !buildDist
       distribution:
         cliTgz: ${taskOutputDir}/cli.tgz
@@ -49,6 +62,7 @@ tasks:
 
   buildKonanCompiler:
     action: !buildKonanCompiler
+      konanPartsDir: ${tasks.copyKonanParts.action.konanPartsDir}
       pluginsClasspath: ${pluginSettings.konanCompiler.classpath}
       configurationDir: ${pluginSettings.konanCompiler.configurationDir}
       sharedMetadataDir: ${pluginSettings.nativeCompiler.configurationDir}/kotlin
@@ -82,10 +96,22 @@ tasks:
       distribution: ${tasks.build.action.distribution}
       licenseFile: ${project.rootDir}/LICENSE.txt
 
+  buildSdkmanArchiveWithExecutables:
+    action: !buildSdkmanArchive
+      archive: ${taskOutputDir}/kotlin-cli-sdkman.zip
+      distribution: ${tasks.buildWithExecutables.action.distribution}
+      licenseFile: ${project.rootDir}/LICENSE.txt
+
   uploadLocal:
     action: !uploadDist
       distribution: ${tasks.build.action.distribution}
       sdkmanArchive: ${tasks.buildSdkmanArchive.action.archive}
+      repository: maven-local
+
+  uploadLocalWithExecutables:
+    action: !uploadDist
+      distribution: ${tasks.buildWithExecutables.action.distribution}
+      sdkmanArchive: ${tasks.buildSdkmanArchiveWithExecutables.action.archive}
       repository: maven-local
 
   upload:
@@ -120,6 +146,9 @@ commands:
 
   - name: uploadAmperDistributionLocal
     performedBy: uploadLocal
+
+  - name: uploadNativeDistributionLocal
+    performedBy: uploadLocalWithExecutables
 
   - name: buildUnpackedDistribution
     performedBy: buildUnpacked

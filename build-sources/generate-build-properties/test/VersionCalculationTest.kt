@@ -29,22 +29,15 @@ class VersionCalculationTest {
     }
 
     @Test
-    fun `a canary's version keeps its build number out of the user agent`() {
-        assertEquals("100.0.0", extractVersionForUserAgent("100.0.0+5.abc1234"))
-    }
-
-    @Test
     fun `a version that would break download addresses is refused`() {
-        listOf("100.0", "v100.0.0", "100.0.0-dev-5", "100.0.0+5", "100.0.0 ").forEach { version ->
+        ["100.0", "v100.0.0", "100.0.0-dev-5", "100.0.0+5.abc1234", "100.0.0 "].forEach { version ->
             assertFailsWith<IllegalArgumentException>(version) { versionGivenFromOutside(version) }
         }
     }
 
     @Test
-    fun `a release's and a canary's version are taken as given`() {
-        listOf("100.0.0", "100.0.0+5.abc1234").forEach { version ->
-            assertEquals(version, versionGivenFromOutside(version))
-        }
+    fun `a release's version is taken as given`() {
+        assertEquals("100.0.0", versionGivenFromOutside("100.0.0"))
     }
 
     @Test

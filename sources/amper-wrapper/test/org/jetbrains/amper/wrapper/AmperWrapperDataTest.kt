@@ -18,14 +18,7 @@ class AmperWrapperDataTest {
     @Test
     fun `both scripts tell which release they pin`() {
         assertPinsSurviveGeneration(
-            GitHubRelease(tag = "canary", macosAarch64Sha256 = "a".repeat(64), linuxX64Sha256 = "b".repeat(64))
-        )
-    }
-
-    @Test
-    fun `both scripts tell that a version has no executables for the Mac`() {
-        assertPinsSurviveGeneration(
-            GitHubRelease(tag = "canary", macosAarch64Sha256 = null, linuxX64Sha256 = "b".repeat(64))
+            GitHubRelease(tag = "v100.0.0", macosAarch64Sha256 = "a".repeat(64), linuxX64Sha256 = "b".repeat(64))
         )
     }
 
@@ -67,12 +60,12 @@ class AmperWrapperDataTest {
     private fun assertPinsSurviveGeneration(release: GitHubRelease?) {
         AmperWrappers.generate(
             targetDir = folder,
-            amperVersion = "100.0.0+5.abc1234",
+            amperVersion = "100.0.0",
             amperDistTgzSha256 = "c".repeat(64),
             release = release,
         )
         listOf("kotlin", "kotlin.bat").map { AmperWrapperData.parse(folder / it) }.forEach { script ->
-            assertEquals("100.0.0+5.abc1234", script.version)
+            assertEquals("100.0.0", script.version)
             assertEquals("c".repeat(64), script.sha256)
             assertEquals(release, script.release)
         }
