@@ -31,6 +31,8 @@ dependencies:
   - $libs.slf4j.api
 
 test-dependencies:
+  - $libs.junit.jupiter.params
+  - $libs.xz
   - //sources/test-base
   - //sources/libraries/stdlib-extended
   - $libs.opentelemetry.sdkTesting

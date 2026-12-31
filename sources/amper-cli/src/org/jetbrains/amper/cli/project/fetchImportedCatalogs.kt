@@ -67,6 +67,7 @@ private suspend fun ImportedCatalog.fetch(userCacheRoot: AmperUserCacheRoot): Ve
         extension = "toml",
         repository = with(ModuleDependencies) { resolutionRepository.toRepository() },
         userCacheRoot = userCacheRoot,
+        trustCheck = null,
     )
     return when (result) {
         is PublishedFileResult.Fetched -> readFetchedFile(result.path)
@@ -94,6 +95,8 @@ private fun ImportedCatalog.reportFailure(failure: PublishedFileResult.Failure) 
                 ProjectDiagnosticId.CatalogChecksumNotConfirmed,
                 "imported.catalog.checksum.not.confirmed",
             )
+        is PublishedFileResult.Refused ->
+            Triple(coordinates, ProjectDiagnosticId.CatalogRefused, "imported.catalog.refused")
     }
     reportBundleError(
         source = mistake.asBuildProblemSource(),

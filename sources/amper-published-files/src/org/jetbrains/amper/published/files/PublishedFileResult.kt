@@ -31,4 +31,10 @@ sealed interface PublishedFileResult {
         override val repository: Repository,
         override val reason: String,
     ) : Failure
+
+    data class Refused(
+        override val coordinates: MavenCoordinates,
+        override val repository: Repository,
+        override val reason: String,
+    ) : Failure
 }

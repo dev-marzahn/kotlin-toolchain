@@ -15,6 +15,7 @@ enum class ProjectDiagnosticId : DiagnosticId {
     CatalogNameInvalid,
     CatalogNameTaken,
     CatalogNotInRepository,
+    CatalogRefused,
     CatalogRepositoryUnavailable,
     CatalogVersionNotExact,
     DoubleStarNotSupportedInGlobs,

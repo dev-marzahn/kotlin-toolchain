@@ -28,9 +28,12 @@ internal class CollectingDiagnosticReporter : DiagnosticReporter {
     override fun getMessages() = diagnostics.toList()
 
     override fun suppress(suppressMessageBuilder: (List<Message>) -> Message) {
-        val suppressedMessages = diagnostics.toList()
+        val [suppressedMessages, keptMessages] = diagnostics.partition { it.canBeSuppressed }
         reset()
-        diagnostics.add(suppressMessageBuilder(suppressedMessages))
+        diagnostics.addAll(keptMessages)
+        if (suppressedMessages.isNotEmpty() || keptMessages.isEmpty()) {
+            diagnostics.add(suppressMessageBuilder(suppressedMessages))
+        }
     }
 
     override fun reset() {

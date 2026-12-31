@@ -24,6 +24,7 @@ internal fun SimpleDiagnosticDescriptor.asMessage(
     overrideSeverity: Severity? = null,
     childMessages: List<Message> = emptyList(),
     preventCaching: Boolean = false,
+    canBeSuppressed: Boolean = true,
 ): SimpleMessage = SimpleMessage(
     text = DependencyResolutionBundle.message(id, *messageArgs),
     extra = extra ?: "",
@@ -32,7 +33,8 @@ internal fun SimpleDiagnosticDescriptor.asMessage(
     throwable = exception,
     childMessages = childMessages,
     id = id,
-    preventCaching = preventCaching
+    preventCaching = preventCaching,
+    canBeSuppressed = canBeSuppressed,
 )
 
 object DependencyResolutionDiagnostics {
