@@ -1,0 +1,6 @@
+dependencies:
+  - $company.kotlinx.coroutines.core
+
+settings:
+  kotlin:
+    version: $company.versions.kotlin
