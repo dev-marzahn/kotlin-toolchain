@@ -3,6 +3,49 @@ description: An exhaustive reference of the project file format.
 ---
 # Project file reference
 
+## `catalogs`
+
+The `catalogs` section imports version catalogs that are published to a Maven repository.
+Read more about [imported catalogs](../user-guide/dependencies.md#imported-catalogs).
+
+Each key is the name of a catalog. Module files and templates use its libraries as `$<name>.<key>` and its versions as
+`$<name>.versions.<key>`. A name:
+
+- starts with a letter, and contains only letters, digits, `-` and `_`
+- can't be `libs`, which is the [project catalog](../user-guide/dependencies.md#project-catalog)
+- can't be `compose`, `kotlin`, `ktor` or `spring`, which are the
+  [toolchain catalogs](../user-guide/dependencies.md#toolchain-catalogs), even if the project doesn't use them
+
+Each catalog has the following attributes:
+
+| Attribute                      | Required | Description                                                                                                                                                              |
+|--------------------------------|----------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `from: string`                 | yes      | The Maven coordinates of the catalog, as `groupId:artifactId:version`. The version has to be exact: ranges, `1.+`, `latest.release` and `-SNAPSHOT` versions are errors. |
+| `repository: string \| object` | yes      | The Maven repository that contains the catalog: its URL, or an object with `url` and `credentials`, as in the [`repositories` of a module](module.md#repositories).      |
+
+The other attributes of a module's repository, `id`, `publish` and `resolve`, have no effect here.
+
+Examples:
+
+```yaml title="Short form"
+catalogs:
+  company:
+    from: com.example:company-catalog:1.2.0
+    repository: https://repo.example.com/maven
+```
+
+```yaml title="Specifying credentials"
+catalogs:
+  company:
+    from: com.example:company-catalog:1.2.0
+    repository:
+      url: https://repo.example.com/maven
+      credentials:
+        file: local.properties
+        usernameKey: my.username
+        passwordKey: my.password
+```
+
 ## `modules`
 
 The `modules` section defines which modules are part of this Kotlin project.

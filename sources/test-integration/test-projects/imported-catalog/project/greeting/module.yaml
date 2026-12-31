@@ -1,0 +1,8 @@
+product: jvm/lib
+
+apply:
+  - ../common.module-template.yaml
+
+dependencies:
+  - bom: $company.junit.bom
+  - $company.junit.platform.launcher

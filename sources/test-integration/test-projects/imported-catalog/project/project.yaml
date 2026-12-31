@@ -1,0 +1,12 @@
+modules:
+  - app
+  - build-info
+  - greeting
+
+plugins:
+  - ./build-info
+
+catalogs:
+  company:
+    from: com.example:company-catalog:CATALOG_VERSION
+    repository: REPOSITORY_URL

@@ -1,0 +1,10 @@
+tasks:
+  generateBuildInfo:
+    action: !com.example.build.info.generateBuildInfo
+      serverVersion: ${pluginSettings.serverVersion}
+      directory: ${taskOutputDir}
+
+generated:
+  sources:
+    - language: kotlin
+      directory: ${tasks.generateBuildInfo.action.directory}

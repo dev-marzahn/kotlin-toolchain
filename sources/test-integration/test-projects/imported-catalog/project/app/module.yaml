@@ -1,0 +1,13 @@
+product: jvm/app
+
+apply:
+  - ../common.module-template.yaml
+
+dependencies:
+  - ../greeting
+  - $libs.kotlinx.datetime
+
+plugins:
+  build-info:
+    enabled: true
+    serverVersion: $company.versions.server
