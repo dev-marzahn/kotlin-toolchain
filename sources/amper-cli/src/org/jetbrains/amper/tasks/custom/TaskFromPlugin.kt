@@ -22,6 +22,8 @@ import org.jetbrains.amper.frontend.plugins.GeneratedPathKind
 import org.jetbrains.amper.frontend.plugins.TaskFromPluginDescription
 import org.jetbrains.amper.frontend.plugins.generated.ShadowCompilationArtifact
 import org.jetbrains.amper.incrementalcache.IncrementalCache
+import org.jetbrains.amper.plugins.runner.PluginTaskEvent
+import org.jetbrains.amper.plugins.runner.PluginTaskRequest
 import org.jetbrains.amper.tasks.EmptyTaskResult
 import org.jetbrains.amper.tasks.artifacts.CinteropDefFileArtifact
 import org.jetbrains.amper.tasks.artifacts.JvmResourcesDirArtifact
@@ -34,13 +36,9 @@ import org.jetbrains.amper.tasks.jvm.JvmMergedClassesTask
 import org.jetbrains.amper.tasks.jvm.JvmRuntimeClasspathTask
 import org.jetbrains.amper.telemetry.spanBuilder
 import org.jetbrains.amper.telemetry.use
-import org.jetbrains.amper.util.StandardStreamsCapture
 import org.slf4j.LoggerFactory
-import java.lang.reflect.InvocationTargetException
-import java.net.URLClassLoader
 import java.nio.file.Path
 import kotlin.io.path.exists
-import kotlin.reflect.jvm.kotlinFunction
 
 internal class TaskFromPlugin(
     val module: AmperModule,
@@ -48,6 +46,7 @@ internal class TaskFromPlugin(
     val buildOutputRoot: AmperBuildOutputRoot,
     val incrementalCache: IncrementalCache,
     val terminal: Terminal,
+    private val pluginTaskProcesses: PluginTaskProcesses,
     private val compilationResults: Map<ShadowCompilationArtifact, CompilationArtifactDependency>,
     private val runtimeClasspathDependency: TaskDependency<JvmRuntimeClasspathTask.Result>,
 ) : ArtifactTask<EmptyTaskResult> {
@@ -158,22 +157,19 @@ internal class TaskFromPlugin(
         return EmptyTaskResult
     }
 
+    context(_: TaskGraphExecutionContext)
     private suspend fun doExecuteTaskAction(
         taskRuntimeClasspath: List<Path>,
     ) {
-        // TODO: Cache the classloader per plugin?
-        val classLoader = URLClassLoader(
-            taskName.id.value,
-            taskRuntimeClasspath.map { it.toUri().toURL() }.toTypedArray(),
-            ClassLoader.getPlatformClassLoader(),
-        )
-
-        val actionFacade = classLoader.loadClass(description.actionClassJvmName)
-        val actionMethod = actionFacade.methods.first { it.name == description.actionFunctionJvmName }.kotlinFunction!!
-        val marshaller = ValueMarshaller(classLoader)
-        val argumentsMap = description.actionArguments.refinedChildren.entries.associateBy(
-            keySelector = { [name, _] -> actionMethod.parameters.first { it.name == name } },
-            valueTransform = { [_, kv] -> marshaller.marshallValue(kv.value) },
+        val values = PluginValues()
+        val arguments = description.actionArguments.refinedChildren.mapValues { [_, argument] -> values.add(argument.value) }
+        val request = PluginTaskRequest(
+            taskId = taskName.id.value,
+            classpath = taskRuntimeClasspath,
+            actionClassName = description.actionClassJvmName,
+            actionFunctionName = description.actionFunctionJvmName,
+            arguments = arguments,
+            values = values.values,
         )
 
         spanBuilder("Run task '${description.name}' from plugin '${description.pluginId.value}'")
@@ -182,31 +178,20 @@ internal class TaskFromPlugin(
             .setAttribute("pluginId", description.pluginId.value)
             .setAttribute("action", description.actionFunctionJvmName)
             .use {
-                val currentThread = Thread.currentThread()
-                val oldClassloader = currentThread.contextClassLoader
-                try {
-                    currentThread.contextClassLoader = classLoader
-                    StandardStreamsCapture.capturing(
-                        onStderrLine = { logger.error("${tagForLogs()} $it") },
-                        onStdoutLine = {
-                            logger.infoNoConsole(it)
-                            val fullTaskId = terminal.theme.muted(tagForLogs())
-                            terminal.println("$fullTaskId $it")
-                        },
-                    ) {
-                        actionMethod.callBy(argumentsMap)
-                    }
-                } catch (e: InvocationTargetException) {
-                    val targetException = e.targetException
-                    context(classLoader) {
-                        elideSystemStackTracePart(targetException)
-                    }
-
-                    userReadableError(targetException.stackTraceToString())
-                } finally {
-                    currentThread.contextClassLoader = oldClassloader
-                }
+                val finished = pluginTaskProcesses.run(request, ::printOutput)
+                finished.failure?.let { userReadableError(it) }
             }
+    }
+
+    private fun printOutput(event: PluginTaskEvent.OutputLine) {
+        when (event) {
+            is PluginTaskEvent.StderrLine -> logger.error("${tagForLogs()} ${event.line}")
+            is PluginTaskEvent.StdoutLine -> {
+                logger.infoNoConsole(event.line)
+                val fullTaskId = terminal.theme.muted(tagForLogs())
+                terminal.println("$fullTaskId ${event.line}")
+            }
+        }
     }
 
     // TODO revisit how we present this
@@ -224,29 +209,3 @@ internal class TaskFromPlugin(
         ),
     )
 }
-
-/**
- * We do not include the "system" part of the stack trace, only the user-code part.
- */
-context(userCodeClassLoader: ClassLoader)
-private fun elideSystemStackTracePart(throwable: Throwable) {
-    val stackTrace = throwable.stackTrace.toList()
-
-    // Remove the "system" part of the stacktrace - it is of no interest to the user.
-    throwable.stackTrace = stackTrace.subList(
-        fromIndex = 0,
-        toIndex = stackTrace.indexOfLast { it.classLoaderName == userCodeClassLoader.name } + 1,
-    ).map { it.withoutClassloaderName() }.toTypedArray()
-
-    throwable.cause?.let { elideSystemStackTracePart(it) }
-}
-
-private fun StackTraceElement.withoutClassloaderName() = StackTraceElement(
-    /* classLoaderName = */ null,  // remove the classloader name
-    /* moduleName = */ moduleName,
-    /* moduleVersion = */ moduleVersion,
-    /* declaringClass = */ className,
-    /* methodName = */ methodName,
-    /* fileName = */ fileName,
-    /* lineNumber = */lineNumber,
-)

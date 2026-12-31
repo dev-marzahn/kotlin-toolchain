@@ -2,7 +2,7 @@
  * Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
  */
 
-package org.jetbrains.amper.util
+package org.jetbrains.amper.plugins.runner
 
 import java.io.ByteArrayOutputStream
 import java.io.FilterOutputStream
@@ -15,7 +15,7 @@ import kotlin.contracts.contract
 /**
  * Helper to capture the [System.`in`]/[System.err] output in a given context. See [capturing].
  */
-object StandardStreamsCapture {
+internal object StandardStreamsCapture {
     private val outStream by lazy {
         InterceptingOutputStream(System.out).also { System.setOut(PrintStreamWithUnlockedAutoFlush(it)) }
     }

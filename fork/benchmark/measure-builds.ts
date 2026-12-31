@@ -9,10 +9,12 @@ import type { Process } from "./processTree";
 import { smallestProject } from "./testProject";
 import { type KotlinRun, Workspace } from "./workspace";
 
-const usage = `Usage: bun fork/benchmark/measure-builds.ts <kotlin> <clean|edit|test> [options]
+const usage = `Usage: bun fork/benchmark/measure-builds.ts <kotlin> <clean|no-change|edit|test|check> [options]
 
-Measures builds of the test project: a clean build, a build after an edit of
-one function body, or the tests. Every copy is built once before it is measured.
+Measures builds of the test project: a clean build, a build without a change, a
+build after an edit of one function body, the tests, or the check of a plugin
+after such an edit, which needs --with-plugin. Every copy is built once before
+it is measured.
 Exits with 1 when a build fails or leaves a process running, or when free
 memory runs low.
 The whole log of a failed build is kept in the temp folder.
@@ -20,19 +22,25 @@ The whole log of a failed build is kept in the temp folder.
   <kotlin>            the launcher of the toolchain to measure
   --copies 1,2,4      how many copies to build at once, one line each (default 1)
   --files 900         enlarge the project to this many Kotlin files (at least ${smallestProject})
+  --with-plugin       add a plugin to the project that checks its code for the JVM
   --min-free 12       stop when less than this percentage of memory is free (default 12)`;
 
-type Task = { command: "build" | "test"; prepare: (project: string) => void };
+type Task = { command: string[]; prepare: (project: string) => void };
 type MemoryUse = { peakGigabytes: number; ranLow: boolean };
 type FinishedRuns = { runs: KotlinRun[]; totalSeconds: number; memory: MemoryUse; leftRunning: Process[] };
 
 const removeBuild = (project: string) => rmSync(join(project, "build"), { recursive: true, force: true });
 
+const editFunctionBody = replaceIn("ui/src/ServingsLabel.kt", '"1 serving', '"1 serving!');
+const changeNothing = () => {};
+
 const tasks = new Map<string, Task>([
-  ["clean", { command: "build", prepare: removeBuild }],
-  ["edit", { command: "build", prepare: replaceIn("ui/src/ServingsLabel.kt", '"1 serving', '"1 serving!') }],
-  ["test", { command: "test", prepare: () => {} }],
+  ["clean", { command: ["build"], prepare: removeBuild }],
+  ["no-change", { command: ["build"], prepare: changeNothing }],
+  ["edit", { command: ["build"], prepare: editFunctionBody }],
+  ["test", { command: ["test"], prepare: changeNothing }],
 ]);
+const tasksWithPlugin = new Map([...tasks, ["check", { command: ["check", "codeStyle"], prepare: editFunctionBody }]]);
 
 const { values: options, positionals } = parseCommandLine(usage, {
   allowPositionals: true,
@@ -40,10 +48,12 @@ const { values: options, positionals } = parseCommandLine(usage, {
     copies: { type: "string", default: "1" },
     files: { type: "string" },
     "min-free": { type: "string", default: "12" },
+    "with-plugin": { type: "boolean", default: false },
   },
 });
 if (positionals.length !== 2) exitWith(usage);
-const task = tasks.get(positionals[1]) ?? exitWith(usage);
+const withPlugin = options["with-plugin"];
+const task = (withPlugin ? tasksWithPlugin : tasks).get(positionals[1]) ?? exitWith(usage);
 const counts = options.copies.split(",").map((count) => positiveNumber("--copies", count));
 const kotlinFiles = options.files === undefined ? smallestProject : positiveNumber("--files", options.files);
 if (kotlinFiles < smallestProject) exitWith(`--files takes at least ${smallestProject}, the size of the test project`);
@@ -65,7 +75,7 @@ async function watchMemory(finished: Promise<unknown>): Promise<MemoryUse> {
 
 async function runAtOnce(name: string, projects: string[]): Promise<FinishedRuns> {
   const started = performance.now();
-  const running = Promise.all(projects.map((project) => workspace.run(name, [task.command], project)));
+  const running = Promise.all(projects.map((project) => workspace.run(name, task.command, project)));
   const memory = await watchMemory(running);
   const runs = await running;
   const totalSeconds = (performance.now() - started) / 1000;
@@ -81,7 +91,7 @@ function exitIfStoppedOrFailed({ runs, memory }: FinishedRuns): void {
 
 async function prepareCopies(count: number): Promise<string[]> {
   while (copies.length < count) {
-    const copy = workspace.addProject(`copy-${copies.length + 1}`, kotlinFiles);
+    const copy = workspace.addProject(`copy-${copies.length + 1}`, { kotlinFiles, withPlugin });
     exitIfStoppedOrFailed(await runAtOnce("The first build", [copy]));
     copies.push(copy);
   }

@@ -7,6 +7,7 @@ package org.jetbrains.amper.plugins
 import com.android.utils.associateNotNull
 import org.jetbrains.amper.cli.context.ProjectCliContext
 import org.jetbrains.amper.frontend.plugins.parsePluginManifestFromModuleFile
+import org.jetbrains.amper.jvm.getDefaultJdkInCommand
 import org.jetbrains.amper.plugins.schema.model.PluginData
 import org.jetbrains.amper.telemetry.spanBuilder
 import org.jetbrains.amper.telemetry.use
@@ -52,6 +53,7 @@ suspend fun preparePlugins(
                     plugins = pluginInfos,
                     processRunner = context.processRunner,
                     problemReporter = context.problemReporter,
+                    provideJdk = { getDefaultJdkInCommand(context) },
                 )
             }
     }

@@ -49,12 +49,19 @@ All non‑`Path`‑referencing parameters are considered **inputs** and do not r
 
 ## Tasks runtime
 
-Tasks are executed inside an isolated JVM environment, and no guarantees are made about the state of static globals from
-one task action invocation to the other. 
+Tasks run in a separate Java process, which all tasks of a run share. It starts when the first task has to run, so not if
+they are all up to date, and ends with the run. Threads and child processes that a task leaves running end with it.
 
-At the moment tasks are effectively executed inside the Kotlin Toolchain JVM using an isolated plugin classloader
-that contains only the plugin's runtime classpath. 
-This concrete implementation is very much likely to change in the future, so it is advised not to rely on it.
+Each task gets its own class loader, which contains only the plugin's runtime classpath. No guarantees are made about the
+state of static globals from one task action invocation to the other.
+
+If a task ends the process, for example with `exitProcess`, the task fails, and so does every other task that was running
+in the process. Tasks that don't depend on them still run, in a new process. At the end, the build fails and names the
+failed tasks.
+
+The process has the Kotlin Toolchain's default JDK version. `KOTLIN_CLI_JAVA_OPTIONS` doesn't apply to it. To give it
+more memory, set the environment variable `JAVA_TOOL_OPTIONS`, for example to `-Xmx8g`. Every Java process that the
+build starts reads that variable.
 
 ### Runtime API
 
@@ -234,7 +241,22 @@ would make the Kotlin Toolchain treat the generated sources as if they were put 
 ## Consuming things from the build
 
 !!! warning
-    Currently, most of the built‑in configurables used to request things from the build are JVM‑only.
+    `ModuleSources`, `CompilationArtifact` and `Classpath` only cover the JVM target of a module, without its tests.
+
+In a [multiplatform module](../../multiplatform.md) with a JVM target, a plugin gets the sources and resources that the JVM
+target uses, such as `src` and `src@jvm`, and the JAR, classes and classpath of the JVM target. It can't request:
+
+- the sources and resources of other targets, such as `src@android`, `src@ios` or a folder that only they share;
+- test sources and test resources, such as `test` or `test@jvm`;
+- the compiled code of another target;
+- the classpath of another target or of the tests.
+
+In a module without a JVM target, such as one for only Android and iOS, `ModuleSources` has no source directories, not even
+`src`. If a plugin enabled in such a module requests `${module.jar}`, `${module.classes}` or
+`${module.runtimeClasspath}`, every command that runs tasks fails. If it requests `${module.compileClasspath}`, only the
+commands that run the requesting task fail.
+
+To read other folders, pass their paths, for example `${module.rootDir}/src@ios`.
 
 ### Requesting layout-agnostic module sources
 
@@ -278,7 +300,7 @@ like other custom tasks or KSP, and include their results in `sourceDirectories`
 
 !!! tip
     Using `ModuleSources` even in the simple case is more robust than just referring to `${module.rootDir}/src`,
-    because it takes module layout into account (and multiplatform source directories — coming soon).
+    because it takes module layout into account.
 
 ### Requesting classpath/ad-hoc dependency resolution
 
