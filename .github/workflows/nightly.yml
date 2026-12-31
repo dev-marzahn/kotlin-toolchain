@@ -30,10 +30,28 @@ jobs:
             "junit": ["build/reports/*/*/TEST-*.xml"]
           },
           {
-            "name": "Integration tests",
-            "run": "./kotlin test --include-module=amper-cli-test --include-module=amper-wrapper-test",
+            "name": "Integration tests of core, compose and dependencies",
+            "run": "./kotlin test --include-module=amper-cli-test --include-classes=org.jetbrains.amper.cli.test.{core,compose,dependencies}'.*'",
+            "timeout-minutes": 90,
+            "junit": ["build/reports/*/*/TEST-*.xml"]
+          },
+          {
+            "name": "Integration tests of testing and publication",
+            "run": "./kotlin test --include-module=amper-cli-test --include-classes=org.jetbrains.amper.cli.test.{testing,publication}'.*'",
+            "timeout-minutes": 90,
+            "junit": ["build/reports/*/*/TEST-*.xml"]
+          },
+          {
+            "name": "Integration tests of android, smoke, web and tools",
+            "run": "./kotlin test --include-module=amper-cli-test --include-classes=org.jetbrains.amper.cli.test.{android,smoke,web,tools}'.*'",
+            "timeout-minutes": 90,
+            "junit": ["build/reports/*/*/TEST-*.xml"]
+          },
+          {
+            "name": "Integration tests of everything else",
+            "run": "./kotlin test --include-module=amper-cli-test --include-module=amper-wrapper-test --exclude-classes=org.jetbrains.amper.cli.test.{core,compose,dependencies,testing,publication,android,smoke,web,tools}'.*'",
             "system-packages": ["libcurl4-openssl-dev"],
-            "timeout-minutes": 300,
+            "timeout-minutes": 90,
             "junit": ["build/reports/*/*/TEST-*.xml"]
           }
         ]

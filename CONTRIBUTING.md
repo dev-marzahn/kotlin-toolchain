@@ -265,13 +265,22 @@ On every pull request to `no-gradle`, GitHub runs `bun fork/check.ts` and a chec
 lines; the `oversize` label lifts that limit. A pull request can't be merged until both pass. It doesn't build the native
 executables or run an integration test.
 
-The workflow "Nightly" runs these two jobs every night on `no-gradle`, on Linux x64. It builds no native executable and
-publishes nothing:
+The workflow "Nightly" runs these jobs next to each other every night on `no-gradle`, on Linux x64. It builds no native
+executable and publishes nothing:
 
 | Job | What it runs |
 | --- | --- |
 | `Check of every module` | `bun fork/check.ts --every-test`: the build, all tests of the scripts and the fast tests of every module, with the [slow test classes](#slow-test-classes) in full |
-| `Integration tests` | the tests of `amper-cli-test` and `amper-wrapper-test` that can run on Linux, on the JVM distribution |
+| `Integration tests of core, compose and dependencies` | the tests of `amper-cli-test` in these packages |
+| `Integration tests of testing and publication` | the tests of `amper-cli-test` in these packages |
+| `Integration tests of android, smoke, web and tools` | the tests of `amper-cli-test` in these packages |
+| `Integration tests of everything else` | the tests of `amper-cli-test` in all other packages, and those of `amper-wrapper-test` |
+
+The integration tests run on the JVM distribution, and those that can't run on Linux are skipped. The packages in the
+names are those under `org.jetbrains.amper.cli.test`, each with its subpackages. `Integration tests of everything else`
+excludes the packages that the other jobs name, so it also runs a new package, without a change to the workflow. When you
+change the packages of a job in `.github/workflows/nightly.yml`, keep that list of excluded packages the same as those of
+the other jobs together: a package missing from it runs twice, and one that only it names never runs.
 
 The nightly skips a commit that already passed one. You can also start it by hand, for example to test your branch before
 you merge it. A run started by hand never skips the commit:
@@ -283,8 +292,8 @@ gh workflow run nightly.yml --repo dev-marzahn/kotlin-toolchain --ref <branch>
 Without `--ref` it tests `no-gradle`. Only one nightly runs at a time, whatever its branch, and only one more can wait:
 starting another cancels the waiting one, which can be the scheduled run.
 
-The run's summary names the failed and skipped Kotlin tests of both jobs. Failures of the scripts' tests are only in the
-first job's log.
+The run's summary names the failed and skipped Kotlin tests of every job. Failures of the scripts' tests are only in the
+log of `Check of every module`.
 
 ### Making a version
 
