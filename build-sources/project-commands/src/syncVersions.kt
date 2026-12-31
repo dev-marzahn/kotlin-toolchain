@@ -28,7 +28,7 @@ fun syncVersions(
 }
 
 class VersionUpdater(val amperRootDir: Path) {
-    val amperMavenRepoUrl = "https://packages.jetbrains.team/maven/p/amper/amper"
+    val amperMavenRepoUrl = "https://cache-redirector.jetbrains.com/packages.jetbrains.team/maven/p/amper/amper"
 
     val amperWrapperModuleDir = amperRootDir / "sources/amper-wrapper"
     val versionsCatalogToml = amperRootDir / "libs.versions.toml"
@@ -56,7 +56,7 @@ class VersionUpdater(val amperRootDir: Path) {
         versionsCatalogToml.replaceFileText { text ->
             text
                 // we align our Kotlin BTA and AA version with the default Kotlin version
-                .replaceCatalogVersionVariable(variableName = "kotlin", newValue = versions.defaultsForUsers.kotlin)
+                .replaceCatalogVersionVariable(variableName = "kotlin-default-for-users", newValue = versions.defaultsForUsers.kotlin)
                 .replaceCatalogVersionVariable(variableName = "compose-hot-reload-version", newValue = versions.defaultsForUsers.composeHotReload)
                 .replaceCatalogVersionVariable(variableName = "junit5-platform", newValue = versions.minSupportedJUnitPlatform)
         }

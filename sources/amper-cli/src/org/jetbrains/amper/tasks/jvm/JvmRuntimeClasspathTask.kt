@@ -4,10 +4,14 @@
 
 package org.jetbrains.amper.tasks.jvm
 
+import org.jetbrains.amper.engine.Compilation
+import org.jetbrains.amper.engine.CompilationTaskName
 import org.jetbrains.amper.engine.ExecutionPool
 import org.jetbrains.amper.engine.Task
+import org.jetbrains.amper.engine.TaskDependency
 import org.jetbrains.amper.engine.TaskGraphExecutionContext
 import org.jetbrains.amper.engine.TaskName
+import org.jetbrains.amper.engine.result
 import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.tasks.ClasspathElementType
 import org.jetbrains.amper.tasks.ClasspathProvider
@@ -15,24 +19,25 @@ import org.jetbrains.amper.tasks.TaskResult
 import java.nio.file.Path
 
 class JvmRuntimeClasspathTask(
-    override val taskName: TaskName,
+    override val taskName: TaskName<Result>,
     private val module: AmperModule,
     private val isTest: Boolean,
-): Task {
+    private val classpathElements: List<TaskDependency<ClasspathProvider>>,
+): Task<JvmRuntimeClasspathTask.Result> {
     override val executionPool: ExecutionPool
         get() = ExecutionPool.IoIntensive
 
 context(executionContext: TaskGraphExecutionContext)
-    override suspend fun run(dependenciesResult: List<TaskResult>): TaskResult {
-        val classpathElements = dependenciesResult.filterIsInstance<ClasspathProvider>()
-        check(classpathElements.isNotEmpty()) {
+    override suspend fun run(): Result {
+        val classpathElementResults = classpathElements.map { it.result }
+        check(classpathElementResults.isNotEmpty()) {
             "No ${ClasspathProvider::class.simpleName} results are found in task dependencies"
         }
-        check(classpathElements.count { it.classpathElementType == ClasspathElementType.ExternalMavenDependencies } <= 1) {
+        check(classpathElementResults.count { it.classpathElementType == ClasspathElementType.ExternalMavenDependencies } <= 1) {
             "Only one classpath element bringing external Maven dependencies is allowed. All external dependencies " +
                     "should be resolved together so that conflict resolution can do its job properly."
         }
-        val classpath = classpathElements
+        val classpath = classpathElementResults
             .sortedBy { it.classpathElementType.order }
             .flatMap { it.runtimeClasspath }
             .distinct()
@@ -49,4 +54,10 @@ context(executionContext: TaskGraphExecutionContext)
         val module: AmperModule,
         val isTest: Boolean,
     ): TaskResult
+
+    class Name(compilation: Compilation) : CompilationTaskName<Result>(
+        compilation = compilation,
+        internalName = "runtimeClasspath",
+        operationMoniker = "assembling runtime classpath",
+    )
 }

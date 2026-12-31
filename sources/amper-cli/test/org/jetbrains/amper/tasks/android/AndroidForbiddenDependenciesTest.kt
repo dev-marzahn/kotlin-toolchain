@@ -131,7 +131,7 @@ class AndroidForbiddenDependenciesTest {
         )
         val check = backend().taskGraph.nameToTask.getValue(checkOfRelease)
 
-        val error = assertThrows<UserReadableError> { with(testExecutionContext()) { check.run([]) } }
+        val error = assertThrows<UserReadableError> { with(testExecutionContext()) { check.run() } }
 
         assertEquals("Unable to resolve dependencies for module app, see the errors above.", error.message)
     }

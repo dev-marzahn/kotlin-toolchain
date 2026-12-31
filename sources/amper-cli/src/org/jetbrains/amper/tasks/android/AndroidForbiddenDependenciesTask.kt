@@ -8,10 +8,11 @@ import org.jetbrains.amper.dependency.resolution.MavenDependencyConstraintNode
 import org.jetbrains.amper.dependency.resolution.MavenDependencyNode
 import org.jetbrains.amper.dependency.resolution.group
 import org.jetbrains.amper.dependency.resolution.module
+import org.jetbrains.amper.engine.Compilation
+import org.jetbrains.amper.engine.CompilationTaskName
 import org.jetbrains.amper.engine.ExecutionPool
 import org.jetbrains.amper.engine.Task
 import org.jetbrains.amper.engine.TaskGraphExecutionContext
-import org.jetbrains.amper.engine.TaskName
 import org.jetbrains.amper.frontend.AndroidVariant
 import org.jetbrains.amper.frontend.LocalModuleDependency
 import org.jetbrains.amper.frontend.MavenCoordinates
@@ -24,23 +25,22 @@ import org.jetbrains.amper.frontend.dr.resolver.mavenCoordinates
 import org.jetbrains.amper.incrementalcache.IncrementalCache
 import org.jetbrains.amper.problems.reporting.ProblemReporter
 import org.jetbrains.amper.tasks.EmptyTaskResult
-import org.jetbrains.amper.tasks.TaskResult
 import org.jetbrains.amper.tasks.doResolveExternalDependencies
 
 internal class AndroidForbiddenDependenciesTask(
-    override val taskName: TaskName,
+    override val taskName: Name,
     private val variant: AndroidVariant,
     private val moduleDependencies: ModuleDependencies,
     userCacheRoot: AmperUserCacheRoot,
     incrementalCache: IncrementalCache,
-) : Task {
+) : Task<EmptyTaskResult> {
     override val executionPool: ExecutionPool
         get() = ExecutionPool.IoIntensive
 
     private val mavenResolver = CliReportingMavenResolver(userCacheRoot, incrementalCache)
 
     context(executionContext: TaskGraphExecutionContext)
-    override suspend fun run(dependenciesResult: List<TaskResult>): TaskResult {
+    override suspend fun run(): EmptyTaskResult {
         if (variant.forbiddenDependencies.isNotEmpty()) refuseForbiddenDependencies()
         return EmptyTaskResult
     }
@@ -63,6 +63,12 @@ internal class AndroidForbiddenDependenciesTask(
         mavenResolver.doResolveExternalDependencies(Platform.ANDROID, isTest = false, moduleDependencies)
             .runtimeDependenciesRootNode
     ) { "No runtime dependencies are resolved for Android" }
+
+    class Name(compilation: Compilation) : CompilationTaskName<EmptyTaskResult>(
+        compilation = compilation,
+        internalName = "checkForbiddenDependencies",
+        operationMoniker = "checking for forbidden dependencies",
+    )
 }
 
 private class DependencyPath(val target: DependencyNode, private val requestedBy: DependencyPath?) {

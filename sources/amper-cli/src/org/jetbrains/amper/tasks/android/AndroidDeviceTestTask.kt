@@ -15,36 +15,37 @@ import org.jetbrains.amper.cli.context.AmperBuildOutputRoot
 import org.jetbrains.amper.cli.logging.infoNoConsole
 import org.jetbrains.amper.cli.userReadableError
 import org.jetbrains.amper.engine.BuildVariantAware
+import org.jetbrains.amper.engine.Compilation
+import org.jetbrains.amper.engine.CompilationTaskName
 import org.jetbrains.amper.engine.ExecutionPool
+import org.jetbrains.amper.engine.TaskDependency
 import org.jetbrains.amper.engine.TaskGraphExecutionContext
-import org.jetbrains.amper.engine.TaskName
 import org.jetbrains.amper.engine.TestTask
-import org.jetbrains.amper.engine.requireSingleDependency
+import org.jetbrains.amper.engine.result
 import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.frontend.Platform
 import org.jetbrains.amper.stdlib.io.path.clean
 import org.jetbrains.amper.system.info.OsFamily
 import org.jetbrains.amper.tasks.AndroidDeviceTestRunSettings
 import org.jetbrains.amper.tasks.EmptyTaskResult
-import org.jetbrains.amper.tasks.TaskResult
 import org.jetbrains.amper.test.tagFiltersWouldMatchUntaggedTests
 import org.jetbrains.amper.util.BuildVariant
 import org.slf4j.LoggerFactory
-import java.nio.file.Path
 import kotlin.io.path.div
 
 internal class AndroidDeviceTestTask(
-    override val taskName: TaskName,
-    private val testApp: AndroidApp,
-    private val testedApp: AndroidApp?,
+    override val taskName: Name,
+    private val testApp: BuiltApp,
+    private val testedApp: BuiltApp?,
     private val runSettings: AndroidDeviceTestRunSettings,
     private val buildOutputRoot: AmperBuildOutputRoot,
     private val oneRunAtATime: Mutex,
-) : TestTask, BuildVariantAware {
+    private val platformTools: TaskDependency<GetAndroidPlatformFileFromPackageTask.Result>,
+) : TestTask<EmptyTaskResult>, BuildVariantAware {
     override val module: AmperModule
-        get() = testApp.module
+        get() = testApp.app.module
     override val variant: BuildVariant
-        get() = testApp.variant
+        get() = testApp.app.variant
     override val platform: Platform
         get() = Platform.ANDROID
     override val executionPool: ExecutionPool
@@ -53,7 +54,7 @@ internal class AndroidDeviceTestTask(
     private val logger = LoggerFactory.getLogger(javaClass)
 
     context(executionContext: TaskGraphExecutionContext)
-    override suspend fun run(dependenciesResult: List<TaskResult>): TaskResult {
+    override suspend fun run(): EmptyTaskResult {
         val reportsDir = buildOutputRoot.path / "reports" / module.userReadableName / platform.schemaValue
         reportsDir.clean()
         if (!runSettings.testFilters.tagFiltersWouldMatchUntaggedTests()) {
@@ -63,7 +64,7 @@ internal class AndroidDeviceTestTask(
 
         logger.infoNoConsole("Testing module '${module.userReadableName}' on an Android device...")
         val testRun = try {
-            runTests(dependenciesResult)
+            runTests()
         } catch (e: AndroidDeviceTestsException) {
             failTask(e.message)
         }
@@ -73,13 +74,13 @@ internal class AndroidDeviceTestTask(
     }
 
     context(executionContext: TaskGraphExecutionContext)
-    private suspend fun runTests(dependenciesResult: List<TaskResult>): TestRun {
+    private suspend fun runTests(): TestRun {
         val reporter = DeviceTestReporter(executionContext.eventSink)
-        val apks = dependenciesResult.filterIsInstance<AndroidBuildTask.Result>()
+        val adb = platformTools.result.packageDirectory / if (OsFamily.current.isWindows) "adb.exe" else "adb"
         return oneRunAtATime.withLock {
-            Adb(dependenciesResult.adbExecutable()).chooseDevice(runSettings.deviceId).runTests(
-                testApp = testApp.installableFrom(apks),
-                testedApp = testedApp?.installableFrom(apks),
+            Adb(adb).chooseDevice(runSettings.deviceId).runTests(
+                testApp = testApp.toInstallableApp(),
+                testedApp = testedApp?.toInstallableApp(),
                 selection = runSettings.testFilters.toDeviceTestSelection(),
                 onEvent = reporter::report,
             )
@@ -88,14 +89,15 @@ internal class AndroidDeviceTestTask(
 
     private fun failTask(reason: String): Nothing =
         userReadableError("Android device tests failed for module '${module.userReadableName}'. $reason")
-}
 
-private fun AndroidApp.installableFrom(apks: List<AndroidBuildTask.Result>) = InstallableApp(
-    apk = apks.single { it.module == module }.apk,
-    applicationId = identity.applicationId,
-)
+    class BuiltApp(val app: AndroidApp, private val build: TaskDependency<AndroidApkTask.Result>) {
+        context(_: TaskGraphExecutionContext)
+        fun toInstallableApp() = InstallableApp(apk = build.result.apk, applicationId = app.identity.applicationId)
+    }
 
-private fun List<TaskResult>.adbExecutable(): Path {
-    val platformTools = requireSingleDependency<GetAndroidPlatformFileFromPackageTask.Result>().outputs.single()
-    return platformTools / if (OsFamily.current.isWindows) "adb.exe" else "adb"
+    class Name(compilation: Compilation) : CompilationTaskName<EmptyTaskResult>(
+        compilation = compilation,
+        internalName = "test",
+        operationMoniker = "testing",
+    )
 }

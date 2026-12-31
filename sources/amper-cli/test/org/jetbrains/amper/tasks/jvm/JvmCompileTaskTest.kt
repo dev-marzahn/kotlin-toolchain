@@ -2,6 +2,8 @@ package org.jetbrains.amper.tasks.jvm
 
 import org.jetbrains.amper.cli.UserReadableError
 import org.jetbrains.amper.frontend.TaskId
+import org.jetbrains.amper.tasks.ClasspathElementType
+import org.jetbrains.amper.tasks.ClasspathProvider
 import org.jetbrains.amper.tasks.DownloadCompilerPluginsTask
 import org.jetbrains.amper.tasks.ResolveExternalDependenciesTask
 import org.jetbrains.amper.tasks.android.AndroidTestProject
@@ -215,16 +217,21 @@ class JvmCompileTaskTest {
     private suspend fun compileWithoutAndroidSdk(project: AndroidTestProject, taskName: String): JvmCompileTask.Result {
         val backend = project.backend()
         val compileTask = backend.taskGraph.nameToTask.getValue(TaskId(":app:$taskName")) as JvmCompileTask
-        val compilerTasks = backend.taskGraph.dependencies.getValue(compileTask.taskName.id)
-            .map(backend.taskGraph.nameToTask::getValue)
-            .filter {
-                it is ProvideJdkTask ||
-                        it is ProvideKotlinToolchainsTask ||
-                        it is DownloadCompilerPluginsTask ||
-                        it is ResolveExternalDependenciesTask
+        val [withoutAndroidSdk, withAndroidSdk] = backend.taskGraph.dependencies.getValue(compileTask.taskName.id)
+            .partition {
+                val dependency = backend.taskGraph.nameToTask.getValue(it)
+                dependency is ProvideJdkTask ||
+                        dependency is ProvideKotlinToolchainsTask ||
+                        dependency is DownloadCompilerPluginsTask ||
+                        dependency is ResolveExternalDependenciesTask
             }
-        val compilers = backend.runTasks(compilerTasks.mapTo(mutableSetOf()) { it.taskName.id }).values.toList()
-        return with(testExecutionContext()) { compileTask.run(compilers) } as JvmCompileTask.Result
+        val results = backend.runTasks(withoutAndroidSdk.toSet()) + withAndroidSdk.associateWith { EmptyClasspath }
+        return with(testExecutionContext(results)) { compileTask.run() }
+    }
+
+    private object EmptyClasspath : ClasspathProvider {
+        override val classpathElementType: ClasspathElementType
+            get() = ClasspathElementType.PlatformJar
     }
 
     private fun JvmCompileTask.Result.classes(): Map<String, Int> = classesOutputRoots

@@ -9,6 +9,7 @@ import org.jetbrains.amper.android.packaging.DesugaredLibrary
 import org.jetbrains.amper.android.packaging.DexTarget
 import org.jetbrains.amper.android.packaging.JavaResourceRules
 import org.jetbrains.amper.android.packaging.deviceTestManifest
+import org.jetbrains.amper.engine.Compilation
 import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.frontend.AndroidVariant
 import org.jetbrains.amper.frontend.LeafFragment
@@ -29,6 +30,7 @@ internal class AndroidApp(val module: AmperModule, androidVariant: AndroidVarian
     private val moduleDir: Path = module.source.moduleDir
 
     val variant: BuildVariant = androidVariant.buildVariant
+    val compilation: Compilation = Compilation(module, Platform.ANDROID, isTest = false, variant)
     val signing: AndroidAppSigning = AndroidAppSigning(androidVariant.signing, moduleDir)
     val settings: AndroidSettings = fragment.settings.android
 

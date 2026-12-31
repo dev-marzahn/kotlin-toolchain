@@ -11,7 +11,6 @@ import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.frontend.Platform
 import org.jetbrains.amper.frontend.dr.resolver.ModuleDependencies
 import org.jetbrains.amper.problems.reporting.ProblemReporter
-import org.jetbrains.amper.tasks.TaskResult
 import org.jetbrains.amper.tasks.doResolveExternalDependencies
 import org.jetbrains.amper.tasks.getModuleDependencies
 import org.jetbrains.amper.tasks.jvm.JvmClassesJarTask
@@ -29,8 +28,8 @@ internal class AndroidLintClasspaths(
     val modules: Set<AmperModule> = compileModules + runtimeModules
 
     context(_: ProblemReporter)
-    suspend fun resolve(dependenciesResult: List<TaskResult>): Resolved {
-        val jars = dependenciesResult.filterIsInstance<JvmClassesJarTask.Result>().associateBy { it.module }
+    suspend fun resolve(moduleJars: List<JvmClassesJarTask.Result>): Resolved {
+        val jars = moduleJars.associateBy { it.module }
         val external = mavenResolver.doResolveExternalDependencies(Platform.ANDROID, isTest = false, moduleDependencies)
         return Resolved(
             compile = compileModules.map { jars.getValue(it).toLibrary() } +
@@ -55,7 +54,7 @@ private suspend fun DependencyNode.toLibraries(): List<LintLibrary> = distinctBf
     .flatMap { node -> node.dependency.existingFiles().map { it.toLibrary(node.dependency.coordinatesForLint()) } }
     .distinct()
 
-private fun MavenDependency.existingFiles(): List<Path> = files().mapNotNull { it.path }.filter { it.exists() }
+private fun MavenDependency.existingFiles(): List<Path> = files().mapNotNull { it.resolvedPath }.filter { it.exists() }
 
 private fun MavenDependency.coordinatesForLint(): String = with(coordinates) {
     listOfNotNull(groupId, artifactId, version, classifier).joinToString(":")

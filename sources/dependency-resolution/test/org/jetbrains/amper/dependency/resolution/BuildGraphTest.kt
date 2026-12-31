@@ -5,7 +5,6 @@
 package org.jetbrains.amper.dependency.resolution
 
 import org.intellij.lang.annotations.Language
-import org.jetbrains.amper.dependency.resolution.MavenRepository.Companion.MavenCentral
 import org.jetbrains.amper.dependency.resolution.diagnostics.BomDeclaredAsRegularDependency
 import org.jetbrains.amper.dependency.resolution.diagnostics.DependencyResolutionDiagnostics
 import org.jetbrains.amper.dependency.resolution.diagnostics.PlatformsAreNotSupported
@@ -1413,7 +1412,7 @@ class BuildGraphTest : BaseDRTest() {
         root.distinctBfsSequence()
             .filterIsInstance<MavenDependencyNode>()
             .flatMap { it.dependency.files() }
-            .mapNotNull { it.path }
+            .mapNotNull { it.resolvedPath }
             .forEach {
                 assertEquals("jar", it.extension, "Only jar files are expected, got ${it.name}")
             }
@@ -1561,14 +1560,6 @@ class BuildGraphTest : BaseDRTest() {
     fun `check gradle metadata dependency on maven bom published without packaging type`(testInfo: TestInfo) = runSlowDrTest {
         val root = doTestByFile(
             testInfo,
-            repositories = listOf(
-                MavenCentral,
-                MavenRepository("https://www.jetbrains.com/intellij-repository/releases"),
-                MavenRepository("https://cache-redirector.jetbrains.com/intellij-dependencies"),
-                MavenRepository("https://download.jetbrains.com/teamcity-repository"),
-                MavenRepository("https://packages.jetbrains.team/maven/p/dpgpv/maven"),
-                MavenRepository("https://packages.jetbrains.team/maven/p/grazi/grazie-platform-public"),
-            ),
             scope = ResolutionScope.RUNTIME,
             dependency = listOf(
                 "com.github.ben-manes.caffeine:caffeine:3.1.2",
@@ -1763,15 +1754,15 @@ class BuildGraphTest : BaseDRTest() {
     /**
      * This test checks that a library published with the version '*-SNAPSHOT' but without maven-metadata.xml is
      * downloaded as a usual library (fallback to release flow).
-     *
-     * SNAPSHOT libraries are published to https://www.jetbrains.com/intellij-repository/snapshots
      */
     @Test
     fun `com_jetbrains_intellij_platform core-impl 263_6259_32-EAP-SNAPSHOT`(testInfo: TestInfo) = runDrTest {
-        doTestByFile(
-            testInfo,
-            repositories = listOf(REDIRECTOR_MAVEN_CENTRAL, REDIRECTOR_INTELLIJ_DEPS, REDIRECTOR_INTELLIJ_SNAPSHOTS)
-        )
+        withRepository(serveRepositoryCopy(INTELLIJ_SNAPSHOTS_LOCAL_COPY)) { intellijSnapshots ->
+            doTestByFile(
+                testInfo,
+                repositories = [REDIRECTOR_MAVEN_CENTRAL, REDIRECTOR_INTELLIJ_DEPS, intellijSnapshots],
+            )
+        }
     }
 
     /**
@@ -2027,7 +2018,10 @@ class BuildGraphTest : BaseDRTest() {
         doTest(
             testInfo,
             scope = ResolutionScope.RUNTIME,
-            repositories = listOf(REDIRECTOR_MAVEN_CENTRAL, MavenRepository("https://packages.jetbrains.team/maven/p/amper/amper")),
+            repositories = listOf(
+                REDIRECTOR_MAVEN_CENTRAL,
+                MavenRepository("https://cache-redirector.jetbrains.com/packages.jetbrains.team/maven/p/amper/amper")
+            ),
             expected = """
                 root
                 ╰─── org.jetbrains.amper:amper-dr-test-bom-usages:1.0

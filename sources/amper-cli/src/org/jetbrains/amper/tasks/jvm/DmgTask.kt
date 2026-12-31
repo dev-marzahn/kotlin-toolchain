@@ -5,11 +5,13 @@ import org.jetbrains.amper.desktop.packaging.DesktopApp
 import org.jetbrains.amper.desktop.packaging.DesktopPackagingException
 import org.jetbrains.amper.desktop.packaging.macos.MacosSettings
 import org.jetbrains.amper.desktop.packaging.macos.buildDmg
+import org.jetbrains.amper.engine.Compilation
+import org.jetbrains.amper.engine.CompilationTaskName
 import org.jetbrains.amper.engine.ExecutionPool
 import org.jetbrains.amper.engine.PackageTask
+import org.jetbrains.amper.engine.TaskDependency
 import org.jetbrains.amper.engine.TaskGraphExecutionContext
-import org.jetbrains.amper.engine.TaskName
-import org.jetbrains.amper.engine.requireSingleDependency
+import org.jetbrains.amper.engine.result
 import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.frontend.Platform
 import org.jetbrains.amper.frontend.schema.DesktopAppMacosSettings
@@ -20,17 +22,19 @@ import org.jetbrains.amper.jvm.getEffectiveJvmMainClass
 import org.jetbrains.amper.stdlib.io.path.clean
 import org.jetbrains.amper.tasks.PackageTaskResult
 import org.jetbrains.amper.tasks.TaskOutputRoot
-import org.jetbrains.amper.tasks.TaskResult
 import org.jetbrains.amper.util.BuildType
 import java.nio.file.Path
 
 internal class DmgTask(
-    override val taskName: TaskName,
+    override val taskName: Name,
     override val module: AmperModule,
     private val desktopApp: DesktopAppSettings,
     private val taskOutputRoot: TaskOutputRoot,
     private val incrementalCache: IncrementalCache,
-) : PackageTask {
+    private val mainJar: TaskDependency<JvmClassesJarTask.Result>,
+    private val runtimeClasspath: TaskDependency<JvmRuntimeClasspathTask.Result>,
+    private val jdkDependency: TaskDependency<ProvideJdkTask.Result>,
+) : PackageTask<DmgTask.Result> {
 
     override val executionPool: ExecutionPool
         get() = ExecutionPool.CpuIntensive
@@ -45,13 +49,13 @@ internal class DmgTask(
         get() = PackageTask.Format.Dmg
 
     context(executionContext: TaskGraphExecutionContext)
-    override suspend fun run(dependenciesResult: List<TaskResult>): Result {
+    override suspend fun run(): Result {
         val app = desktopApp.toPackagedApp(
-            mainJar = dependenciesResult.requireSingleDependency<JvmClassesJarTask.Result>().jarPath,
-            classpath = dependenciesResult.requireSingleDependency<JvmRuntimeClasspathTask.Result>().jvmRuntimeClasspath,
+            mainJar = mainJar.result.jarPath,
+            classpath = runtimeClasspath.result.jvmRuntimeClasspath,
         )
         val macosSettings = desktopApp.macos.toPackagedSettings()
-        val jdkHome = dependenciesResult.requireSingleDependency<ProvideJdkTask.Result>().jdk.homeDir
+        val jdkHome = jdkDependency.result.jdk.homeDir
 
         val dmg = try {
             incrementalCache.executeForDmg(taskName.id.value, app, macosSettings, jdkHome) {
@@ -83,4 +87,10 @@ internal class DmgTask(
     class Result(dmg: Path) : PackageTaskResult {
         override val packagePaths: List<Path> = [dmg]
     }
+
+    class Name(compilation: Compilation) : CompilationTaskName<Result>(
+        compilation = compilation,
+        internalName = "dmg",
+        operationMoniker = "packaging DMG",
+    )
 }

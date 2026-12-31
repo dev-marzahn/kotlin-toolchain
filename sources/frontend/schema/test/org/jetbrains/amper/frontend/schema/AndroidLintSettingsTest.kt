@@ -8,7 +8,7 @@ import kotlinx.coroutines.runBlocking
 import org.jetbrains.amper.frontend.Platform
 import org.jetbrains.amper.frontend.aomBuilder.doReadProjectModel
 import org.jetbrains.amper.frontend.helpers.FrontendTestCaseBase
-import org.jetbrains.amper.frontend.helpers.readProjectContextWithTestFrontendResolver
+import org.jetbrains.amper.frontend.helpers.readTestProjectContext
 import org.jetbrains.amper.problems.reporting.CollectingProblemReporter
 import kotlin.io.path.Path
 import kotlin.io.path.absolute
@@ -47,7 +47,7 @@ class AndroidLintSettingsTest : FrontendTestCaseBase(Path("testResources") / "an
     private fun readLintSettings(moduleName: String): AndroidLintSettings {
         val problemReporter = CollectingProblemReporter()
         val model = context(problemReporter) {
-            val projectContext = readProjectContextWithTestFrontendResolver(base)
+            val projectContext = readTestProjectContext(base)
             runBlocking { projectContext.doReadProjectModel(pluginData = [], mavenPluginXmls = []) }
         }
         assertEquals([], problemReporter.problems.map { it.message })

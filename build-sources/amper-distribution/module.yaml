@@ -25,10 +25,10 @@ dependencies:
   - //sources/frontend-api
   - //sources/libraries/stdlib-extended
   - //sources/libraries/system-info
-  - $libs.ktor.client.java
   - $libs.apacheCommons.compress
   - $libs.bouncycastle.bcpg
-  - $libs.slf4j.simple
+  - $libs.ktor.client.java: runtime-only
+  - $libs.slf4j.simple: runtime-only
 
 test-dependencies:
   - //sources/test-base

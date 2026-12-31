@@ -38,6 +38,7 @@ import org.jetbrains.amper.dependency.resolution.diagnostics.DependencyResolutio
 import org.jetbrains.amper.dependency.resolution.diagnostics.DependencyResolutionDiagnostics.FailedRepackagingKMPLibrary
 import org.jetbrains.amper.dependency.resolution.diagnostics.DependencyResolutionDiagnostics.IncompleteKotlinArchive
 import org.jetbrains.amper.dependency.resolution.diagnostics.DependencyResolutionDiagnostics.InvalidKotlinArchive
+import org.jetbrains.amper.dependency.resolution.diagnostics.DependencyResolutionDiagnostics.InvalidValueInMetadata
 import org.jetbrains.amper.dependency.resolution.diagnostics.DependencyResolutionDiagnostics.KotlinMetadataHashNotResolved
 import org.jetbrains.amper.dependency.resolution.diagnostics.DependencyResolutionDiagnostics.KotlinMetadataMissing
 import org.jetbrains.amper.dependency.resolution.diagnostics.DependencyResolutionDiagnostics.KotlinMetadataNotResolved
@@ -73,6 +74,7 @@ import org.jetbrains.amper.dependency.resolution.metadata.xml.Project
 import org.jetbrains.amper.dependency.resolution.metadata.xml.localRepository
 import org.jetbrains.amper.dependency.resolution.metadata.xml.parseSettings
 import org.jetbrains.amper.dependency.resolution.swiftpm.SwiftPMDependenciesMetadataNodeImpl
+import org.jetbrains.amper.incrementalcache.getDynamicInputs
 import org.jetbrains.amper.telemetry.use
 import org.jetbrains.gradle.module.metadata.format.AvailableAt
 import org.jetbrains.gradle.module.metadata.format.Capability
@@ -90,6 +92,7 @@ import org.jetbrains.kotlin.metadata.format.projectStructure.parseKmpLibraryMeta
 import org.slf4j.LoggerFactory
 import java.nio.file.Path
 import java.util.concurrent.CancellationException
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.contracts.InvocationKind
 import kotlin.contracts.contract
 import kotlin.io.path.Path
@@ -312,11 +315,11 @@ class MavenDependencyNodeWithContext internal constructor(
         dependency.resolveChildren(context, level, transitive)
     }
 
-    override suspend fun downloadDependencies(downloadSources: Boolean) =
+    override suspend fun downloadDependencies(level: ResolutionLevel, downloadSources: Boolean) =
         context.debugSpanBuilder("MavenDependencyNode.downloadDependencies")
             .setAttribute("coordinates", dependency.toString())
             .use {
-                dependency.downloadDependencies(context, downloadSources)
+                dependency.downloadDependencies(context, level, downloadSources)
             }
 
     override fun toString(): String = graphEntryName
@@ -534,7 +537,7 @@ class MavenDependencyConstraintNodeWithContext internal constructor(
 
     override suspend fun resolveChildren(level: ResolutionLevel, transitive: Boolean) {}
 
-    override suspend fun downloadDependencies(downloadSources: Boolean) {}
+    override suspend fun downloadDependencies(level: ResolutionLevel, downloadSources: Boolean) {}
 
     override fun toString(): String = graphEntryName
 
@@ -686,9 +689,9 @@ interface MavenDependency {
      *
      * This method being called after resolution is finished,
      * guarantied for each returned file that
-     * - it either points to the existing path [DependencyFile.path]
+     * - it either points to the existing path [DependencyFile.resolvedPath]
      * - or the error occurred during file resolution is presented in [messages]
-     *   (in that case, [DependencyFile.path] might either not exist or be left unspecified)
+     *   (in that case, [DependencyFile.resolvedPath] might either not exist or be left unspecified)
      *
      * If it is called before resolution is finished,
      * then a list of files that is going to be resolved is returned.
@@ -872,12 +875,13 @@ class MavenDependencyImpl internal constructor(
         private set
 
     internal var metadataResolutionFailureMessage: Message? = null
+    private var invalidCoordinatesMessage: Message? = null
 
     override val messages: List<Message>
         get() = if (version == null) {
             listOf(DependencyResolutionDiagnostics.UnspecifiedDependencyVersion.asMessage("$group:$module"))
         } else {
-            metadataResolutionFailureMessage
+            (invalidCoordinatesMessage ?: metadataResolutionFailureMessage)
                 ?.let { listOf(it) }
                 ?: (pom.diagnosticsReporter.getMessages() +
                         moduleFile.diagnosticsReporter.getMessages() +
@@ -887,19 +891,21 @@ class MavenDependencyImpl internal constructor(
 
     private val mutex = Mutex()
 
+    // Must be initialized before [moduleFile] and [pom] below: their initializers call [getDependencyFile].
+    private val cachedFiles: ConcurrentHashMap<DependencyFileKey, DependencyFileImpl> = ConcurrentHashMap()
+
     internal val moduleFile = getDependencyFile(
-        dependency = this,
         nameWithoutExtension = getMetadataFileNameWithoutExtension(),
         extension = "module"
     )
     private var moduleMetadata: Module? = null
-    val pom = getDependencyFile(dependency = this,
+    val pom = getDependencyFile(
         nameWithoutExtension = getMetadataFileNameWithoutExtension(),
         extension = "pom"
     )
     private var pomText: String? = null
     override val pomPath: Path?
-        get() = pom.path
+        get() = pom.resolvedPath
 
     override fun files(withSources: Boolean): List<DependencyFileImpl> =
         filesRaw(withSources = withSources).filterByExistence()
@@ -927,7 +933,7 @@ class MavenDependencyImpl internal constructor(
             val resolvedWithAnError = it.diagnosticsReporter.getMessages().any { it.severity >= Severity.ERROR }
             if (resolvedWithAnError) return@filter true
 
-            val exists = it.path?.exists() == true
+            val exists = it.resolvedPath?.exists() == true
             // Check below raises a hard error only in case a file returned by DR is supposed to exist, but it doesn't.
             // It indicates some internal inconsistency and treated as an illegal state, that should never happen.
             check(
@@ -1013,7 +1019,7 @@ class MavenDependencyImpl internal constructor(
                         val nameWithoutExtension = dependency.coordinates.getNameWithoutExtension()
                         val actualPackagingType = coordinates.packagingType ?: "jar"
                         val extension = resolveArtifactExtension(actualPackagingType)
-                        targetList.add(getDependencyFile(dependency, nameWithoutExtension, extension, isDocumentation = isDocumentationOrMetadata))
+                        targetList.add(dependency.getDependencyFile(nameWithoutExtension, extension, isDocumentation = isDocumentationOrMetadata))
                     } else {
                         it.map { it as Variant }
                         .let {
@@ -1067,7 +1073,7 @@ class MavenDependencyImpl internal constructor(
                     //  Packaging type might also imply classifier (if it is not specified explicitly yet)
                     //  It might affect coordinates and thus [getNameWithoutExtension] used in getDependencyFile by default
                     //  See https://maven.apache.org/repositories/dependencies.html
-                    classpathFiles.add(getDependencyFile(dependency, extension = extension, isOptional = isOptional))
+                    classpathFiles.add(dependency.getDependencyFile(extension = extension, isOptional = isOptional))
                     if (extension == "jar") {
                         documentationAndMetadataFiles.add(getAutoAddedSourcesDependencyFile())
                     }
@@ -1089,6 +1095,16 @@ class MavenDependencyImpl internal constructor(
         val classpathFiles: List<DependencyFileImpl>,
         val documentationAndMetadataFiles: List<DependencyFileImpl>,
     )
+
+    private suspend fun ensureResolvedPaths() {
+        _files.ensureResolvedPaths()
+        kmpResourcesFiles.forEach { it.getOrResolvePath() }
+    }
+
+    private suspend fun Files.ensureResolvedPaths() {
+        classpathFiles.forEach { it.getOrResolvePath() }
+        documentationAndMetadataFiles.forEach { it.getOrResolvePath() }
+    }
 
     /**
      * The repository module/pom file was downloaded from.
@@ -1151,7 +1167,7 @@ class MavenDependencyImpl internal constructor(
             return
         }
         try {
-            if (version == null)
+            if (version == null || !validateCoordinates())
                 return
 
             resetMetadataDiagnostics()
@@ -1202,6 +1218,8 @@ class MavenDependencyImpl internal constructor(
                 return
             }
         } finally {
+            // Covers the paths that return before the state is published (e.g. a failed metadata download).
+            ensureResolvedPaths()
             // 4. if neither pom nor module file were downloaded
             if (state < getTargetState(level, transitive)) {
                 metadataResolutionFailureMessage = UnableToResolveDependency(
@@ -1225,8 +1243,14 @@ class MavenDependencyImpl internal constructor(
 
     private fun resetMetadataDiagnostics() {
         metadataResolutionFailureMessage = null
+        invalidCoordinatesMessage = null
         pom.diagnosticsReporter.reset()
         moduleFile.diagnosticsReporter.reset()
+    }
+
+    internal fun validateCoordinates(): Boolean {
+        coordinates.invalidCoordinatesMessage()?.also { invalidCoordinatesMessage = it }
+        return invalidCoordinatesMessage == null
     }
 
     private fun List<Variant>.filterWithFallbackScope(scope: ResolutionScope): List<Variant> {
@@ -1492,14 +1516,16 @@ class MavenDependencyImpl internal constructor(
             }
         }
 
-        state = getTargetState(level, transitive)
-
         // We have used a module metadata file for resolving dependency, => lower severity of pom-related issues.
         if (pom.diagnosticsReporter.hasErrors()) {
             pom.diagnosticsReporter.suppress { suppressedMessages ->
                 MetadataResolvedWithPomErrors(coordinates, suppressedMessages)
             }
         }
+
+        ensureResolvedPaths()
+
+        state = getTargetState(level, transitive)
     }
 
     /**
@@ -1608,7 +1634,6 @@ class MavenDependencyImpl internal constructor(
 
     fun getAutoAddedSourcesDependencyFile() =
         getDependencyFile(
-            this,
             // Sources are published once for all classifiers, this is why 'moduleFile'.'nameWithoutExtension' is taken
             "${this.moduleFile.nameWithoutExtension}-sources",
             "jar",
@@ -1786,8 +1811,8 @@ class MavenDependencyImpl internal constructor(
         if (skipIsDownloadedCheck || moduleFile.isDownloadedOrDownload(level, context, diagnosticReporter)) {
             try {
                 return computeIfAbsentInResolutionCache(context, "parsedMetadata") {
-                    moduleFile.readText().parseMetadata()
-                }
+                    moduleFile.readText().parseMetadata().withHexHashesOnly()
+                }?.takeIf { validateVariantFiles(it, diagnosticReporter) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -1883,7 +1908,7 @@ class MavenDependencyImpl internal constructor(
         kotlinMetadataVariant: Variant,
         diagnosticsReporter: DiagnosticReporter
     ) {
-        val allMetadataArchive = kmpMetadataVariantFile.getPath()
+        val allMetadataArchive = kmpMetadataVariantFile.getOrResolvePath()
             ?.let { kmpMetadataFilePath ->
                 kotlinMetadataVariant.allMetadataArchive(kmpMetadataFilePath)
             } ?: run {
@@ -2115,6 +2140,10 @@ class MavenDependencyImpl internal constructor(
         level: ResolutionLevel,
         diagnosticsReporter: DiagnosticReporter,
     ): List<DependencyFileImpl>? {
+        if (!sourceSetName.isValidPathSegment()) {
+            diagnosticsReporter.addMessage(InvalidValueInMetadata.asMessage(kmpLibraryFile.fileName, "source set name", sourceSetName))
+            return null
+        }
         val group = kmpLibraryFile.dependency.group
         val module = kmpLibraryFile.dependency.module
         val version = kmpLibraryFile.dependency.version
@@ -2124,7 +2153,7 @@ class MavenDependencyImpl internal constructor(
             .use {
                 kmpLibraryFile.getExpectedHash(getSha1Algorithm())
             }
-            ?: kmpLibraryFile.getPath()?.let { path ->
+            ?: kmpLibraryFile.getOrResolvePath()?.let { path ->
                 context.debugSpanBuilder("toDependencyFile -> computeHash")
                     .setAttribute("fileName", kmpLibraryFile.fileName)
                     .use {
@@ -2194,6 +2223,11 @@ class MavenDependencyImpl internal constructor(
             // cinterop sourceSet
             val cinteropDirectoryName = "${kmpLibraryFile.dependency.module}-$sourceSetName$sourcesSuffix"
             val topLevelDirectories = getNestedDirectories(kmpLibraryWithSourceSet, Path(sourceSetsArchive.sourceSetEntry(sourceSetName)))
+            topLevelDirectories.firstOrNull { !it.isValidPathSegment() }
+                ?.also {
+                    diagnosticsReporter.addMessage(InvalidValueInMetadata.asMessage(kmpLibraryFile.fileName, "cinterop directory", it))
+                    return null
+                }
 
             topLevelDirectories.map { cinteropName ->
                 repackageSourceSet(
@@ -2248,8 +2282,7 @@ class MavenDependencyImpl internal constructor(
         val isSources = kmpLibraryFile.hasSourcesFilename()
         val extension = if (isSources) "jar" else "klib"
 
-        val sourceSetFile = getDependencyFile(
-            kmpLibraryFile.dependency,
+        val sourceSetFile = kmpLibraryFile.dependency.getDependencyFile(
             targetFileNameWithoutExtension,
             extension,
             isDocumentation = isSources
@@ -2382,6 +2415,7 @@ class MavenDependencyImpl internal constructor(
                     .`available-at`
                     ?.asDependency()
                     ?.toMavenDependency(context, diagnosticsReporter)
+                    ?.takeIf { it.validateCoordinates(diagnosticsReporter) }
                     ?.let { dependency ->
                         val depModuleMetadata = dependency.parseModuleMetadata(context, level, diagnosticsReporter)
                         depModuleMetadata?.let {
@@ -2394,7 +2428,7 @@ class MavenDependencyImpl internal constructor(
                             )
                         }
                     }?.let {
-                        it.second.getPath()?.takeIf { hasJarEntry(it, sourceSetName) }
+                        it.second.getOrResolvePath()?.takeIf { hasJarEntry(it, sourceSetName) }
                     }
             }
         } else null
@@ -2742,7 +2776,9 @@ class MavenDependencyImpl internal constructor(
         transitive: Boolean,
         diagnosticsReporter: DiagnosticReporter,
     ) {
-        val project = resolvePom(text, context, level, diagnosticsReporter) ?: return
+        val project = resolvePom(text, context, level, diagnosticsReporter)
+            ?.takeIf { validatePackaging(it, diagnosticsReporter) }
+            ?: return
 
         if (isBom) {
             dependencyConstraints = project.resolveDependenciesConstraints(context)
@@ -2776,8 +2812,6 @@ class MavenDependencyImpl internal constructor(
         //  if effective dependency packaging type is among { zip, rar, java-source }.
         //  Corresponding Maven ArtifactHandler specifies addedToClasspath = false
 
-        state = getTargetState(level, transitive)
-
         if (isJarResolvedForNonJvmPlatforms()) {
             diagnosticsReporter.addMessage(
                 PlatformsAreNotSupported(
@@ -2796,6 +2830,10 @@ class MavenDependencyImpl internal constructor(
                 PomResolvedWithMetadataErrors(coordinates, suppressedMessages)
             }
         }
+
+        ensureResolvedPaths()
+
+        state = getTargetState(level, transitive)
     }
 
     private suspend fun resolveDependenciesConstraintsUsingPom(
@@ -2824,21 +2862,21 @@ class MavenDependencyImpl internal constructor(
     private val Collection<Variant>.documentationOnly: List<Variant>
         get() = filter { it.isDocumentation() }
 
-    suspend fun downloadDependencies(context: Context, downloadSources: Boolean = false) {
+    suspend fun downloadDependencies(context: Context, level: ResolutionLevel, downloadSources: Boolean = false) {
         if (downloadState < getTargetDownloadState(downloadSources)) {
             mutex.withLock {
                 if (downloadState < getTargetDownloadState(downloadSources)) {
                     context.debugSpanBuilder("MavenDependencyNode.downloadDependencies")
                         .setAttribute("coordinates", this.toString())
                         .use {
-                            downloadDependenciesImpl(context, downloadSources)
+                            downloadDependenciesImpl(context, level, downloadSources)
                         }
                 }
             }
         }
     }
 
-    private suspend fun downloadDependenciesImpl(context: Context, downloadSources: Boolean = false) {
+    private suspend fun downloadDependenciesImpl(context: Context, level: ResolutionLevel, downloadSources: Boolean = false) {
         val withSources = downloadSources || alwaysDownloadSources()
 
         // KMP resources are downloaded together with the main artifacts, but are not returned from [files],
@@ -2848,26 +2886,49 @@ class MavenDependencyImpl internal constructor(
             .filter {
                 (context.settings.isSinglePlatformContext() // Verification of multiplatform hash is done at the file-producing stage
                         || it.settings[KmpSourceSetName] == null) // (except for artifact with all sources that is not marked with any kmpSourceSet)
-                        && !it.isDownloadedWithVerification(settings = context.settings)
+                        && !it.isDownloadedWithVerification(level, settings = context.settings)
             }
 
-        notDownloaded.forEach {
-            it.diagnosticsReporter.reset()
-            it.download(context, it.diagnosticsReporter)
+        if (level == ResolutionLevel.NETWORK) {
+            notDownloaded.forEach {
+                it.diagnosticsReporter.reset()
+                it.download(context, it.diagnosticsReporter)
+            }
         }
 
         // The Kotlin Archive is not among the files (see [filesProvider]): it is downloaded
         // here, and the files of the platform extracted from it appear instead
         // (see [extractKotlinArchiveFiles]).
-        downloadAndExtractKotlinArchiveFiles(context)
+        downloadAndExtractKotlinArchiveFiles(level, context)
 
-        allFiles.forEach { it.postProcess(context, withSources, ResolutionLevel.NETWORK, it.diagnosticsReporter) }
+        allFiles.forEach { it.postProcess(context, withSources, level, it.diagnosticsReporter) }
+
+        // Ensures that DependencyFile.resolvedPath is correctly set for all resulting files
+        // (including those produced by post-processing)
+        ensureResolvedPaths()
+
+        trackMissingFiles(withSources)
 
         // todo (AB) : Do we need to repackage platform-specific sources?
         //  Before KAR, sources contained reachable sourceSets only, but with KAR, all-in-one sources contains all
         //  sourceSets. unrelated sources from different platform might be potentially mixed up.
 
-        downloadState = getTargetDownloadState(downloadSources)
+        if (level == ResolutionLevel.NETWORK) {
+            downloadState = getTargetDownloadState(downloadSources)
+        }
+    }
+
+    private suspend fun trackMissingFiles(withSources: Boolean) {
+        buildList {
+            addAll(filesRaw(withSources))
+            addAll(kmpResourcesFiles)
+            add(pom)
+            add(moduleFile)
+        }.forEach { file ->
+            file.getOrResolvePath()?.takeIf { !it.exists() }?.let {
+                getDynamicInputs().checkPathExistence(it)  // records the location of a still-missing file
+            }
+        }
     }
 
     private fun alwaysDownloadSources() = isKotlinStdlib()
@@ -2894,7 +2955,7 @@ class MavenDependencyImpl internal constructor(
             // The all-in-one sources JAR is optional: its coordinates might have been merely guessed
             // (see [getAutoAddedSourcesDependencyFile]), or the publication might simply be missing it.
             // A library published without sources has nothing to repackage, which is not an error.
-            && this.getPath()?.exists() == true
+            && this.getOrResolvePath()?.exists() == true
         ) {
             // repackage KMP library sources.
             val kmpSourcesFile = this
@@ -2916,7 +2977,7 @@ class MavenDependencyImpl internal constructor(
                                             toDependencyFile(
                                                 sourceSetName,
                                                 kmpSourcesFile,
-                                                SourceSetsArchive(kmpSourcesFile.getPath() ?: return@use null, "", false),
+                                                SourceSetsArchive(kmpSourcesFile.getOrResolvePath() ?: return@use null, "", false),
                                                 moduleMetadata,
                                                 null,
                                                 context,
@@ -2957,7 +3018,7 @@ class MavenDependencyImpl internal constructor(
      * The archive is processed once: whatever the outcome, it is remembered (see [kotlinArchiveFiles]),
      * so a later download cycle (see [getTargetDownloadState]) neither downloads nor extracts it again.
      */
-    private suspend fun downloadAndExtractKotlinArchiveFiles(context: Context) {
+    private suspend fun downloadAndExtractKotlinArchiveFiles(level: ResolutionLevel, context: Context) {
         if (kotlinArchiveFiles != null) return
         val archives = variants.asSequence().plus(kmpResourcesVariants.asSequence())
             .flatMap { it.files.asSequence() }
@@ -2973,7 +3034,7 @@ class MavenDependencyImpl internal constructor(
             return
         }
         val archive = archives.singleOrNull() ?: return
-        extractKotlinArchiveFiles(getDependencyFile(this, archive), context)
+        extractKotlinArchiveFiles(getDependencyFile(this, archive), level, context)
     }
 
     /**
@@ -2997,16 +3058,20 @@ class MavenDependencyImpl internal constructor(
      * failed download are forwarded to the '.module' file's reporter,
      * since the archive is not among the files to carry them itself.
      */
-    private suspend fun extractKotlinArchiveFiles(archiveFile: DependencyFileImpl, context: Context) {
+    private suspend fun extractKotlinArchiveFiles(archiveFile: DependencyFileImpl, level: ResolutionLevel, context: Context) {
         val platform = settings.platforms.singleOrNull() ?: return
-        if (!archiveFile.isDownloadedWithVerification(settings = context.settings)) {
+        if (level == ResolutionLevel.NETWORK && !archiveFile.isDownloadedWithVerification(level, context.settings)) {
             archiveFile.diagnosticsReporter.reset()
             archiveFile.download(context, archiveFile.diagnosticsReporter)
         }
-        val karXz = archiveFile.getPath()
+        val karXzPath = archiveFile.getOrResolvePath()
+        val karXz = karXzPath
             ?.takeIf { it.exists() }
             ?: run {
-                moduleFile.diagnosticsReporter.addMessages(archiveFile.diagnosticsReporter.getMessages())
+                karXzPath?.let { getDynamicInputs().checkPathExistence(it) }  // records the location of a still-missing file
+                if (level == ResolutionLevel.NETWORK) {
+                    moduleFile.diagnosticsReporter.addMessages(archiveFile.diagnosticsReporter.getMessages())
+                }
                 // The failed download is remembered like a broken archive, so it is not attempted again.
                 kotlinArchiveFiles = KotlinArchiveFiles(klibs = emptyList(), resources = null)
                 return
@@ -3031,10 +3096,10 @@ class MavenDependencyImpl internal constructor(
 
             kotlinArchiveFiles = KotlinArchiveFiles(
                 klibs = files.klibs.map { klib ->
-                    getDependencyFile(this, klib.name.removeSuffix(".klib"), "klib").also { it.onFileDownloaded(klib) }
+                    this.getDependencyFile(klib.name.removeSuffix(".klib"), "klib").also { it.onFileDownloaded(klib) }
                 },
                 resources = files.resources?.let { resource ->
-                    getDependencyFile(this, resource.name.removeSuffix(".zip"), "zip").also { it.onFileDownloaded(resource) }
+                    this.getDependencyFile(resource.name.removeSuffix(".zip"), "zip").also { it.onFileDownloaded(resource) }
                 },
             )
         } catch (e: InvalidKotlinArchiveException) {
@@ -3067,6 +3132,45 @@ class MavenDependencyImpl internal constructor(
         }
         return MavenCoordinates.resolveArtifactExtension(actualPackagingType)
     }
+
+    private data class DependencyFileKey(
+        private val nameWithoutExtension: String,
+        private val extension: String,
+        private val isDocumentation: Boolean = false,
+        private val isAutoAddedDocumentation: Boolean = false,
+        private val isOptional: Boolean = false,
+    )
+
+    fun getDependencyFile(
+        nameWithoutExtension: String = coordinates.getNameWithoutExtension(),
+        extension: String,
+        isDocumentation: Boolean = false,
+        isAutoAddedDocumentation: Boolean = false,
+        isOptional: Boolean = false,
+    ) =
+        // todo (AB) : What if version is not specified, but later we will find out that it ends with "-SNAPSHOT",
+        // todo (AB) : such a dependency file should be converted to SnapshotDependency
+        //  (does it matter? Unversioned MavenDependencyImpl instance won't be used anyway after correct version is set)
+        cachedFiles.computeIfAbsent(
+            DependencyFileKey(nameWithoutExtension, extension, isDocumentation, isAutoAddedDocumentation, isOptional)
+        ) {
+            if (version?.endsWith("-SNAPSHOT") == true) {
+                SnapshotDependencyFileImpl(
+                    this,
+                    nameWithoutExtension,
+                    extension,
+                    isDocumentation = isDocumentation,
+                    isAutoAddedDocumentation = isAutoAddedDocumentation,
+                    isOptional = isOptional,
+                )
+            } else {
+                DependencyFileImpl(
+                    this, nameWithoutExtension, extension,
+                    isDocumentation = isDocumentation, isAutoAddedDocumentation = isAutoAddedDocumentation,
+                    isOptional = isOptional
+                )
+            }
+        }
 
     companion object {
         sealed class PomPackagingType {

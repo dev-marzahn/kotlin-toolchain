@@ -9,3 +9,5 @@ dependencies:
   - //sources/libraries/xcode-model
   - $libs.intellij.amper.xcodemodel: compile-only
   - $libs.intellij.parsing.core
+  - $libs.intellij.deps.fastutil: runtime-only
+  - com.jetbrains.intellij.platform:util-base-squashed:233.7677: runtime-only

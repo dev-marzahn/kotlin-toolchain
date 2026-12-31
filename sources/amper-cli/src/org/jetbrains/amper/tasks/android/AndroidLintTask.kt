@@ -10,26 +10,28 @@ import org.jetbrains.amper.android.lint.LintSettings
 import org.jetbrains.amper.android.lint.LintSources
 import org.jetbrains.amper.cli.context.AmperBuildOutputRoot
 import org.jetbrains.amper.engine.BuildVariantAware
+import org.jetbrains.amper.engine.Compilation
+import org.jetbrains.amper.engine.CompilationTaskName
 import org.jetbrains.amper.engine.ExecutionPool
 import org.jetbrains.amper.engine.ModuleAware
+import org.jetbrains.amper.engine.TaskDependency
 import org.jetbrains.amper.engine.TaskGraphExecutionContext
-import org.jetbrains.amper.engine.TaskName
-import org.jetbrains.amper.engine.requireSingleDependency
+import org.jetbrains.amper.engine.result
 import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.frontend.Platform
 import org.jetbrains.amper.frontend.aomBuilder.javaAnnotationProcessingGeneratedSourcesPath
 import org.jetbrains.amper.frontend.fragmentsTargeting
 import org.jetbrains.amper.frontend.schema.effectiveNamespace
-import org.jetbrains.amper.problems.reporting.ProblemReporter
 import org.jetbrains.amper.tasks.EmptyTaskResult
 import org.jetbrains.amper.tasks.TaskOutputRoot
-import org.jetbrains.amper.tasks.TaskResult
 import org.jetbrains.amper.tasks.artifacts.ArtifactTaskBase
 import org.jetbrains.amper.tasks.artifacts.KotlinJavaSourceDirArtifact
 import org.jetbrains.amper.tasks.artifacts.Selectors
 import org.jetbrains.amper.tasks.artifacts.api.Quantifier
 import org.jetbrains.amper.tasks.artifacts.generatedCodeRoot
 import org.jetbrains.amper.tasks.artifacts.usableIn
+import org.jetbrains.amper.tasks.jvm.JvmClassesJarTask
+import org.jetbrains.amper.tasks.jvm.JvmCompileTask
 import org.jetbrains.amper.util.BuildType
 import org.jetbrains.amper.util.BuildVariant
 import java.nio.file.Path
@@ -39,14 +41,18 @@ import kotlin.io.path.exists
 import kotlin.io.path.name
 
 internal class AndroidLintTask(
-    override val taskName: TaskName,
+    override val taskName: Name,
     override val variant: BuildVariant,
     private val target: AndroidLintTarget,
     private val classpaths: AndroidLintClasspaths,
     private val buildOutputRoot: AmperBuildOutputRoot,
     private val taskOutputRoot: TaskOutputRoot,
     private val processSlots: Semaphore,
-) : ArtifactTaskBase(), ModuleAware, BuildVariantAware {
+    private val lintDependency: TaskDependency<ProvideAndroidLintTask.Result>,
+    private val platformJar: TaskDependency<GetAndroidPlatformJarTask.Result>,
+    private val compile: TaskDependency<JvmCompileTask.Result>,
+    private val moduleJars: List<TaskDependency<JvmClassesJarTask.Result>>,
+) : ArtifactTaskBase<EmptyTaskResult>(), ModuleAware, BuildVariantAware {
     override val module: AmperModule = target.module
     val isOfApp: Boolean = target.type == LintModuleType.Application
     val usedModules: Set<AmperModule> = classpaths.modules
@@ -65,9 +71,9 @@ internal class AndroidLintTask(
     ).usableIn(variant)
 
     context(executionContext: TaskGraphExecutionContext)
-    override suspend fun run(dependenciesResult: List<TaskResult>): TaskResult {
-        val lint = dependenciesResult.requireSingleDependency<ProvideAndroidLintTask.Result>().lint
-        val lintModule = lintModule(dependenciesResult)
+    override suspend fun run(): EmptyTaskResult {
+        val lint = lintDependency.result.lint
+        val lintModule = lintModule()
         val reports = reports()
         val result = processSlots.withPermit {
             lint.check(lintModule, lintSettings(), reports, workDirectory = taskOutputRoot.path)
@@ -76,11 +82,11 @@ internal class AndroidLintTask(
         return EmptyTaskResult
     }
 
-    context(_: ProblemReporter)
-    private suspend fun lintModule(dependenciesResult: List<TaskResult>): LintModule {
+    context(_: TaskGraphExecutionContext)
+    private suspend fun lintModule(): LintModule {
         val android = fragment.settings.android
-        val generated = target.generate(dependenciesResult, directory = taskOutputRoot.path.createDirectories())
-        val classpath = classpaths.resolve(dependenciesResult)
+        val generated = target.generate(directory = taskOutputRoot.path.createDirectories())
+        val classpath = classpaths.resolve(moduleJars.map { it.result })
         return LintModule(
             name = module.userReadableName,
             type = target.type,
@@ -92,13 +98,13 @@ internal class AndroidLintTask(
             sdkLevels = LintSdkLevels(
                 min = android.minSdk.versionNumber,
                 target = android.targetSdk.versionNumber,
-                compilePlatform = dependenciesResult.androidJar().parent.name,
+                compilePlatform = platformJar.result.androidJar.parent.name,
             ),
             javaVersion = fragment.settings.jvm.release ?: fragment.settings.jvm.jdk.version,
             sources = sources(generated),
             mergedManifest = generated.mergedManifest,
             manifestOrigins = generated.manifestOrigins,
-            classes = dependenciesResult.compiledModules().flatMap { it.classesOutputRoots } + generated.classes,
+            classes = compile.result.classesOutputRoots + generated.classes,
             compileClasspath = classpath.compile,
             runtimeClasspath = classpath.runtime,
             debuggable = variant.buildType == BuildType.Debug,
@@ -132,6 +138,12 @@ internal class AndroidLintTask(
         val name = "lint-${variant.name}"
         return LintReports(directory / "$name.txt", directory / "$name.html", directory / "$name.xml")
     }
+
+    class Name(compilation: Compilation) : CompilationTaskName<EmptyTaskResult>(
+        compilation = compilation,
+        internalName = "lint",
+        operationMoniker = "running Android Lint",
+    )
 }
 
 private fun List<Path>.existing(): List<Path> = filter { it.exists() }

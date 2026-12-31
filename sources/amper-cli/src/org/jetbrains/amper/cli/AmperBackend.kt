@@ -14,10 +14,8 @@ import org.jetbrains.amper.cli.context.ProjectCliContext
 import org.jetbrains.amper.cli.options.UserJvmArgsOption
 import org.jetbrains.amper.dependency.resolution.ResolutionScope
 import org.jetbrains.amper.engine.BuildTask
+import org.jetbrains.amper.engine.Compilation
 import org.jetbrains.amper.engine.GenerateKlibsForIdeTask
-import org.jetbrains.amper.engine.MaybeBuildTypeAware
-import org.jetbrains.amper.engine.MaybePlatformAware
-import org.jetbrains.amper.engine.ModuleAware
 import org.jetbrains.amper.engine.PackageTask
 import org.jetbrains.amper.engine.PublishTask
 import org.jetbrains.amper.engine.RunTask
@@ -44,32 +42,26 @@ import org.jetbrains.amper.fus.schema.FusEvents
 import org.jetbrains.amper.fus.schema.FusModuleCountBucket
 import org.jetbrains.amper.incrementalcache.IncrementalCache
 import org.jetbrains.amper.stdlib.collections.filterIf
+import org.jetbrains.amper.stdlib.collections.joinToString
 import org.jetbrains.amper.stdlib.collections.mapToSet
 import org.jetbrains.amper.system.info.OsFamily
 import org.jetbrains.amper.tasks.AllRunSettings
 import org.jetbrains.amper.tasks.CinteropGenSettings
-import org.jetbrains.amper.tasks.CommonTaskType
-import org.jetbrains.amper.tasks.ModuleTaskTypes
 import org.jetbrains.amper.tasks.PackageSettings
 import org.jetbrains.amper.tasks.ProjectTasksBuilder
 import org.jetbrains.amper.tasks.PublishSettings
 import org.jetbrains.amper.tasks.TaskResult
-import org.jetbrains.amper.tasks.android.AndroidDeviceTestTask
-import org.jetbrains.amper.tasks.android.AndroidLintTask
-import org.jetbrains.amper.tasks.android.select
-import org.jetbrains.amper.tasks.android.withoutUnselectedDeviceTests
 import org.jetbrains.amper.tasks.compose.GenerateResClassTask
 import org.jetbrains.amper.tasks.compose.GenerateResourceAccessorsTask
 import org.jetbrains.amper.tasks.compose.isComposeEnabledFor
 import org.jetbrains.amper.tasks.composeHotReloadMode
 import org.jetbrains.amper.tasks.getModuleDependencies
-import org.jetbrains.amper.tasks.getTaskName
 import org.jetbrains.amper.tasks.ios.IosPreBuildTask
-import org.jetbrains.amper.tasks.ios.IosTaskType
 import org.jetbrains.amper.tasks.ios.XcodeBuildSettingsResolution
 import org.jetbrains.amper.tasks.jvm.JvmCompileTask
 import org.jetbrains.amper.tasks.jvm.JvmHotRunTask
 import org.jetbrains.amper.tasks.jvm.JvmTestTask
+import org.jetbrains.amper.tasks.native.swiftpm.IntegrateLinkagePackageIfNeededTask
 import org.jetbrains.amper.tasks.native.swiftpm.checkNoPublishedLocalSwiftPackages
 import org.jetbrains.amper.telemetry.spanBuilder
 import org.jetbrains.amper.telemetry.useWithoutCoroutines
@@ -171,7 +163,7 @@ class AmperBackend(
 
         val tasksOfModules = taskGraph
             .tasks
-            .filterIsInstance<BuildTask>()
+            .filterIsInstance<BuildTask<*>>()
             .filter { it.module in modulesToCompile }
 
         val tasksOfModulesAndPlatforms = tasksOfModules.filter { it.platform in platformsToCompile }
@@ -247,7 +239,7 @@ class AmperBackend(
 
         val packageTasks = taskGraph
             .tasks
-            .filterIsInstance<PackageTask>()
+            .filterIsInstance<PackageTask<*>>()
             .filter {
                 it.module in modulesToPackage &&
                 (it.platform == null || it.platform in platformsToPackage) &&
@@ -365,7 +357,7 @@ class AmperBackend(
 
         val moduleNames = modules.mapTo(mutableSetOf()) { it.userReadableName }
         val publishTasks = taskGraph.tasks
-            .filterIsInstance<PublishTask>()
+            .filterIsInstance<PublishTask<*>>()
             .filter { it.targetRepositoryId == repositoryId && it.module.userReadableName in moduleNames }
 
         if (publishTasks.isEmpty()) {
@@ -412,7 +404,7 @@ class AmperBackend(
                 userReadableError(message)
             }
 
-        val allTestTasks = taskGraph.tasks.filterIsInstance<TestTask>()
+        val allTestTasks = taskGraph.tasks.filterIsInstance<TestTask<*>>()
         if (allTestTasks.isEmpty()) {
             userReadableError("No test tasks were found in the entire project")
         }
@@ -443,7 +435,9 @@ class AmperBackend(
         if (includedTestTasks.isEmpty()) {
             userReadableError("No test tasks were found for specified include filters")
         }
-        if (runSettings.userJvmArgs.isNotEmpty() && includedTestTasks.none { it is JvmTestTask }) {
+        if (runSettings.userJvmArgs.isNotEmpty() &&
+            includedTestTasks.none { it is JvmTestTask }
+        ) {
             logger.warn("The $UserJvmArgsOption option has no effect when running only non-JVM tests")
         }
 
@@ -451,13 +445,7 @@ class AmperBackend(
         if (notExcludedTestTasks.isEmpty()) {
             userReadableError("No test tasks were found after applying exclude filters")
         }
-        val testTasks = notExcludedTestTasks.withoutUnselectedDeviceTests(includeModules)
-        if (testTasks.isEmpty()) {
-            userReadableError("There are no tests to run besides the device tests")
-        }
-        if (runSettings.deviceId != null && testTasks.none { it is AndroidDeviceTestTask }) {
-            logger.warn("The --device-id option has no effect when running no device tests")
-        }
+        val testTasks = notExcludedTestTasks.withSelectedDeviceTests(includeModules, runSettings.deviceId)
 
         // TODO select platforms and modules to test up front in the command, and move the FUS event there
         CliFusReporter.log(FusEvents.TestCommandInvoked) {
@@ -502,8 +490,8 @@ class AmperBackend(
         skip: Set<String> = emptySet(),
         variant: String? = null,
     ): Set<TaskId> {
-        val namedModules = modules?.mapToSet { model.getModuleByName(it) }
-        val selectedModules = namedModules ?: model.modules.toSet()
+        val selectedModules = modules?.map { model.getModuleByName(it) }?.toSet() ?: model.modules.toSet()
+        val namedModules = if (modules == null) emptySet() else selectedModules
         val requestedVariants = variant?.let { selectedModules.requireVariants(setOf(it)) }
 
         val allChecks = CheckEntry.availableFor(selectedModules, model)
@@ -518,48 +506,15 @@ class AmperBackend(
 
         val effectiveChecks = selectedChecks ?: (allChecks - skippedChecks)
 
-        return effectiveChecks.flatMapTo(mutableSetOf()) { check ->
+        return effectiveChecks.flatMap { check ->
             when (check) {
                 is CheckEntry.Custom -> listOf(check.custom.performedBy)
-                CheckEntry.Tests -> testTasksToCheck(selectedModules, namedModules.orEmpty(), requestedVariants).map { it.id }
+                CheckEntry.Tests ->
+                    taskGraph.testTasksToCheck(selectedModules, namedModules, requestedVariants).map { it.id }
                 CheckEntry.AndroidLint ->
-                    lintTasksToCheck(selectedModules, namedModules.orEmpty(), requestedVariants).map { it.id }
+                    taskGraph.lintTasksToCheck(selectedModules, namedModules, requestedVariants).map { it.id }
             }
-        }
-    }
-
-    private fun testTasksToCheck(
-        selectedModules: Set<AmperModule>,
-        namedModules: Set<AmperModule>,
-        requestedVariants: Set<BuildVariant>?,
-    ): List<TestTask> {
-        val testTasks = taskGraph.tasks.filterIsInstance<TestTask>().filter {
-            it.module in selectedModules && it.platform in currentHostRunnablePlatforms
-        }.withoutUnselectedDeviceTests(namedModules.mapToSet { it.userReadableName })
-        val tasksToRun = testTasks.filterByVariantAndReport(explicit = requestedVariants, default = BuildVariant.Debug)
-        if (requestedVariants != null) warnAboutModulesLeftOut(CheckEntry.Tests, testTasks, tasksToRun)
-        return tasksToRun
-    }
-
-    private fun lintTasksToCheck(
-        selectedModules: Set<AmperModule>,
-        namedModules: Set<AmperModule>,
-        requestedVariants: Set<BuildVariant>?,
-    ): List<AndroidLintTask> {
-        val lintTasks = taskGraph.tasks.filterIsInstance<AndroidLintTask>()
-        val tasksToRun = lintTasks.select(requestedVariants ?: setOf(BuildVariant.Debug), selectedModules, namedModules)
-        if (requestedVariants != null) {
-            val selectedApps = lintTasks.filter { it.isOfApp && it.module in selectedModules }
-            warnAboutModulesLeftOut(CheckEntry.AndroidLint, selectedApps, tasksToRun)
-        }
-        return tasksToRun
-    }
-
-    private fun warnAboutModulesLeftOut(check: CheckEntry, candidates: List<ModuleAware>, tasksToRun: List<ModuleAware>) {
-        val modulesLeftOut = candidates.mapToSet { it.module } - tasksToRun.mapToSet { it.module }
-        if (modulesLeftOut.isEmpty()) return
-        val moduleNames = modulesLeftOut.map { it.userReadableName }.sorted().joinToString()
-        logger.warn("The check '${check.name}' leaves out modules without the requested variant: $moduleNames")
+        }.toSet()
     }
 
     /**
@@ -602,12 +557,12 @@ class AmperBackend(
         }
 
         val taskIds = buildSet {
-            add(CommonTaskType.Compile.getTaskName(module, Platform.JVM).id)
+            add(JvmCompileTask.Name(Compilation(module, Platform.JVM)).id)
             moduleDependencies.getModuleDependencies(
                 isTest = false,
                 Platform.JVM,
                 ResolutionScope.RUNTIME,
-            ).forEach { add(CommonTaskType.Compile.getTaskName(it, Platform.JVM).id) }
+            ).forEach { add(JvmCompileTask.Name(Compilation(it, Platform.JVM)).id) }
         }
         return runTasks(taskIds).values
             .filterIsInstance<JvmCompileTask.Result>()
@@ -627,7 +582,7 @@ class AmperBackend(
         }
 
         val moduleRunTasks = taskGraph.tasks
-            .filterIsInstance<RunTask>()
+            .filterIsInstance<RunTask<*>>()
             .filterIf(runSettings.composeHotReloadMode) { it is JvmHotRunTask }
             .filter { it.module == moduleToRun && it.platform == platform }
             .filterByVariantAndReport(
@@ -692,16 +647,18 @@ class AmperBackend(
         }
 
         runTask(
-            ModuleTaskTypes.IntegrateSwiftPMPackageIfNeeded.getTaskName(
+            IntegrateLinkagePackageIfNeededTask.Name(
                 module = module,
             ).id
         )
 
-        val taskId = IosTaskType.PreBuildIosApp.getTaskName(
-            module = module,
-            platform = platform,
-            isTest = false,
-            buildType = buildType,
+        val taskId = IosPreBuildTask.Name(
+            Compilation(
+                module = module,
+                platform = platform,
+                isTest = false,
+                buildType = buildType,
+            )
         ).id
         // If this cast fails, it should be an internal error anyway, no need for special handling
         return runTask(taskId) as IosPreBuildTask.Result
@@ -712,8 +669,8 @@ class AmperBackend(
      */
     suspend fun generateKlibsForIde() {
         val taskIds = taskGraph.tasks
-            .filterIsInstance<GenerateKlibsForIdeTask>()
-            .mapTo(mutableSetOf(), Task::id)
+            .filterIsInstance<GenerateKlibsForIdeTask<*>>()
+            .mapTo(mutableSetOf()) { it.id }
         if (taskIds.isEmpty()) return // silently
         runTasks(taskIds)
     }
@@ -728,7 +685,7 @@ class AmperBackend(
                 // directory is a dependency of GenerateResourceAccessorsTask.
                 it is GenerateResourceAccessorsTask || it is GenerateResClassTask
             }
-            .mapTo(mutableSetOf(), Task::id)
+            .mapTo(mutableSetOf(), Task<*>::id)
         if (taskIds.isEmpty()) return
         runTasks(taskIds)
     }
@@ -746,24 +703,6 @@ class AmperBackend(
                 formatPlatforms(commonPlatforms).ifEmpty { "none" },
             )
         )
-    }
-
-    private fun <T> List<T>.filterByVariantAndReport(
-        explicit: Set<BuildVariant>?,
-        default: BuildVariant,
-    ): List<T> where T : MaybeBuildTypeAware, T : MaybePlatformAware {
-        return if (explicit != null) {
-            require(explicit.isNotEmpty())
-            val matchingTasks = filter { it.variant == null || it.variant in explicit }
-            if (matchingTasks.isNotEmpty() && matchingTasks.all { it.variant == null }) {
-                val allPlatforms = matchingTasks.mapNotNull(MaybePlatformAware::platform).distinct()
-                logger.warn("Explicit -v/--variant argument is ignored because " +
-                        "none of the selected platforms (${formatPlatforms(allPlatforms)}) support build variants.")
-            }
-            matchingTasks
-        } else {
-            filter { it.variant == null || it.variant == default }
-        }
     }
 
     private val logger: Logger = LoggerFactory.getLogger(javaClass)

@@ -1,9 +1,9 @@
 package org.jetbrains.amper.tasks.android
 
 import kotlinx.coroutines.sync.Mutex
+import org.jetbrains.amper.engine.TaskDependencyBuilder
 import org.jetbrains.amper.frontend.Platform
 import org.jetbrains.amper.frontend.schema.ProductType
-import org.jetbrains.amper.tasks.CommonTaskType
 import org.jetbrains.amper.tasks.ProjectTasksBuilder
 import org.jetbrains.amper.util.apkVariants
 
@@ -22,16 +22,18 @@ internal fun ProjectTasksBuilder.setupAndroidDeviceTestTasks() {
 }
 
 private fun ProjectTasksBuilder.registerDeviceTestTask(testApp: AndroidApp, testedApp: AndroidApp?, oneRunAtATime: Mutex) {
-    tasks.registerTask(
-        task = AndroidDeviceTestTask(
-            taskName = testApp.taskName(CommonTaskType.Test),
-            testApp = testApp,
-            testedApp = testedApp,
+    tasks.registerTask {
+        AndroidDeviceTestTask(
+            taskName = AndroidDeviceTestTask.Name(testApp.compilation),
+            testApp = builtApp(testApp),
+            testedApp = testedApp?.let { builtApp(it) },
             runSettings = runSettings,
             buildOutputRoot = context.buildOutputRoot,
             oneRunAtATime = oneRunAtATime,
-        ),
-        dependsOn = listOfNotNull(testApp, testedApp).map { it.taskName(AndroidModuleTaskType.Build) } +
-                AndroidGlobalTaskType.InstallPlatformTools,
-    )
+            platformTools = dependOn(GetAndroidPlatformFileFromPackageTask.InstallPlatformToolsTaskName),
+        )
+    }
 }
+
+private fun TaskDependencyBuilder.builtApp(app: AndroidApp) =
+    AndroidDeviceTestTask.BuiltApp(app, build = dependOn(AndroidApkTask.Name(app.compilation)))

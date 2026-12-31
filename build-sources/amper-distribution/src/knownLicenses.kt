@@ -2,7 +2,6 @@ import License.Apache1
 import License.Apache2
 import License.Bsd2
 import License.Bsd3
-import License.CcBy25
 import License.CcBy40
 import License.Cddl10
 import License.Epl2
@@ -14,6 +13,7 @@ import License.Netscape
 import License.PublicDomain
 import License.ZeroClauseBsd
 
+private const val antlrCopyright = "Copyright (c) 2012-2022 The ANTLR Project. All rights reserved."
 private const val asmCopyright = "Copyright (c) 2000-2011 INRIA, France Telecom. All rights reserved."
 private const val checkerFrameworkCopyright = "Copyright 2004-present by the Checker Framework developers"
 private const val jdomCopyright = "Copyright (C) 2000-2012 Jason Hunter & Brett McLaughlin. All rights reserved."
@@ -80,7 +80,7 @@ private val kotlinModules = [
         [Apache2, Bsd2, Bsd3, Jdom, Mit, Netscape],
         ["org.jetbrains.kotlin:kotlin-compiler-embeddable"],
         kotlinCompilerNotices + listOf(
-            "Its ANTLR runtime: Copyright (c) 2012-2022 The ANTLR Project. All rights reserved.",
+            "Its ANTLR runtime: $antlrCopyright",
             "Its JDOM: $jdomCopyright",
             "Its LZ4 library: $lz4Copyright",
             "Its PicoContainer: $picoContainerCopyright",
@@ -92,22 +92,10 @@ private val kotlinModules = [
         ["org.jetbrains.kotlin:kotlin-analysis-api-intellij-implementation-components"],
         ["Its ASM: $asmCopyright", "Its JDOM: $jdomCopyright", "Its libffi: $libffiCopyright"],
     ),
-]
-
-private val intellijPlatformModules = [
     LicensedModules(
         [Apache2, Bsd3],
-        [
-            "com.jetbrains.intellij.platform:core-impl",
-            "com.jetbrains.intellij.platform:extensions",
-            "org.jetbrains.kotlin:kotlin-analysis-api-intellij-api-surface-components",
-        ],
+        ["org.jetbrains.kotlin:kotlin-analysis-api-intellij-api-surface-components"],
         ["Its PicoContainer: $picoContainerCopyright"],
-    ),
-    LicensedModules(
-        [Apache2, Jdom],
-        ["com.jetbrains.intellij.platform:util-jdom"],
-        ["Its JDOM: $jdomCopyright"],
     ),
 ]
 
@@ -160,6 +148,7 @@ private val otherApacheModulesWithCodeOfOthers = [
         ],
     ),
     LicensedModules([Apache2, Bsd3], ["net.bytebuddy:byte-buddy"], ["Its ASM: $asmCopyright"]),
+    LicensedModules([Apache2, Bsd3], ["org.tomlj:tomlj"], ["Its ANTLR runtime: $antlrCopyright"]),
     LicensedModules(
         [Apache2, Bsd3],
         ["com.sun.xml.fastinfoset:FastInfoset"],
@@ -261,13 +250,8 @@ private val modulesUnderOtherLicenses = [
         ["jakarta.xml.bind:jakarta.xml.bind-api"],
         ["Copyright (c) 2017, 2018 Oracle and/or its affiliates. All rights reserved."],
     ),
-    LicensedModules([Bsd3], ["dk.brics:automaton"], ["Copyright (c) 2001-2026 Anders Moeller. All rights reserved."]),
     LicensedModules([Bsd3], ["jaxen:jaxen"], ["Copyright 2003-2006 The Werken Company. All Rights Reserved."]),
-    LicensedModules(
-        [Bsd3],
-        ["org.antlr:antlr4-runtime"],
-        ["Copyright (c) 2012-2022 The ANTLR Project. All rights reserved."],
-    ),
+    LicensedModules([Bsd3], ["org.antlr:antlr4-runtime"], [antlrCopyright]),
     LicensedModules(
         [Bsd3, Mit],
         ["org.eclipse.jgit:org.eclipse.jgit"],
@@ -289,14 +273,10 @@ private val modulesUnderOtherLicenses = [
     ),
     LicensedModules([Cddl10], ["javax.annotation:javax.annotation-api", "javax.servlet:javax.servlet-api"]),
     LicensedModules(
-        [CcBy25],
-        ["net.jcip:jcip-annotations"],
-        ["Copyright (c) 2005 Brian Goetz and Tim Peierls. Official home: http://www.jcip.net"],
-    ),
-    LicensedModules(
         [Epl2],
         ["org.eclipse.sisu:org.eclipse.sisu.inject", "org.eclipse.sisu:org.eclipse.sisu.plexus"],
     ),
+    LicensedModules([Jdom], ["org.jetbrains.intellij.deps:jdom"], [jdomCopyright]),
     LicensedModules([Mit], ["com.github.ajalt.colormath:colormath-jvm"], ["Copyright 2021 AJ Alt"]),
     LicensedModules(
         [Mit],
@@ -326,5 +306,4 @@ private val modulesUnderOtherLicenses = [
 
 internal val knownLicenses: List<LicensedModules> =
     listOf(LicensedModules([Apache2], apacheLicensedModules)) + androidModules + kotlinModules +
-            intellijPlatformModules + modulesWithJavaScript + otherApacheModulesWithCodeOfOthers +
-            modulesUnderOtherLicenses
+            modulesWithJavaScript + otherApacheModulesWithCodeOfOthers + modulesUnderOtherLicenses
