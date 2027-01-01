@@ -6,6 +6,8 @@ import org.jetbrains.amper.frontend.plugins.generated.ShadowCompilationArtifact
 import org.jetbrains.amper.frontend.plugins.generated.ShadowCompilationClasspath
 import org.jetbrains.amper.frontend.plugins.generated.ShadowCompilationSources
 import org.jetbrains.amper.frontend.plugins.generated.ShadowMaps
+import org.jetbrains.amper.frontend.plugins.generated.ShadowMergedManifest
+import org.jetbrains.amper.frontend.plugins.generated.ShadowMergedManifests
 import org.jetbrains.amper.frontend.plugins.generated.ShadowModuleSources
 import org.jetbrains.amper.frontend.plugins.generated.ShadowPlatformClasspaths
 import org.jetbrains.amper.frontend.plugins.generated.ShadowPlatformSources
@@ -67,6 +69,7 @@ internal class PluginValues {
             is ShadowPlatformSources -> mapOf("sources" to add(PluginValue.ListValue(instance.sources.map(::add))))
             is ShadowPlatformClasspaths ->
                 mapOf("classpaths" to add(PluginValue.ListValue(instance.classpaths.map(::add))))
+            is ShadowMergedManifests -> mapOf("manifests" to add(PluginValue.ListValue(instance.manifests.map(::add))))
             is ShadowCompilationArtifact -> mapOf("artifact" to add(instance.artifact))
             else -> emptyMap()
         }
@@ -95,6 +98,17 @@ internal class PluginValues {
         )
     )
 
+    private fun add(manifest: ShadowMergedManifest): IndexInValues = add(
+        PluginValue.ObjectValue(
+            interfaceName = manifest::class.publicClassName(),
+            properties = mapOf(
+                "variant" to add(PluginValue.StringValue(manifest.variant)),
+                "file" to add(manifest.file),
+            ),
+            stringRepresentation = manifest.toUserReadableString(),
+        )
+    )
+
     private fun add(constant: Enum<*>): IndexInValues =
         add(PluginValue.EnumValue(constant::class.publicClassName(), constant.name))
 }
@@ -104,6 +118,8 @@ internal fun ShadowCompilationSources.toUserReadableString(): String =
 
 internal fun ShadowCompilationClasspath.toUserReadableString(): String =
     "{platform: ${platform.schemaValue}, compilation: ${compilation.schemaValue}, resolvedFiles: $resolvedFiles}"
+
+internal fun ShadowMergedManifest.toUserReadableString(): String = "{variant: $variant, file: $file}"
 
 private fun KClass<*>.publicClassName(): String = ShadowMaps.ShadowNodeClassToPublicReflectionName.getValue(this)
 

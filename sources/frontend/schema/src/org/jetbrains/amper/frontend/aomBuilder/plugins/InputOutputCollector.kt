@@ -8,6 +8,7 @@ import org.jetbrains.amper.frontend.api.SchemaNode
 import org.jetbrains.amper.frontend.api.TraceablePath
 import org.jetbrains.amper.frontend.plugins.generated.ShadowClasspath
 import org.jetbrains.amper.frontend.plugins.generated.ShadowCompilationArtifact
+import org.jetbrains.amper.frontend.plugins.generated.ShadowMergedManifests
 import org.jetbrains.amper.frontend.plugins.generated.ShadowModuleSources
 import org.jetbrains.amper.frontend.plugins.generated.ShadowPlatformClasspaths
 import org.jetbrains.amper.frontend.plugins.generated.ShadowPlatformSources
@@ -32,6 +33,7 @@ internal class InputOutputCollector(
     private val _moduleSourcesNodes = mutableSetOf<NodeWithPropertyLocation<ShadowModuleSources>>()
     private val _platformSourcesNodes = mutableSetOf<NodeWithPropertyLocation<ShadowPlatformSources>>()
     private val _platformClasspathsNodes = mutableSetOf<NodeWithPropertyLocation<ShadowPlatformClasspaths>>()
+    private val _mergedManifestsNodes = mutableSetOf<NodeWithPropertyLocation<ShadowMergedManifests>>()
     private val _compilationArtifactNodes = mutableSetOf<NodeWithPropertyLocation<ShadowCompilationArtifact>>()
 
     /**
@@ -58,6 +60,9 @@ internal class InputOutputCollector(
 
     val platformClasspathsNodes: Set<NodeWithPropertyLocation<ShadowPlatformClasspaths>>
         get() = _platformClasspathsNodes
+
+    val mergedManifestsNodes: Set<NodeWithPropertyLocation<ShadowMergedManifests>>
+        get() = _mergedManifestsNodes
 
     val compilationArtifactNodes: Set<NodeWithPropertyLocation<ShadowCompilationArtifact>>
         get() = _compilationArtifactNodes
@@ -90,6 +95,7 @@ internal class InputOutputCollector(
                     is ShadowPlatformSources -> _platformSourcesNodes.add(NodeWithPropertyLocation(instance, location))
                     is ShadowPlatformClasspaths ->
                         _platformClasspathsNodes.add(NodeWithPropertyLocation(instance, location))
+                    is ShadowMergedManifests -> _mergedManifestsNodes.add(NodeWithPropertyLocation(instance, location))
                     is ShadowCompilationArtifact ->
                         _compilationArtifactNodes.add(NodeWithPropertyLocation(instance, location))
                 }

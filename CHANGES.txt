@@ -28,6 +28,8 @@ What was changed:
 - It gives plugins the compile classpaths of a module's JVM and Android code,
   main and test. When a plugin asks for a JAR, classes or a classpath that a
   module lacks, only the commands that need the plugin's task fail.
+- It gives plugins the merged manifest of each variant of an Android app, so that
+  a check can find a permission that only a library declares.
 - It lets a folder for a group of platforms use the module's common code, also
   when the group has all platforms of the module.
 - It lets a plugin name the platform of generated files without an @, and stops
