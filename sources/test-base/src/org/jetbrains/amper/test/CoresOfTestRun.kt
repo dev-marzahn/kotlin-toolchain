@@ -5,7 +5,7 @@ import org.junit.platform.engine.support.hierarchical.ParallelExecutionConfigura
 import org.junit.platform.engine.support.hierarchical.ParallelExecutionConfigurationStrategy
 
 private const val MOST_CLI_RUNS_THAT_ONE_TEST_NEEDS_AT_ONCE = 2
-private const val FEWEST_PROCESSORS_WITHOUT_WARNINGS_FROM_ANDROID_TOOLS = 2
+private const val PROCESSORS_PER_JVM_OF_CONCURRENT_TESTS = 2
 private const val CODE_CACHE_FOR_LARGE_BUILDS = "240m"
 
 internal data class CoresOfTestRun(val cliRunsAtOnce: Int, val processorsPerJvm: Int) {
@@ -26,7 +26,7 @@ internal data class CoresOfTestRun(val cliRunsAtOnce: Int, val processorsPerJvm:
 
         fun shareCores(cores: Int, testsRunConcurrently: Boolean): CoresOfTestRun = CoresOfTestRun(
             cliRunsAtOnce = cores.coerceAtLeast(MOST_CLI_RUNS_THAT_ONE_TEST_NEEDS_AT_ONCE),
-            processorsPerJvm = if (testsRunConcurrently) FEWEST_PROCESSORS_WITHOUT_WARNINGS_FROM_ANDROID_TOOLS else cores,
+            processorsPerJvm = if (testsRunConcurrently) PROCESSORS_PER_JVM_OF_CONCURRENT_TESTS else cores,
         )
     }
 }
