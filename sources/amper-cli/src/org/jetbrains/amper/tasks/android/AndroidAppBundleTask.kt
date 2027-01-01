@@ -6,6 +6,7 @@ package org.jetbrains.amper.tasks.android
 
 import org.jetbrains.amper.android.packaging.AppBundleRequest
 import org.jetbrains.amper.android.packaging.AppContents
+import org.jetbrains.amper.android.packaging.SigningKey
 import org.jetbrains.amper.android.packaging.packageBundle
 import org.jetbrains.amper.engine.BuildVariantAware
 import org.jetbrains.amper.engine.Compilation
@@ -31,7 +32,8 @@ internal class AndroidAppBundleTask(
     private val taskOutputRoot: TaskOutputRoot,
     private val shrunkCode: TaskDependency<AndroidShrinkTask.Result>,
     private val staticContent: TaskDependency<AndroidStaticContentTask.Result>,
-) : PackageTask<AndroidAppBundleTask.Result>, BuildVariantAware {
+    private val readEnvironment: (String) -> String? = System::getenv,
+): PackageTask<AndroidAppBundleTask.Result>, BuildVariantAware {
     override val module: AmperModule
         get() = app.module
     override val variant: BuildVariant
@@ -53,25 +55,26 @@ internal class AndroidAppBundleTask(
             staticContent = staticContent.result.content,
             javaResources = shrunk.code.javaResources,
         )
+        val signingKey = app.signing.loadKey(readEnvironment)
 
         incrementalCache.execute(
             key = taskName.id.value,
-            inputValues = app.cacheValues + app.signing.cacheValues,
-            inputFiles = contents.files() + listOf(shrunk.mapping) + app.signing.inputFiles,
+            inputValues = app.cacheValues + signingKey.cacheValues,
+            inputFiles = contents.files() + listOf(shrunk.mapping),
         ) {
-            reportingPackagingErrors { packageBundle(bundleRequest(contents, shrunk.mapping), bundle) }
+            reportingPackagingErrors { packageBundle(bundleRequest(contents, shrunk.mapping, signingKey), bundle) }
             IncrementalCache.ExecutionResult([bundle])
         }
         checkNativeLibAbiConsistency(module, [bundle])
         return Result([bundle])
     }
 
-    private fun bundleRequest(contents: AppContents, mapping: Path) = AppBundleRequest(
+    private fun bundleRequest(contents: AppContents, mapping: Path, signingKey: SigningKey?) = AppBundleRequest(
         contents = contents,
         mapping = mapping,
         minSdk = app.identity.minSdk,
         storesNativeLibrariesUncompressed = app.identity.storesNativeLibrariesUncompressed,
-        signingKey = app.signing.loadKey(),
+        signingKey = signingKey,
     )
 
     class Result(override val packagePaths: List<Path>) : PackageTaskResult

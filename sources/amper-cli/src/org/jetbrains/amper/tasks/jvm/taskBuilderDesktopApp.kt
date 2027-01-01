@@ -7,17 +7,14 @@ import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.frontend.Platform
 import org.jetbrains.amper.frontend.dr.resolver.ModuleDependencies
 import org.jetbrains.amper.frontend.jdkSettings
-import org.jetbrains.amper.frontend.jvmSettings
 import org.jetbrains.amper.frontend.schema.DesktopAppSettings
-import org.jetbrains.amper.frontend.schema.ProductType
+import org.jetbrains.amper.frontend.schema.desktopApp
 import org.jetbrains.amper.system.info.OsFamily
 import org.jetbrains.amper.tasks.ProjectTasksBuilder
 import org.jetbrains.amper.tasks.ProjectTasksBuilder.Companion.getTaskOutputPath
 import org.jetbrains.amper.tasks.ResolveExternalDependenciesTask
+import org.jetbrains.amper.tasks.custom.dependOnAppVersionFile
 import org.jetbrains.amper.tasks.getModuleDependencies
-
-internal val AmperModule.desktopApp: DesktopAppSettings?
-    get() = if (type == ProductType.JVM_APP) jvmSettings.desktopApp else null
 
 internal fun ProjectTasksBuilder.setupDesktopAppTasks() {
     if (!OsFamily.current.isMac) return
@@ -55,6 +52,7 @@ private fun ProjectTasksBuilder.registerDmgTasks(
             taskName = dmgTaskName,
             module = module,
             desktopApp = desktopApp,
+            appVersionFile = dependOnAppVersionFile(module),
             taskOutputRoot = context.getTaskOutputPath(dmgTaskName),
             incrementalCache = context.incrementalCache,
             mainJar = dependOn(mainJarTaskName),

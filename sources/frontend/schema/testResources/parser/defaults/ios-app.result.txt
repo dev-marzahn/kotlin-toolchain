@@ -53,6 +53,7 @@ Fragments:
         }
         signing: <default> {
           enabled: <default> false
+          environment: <default> null
           propertiesFile: <default> keystore.properties
         }
         targetSdk: <default> 37
@@ -280,6 +281,7 @@ Fragments:
         }
         signing: <default> {
           enabled: <default> false
+          environment: <default> null
           propertiesFile: <default> keystore.properties
         }
         targetSdk: <default> 37
@@ -503,6 +505,7 @@ Fragments:
         }
         signing: <default> {
           enabled: <default> false
+          environment: <default> null
           propertiesFile: <default> keystore.properties
         }
         targetSdk: <default> 37
@@ -729,6 +732,7 @@ Fragments:
         }
         signing: <default> {
           enabled: <default> false
+          environment: <default> null
           propertiesFile: <default> keystore.properties
         }
         targetSdk: <default> 37
@@ -953,6 +957,7 @@ Fragments:
         }
         signing: <default> {
           enabled: <default> false
+          environment: <default> null
           propertiesFile: <default> keystore.properties
         }
         targetSdk: <default> 37
@@ -1177,6 +1182,7 @@ Fragments:
         }
         signing: <default> {
           enabled: <default> false
+          environment: <default> null
           propertiesFile: <default> keystore.properties
         }
         targetSdk: <default> 37
@@ -1404,6 +1410,7 @@ Fragments:
         }
         signing: <default> {
           enabled: <default> false
+          environment: <default> null
           propertiesFile: <default> keystore.properties
         }
         targetSdk: <default> 37
@@ -1628,6 +1635,7 @@ Fragments:
         }
         signing: <default> {
           enabled: <default> false
+          environment: <default> null
           propertiesFile: <default> keystore.properties
         }
         targetSdk: <default> 37
@@ -1855,6 +1863,7 @@ Fragments:
         }
         signing: <default> {
           enabled: <default> false
+          environment: <default> null
           propertiesFile: <default> keystore.properties
         }
         targetSdk: <default> 37
@@ -2082,6 +2091,7 @@ Fragments:
         }
         signing: <default> {
           enabled: <default> false
+          environment: <default> null
           propertiesFile: <default> keystore.properties
         }
         targetSdk: <default> 37
@@ -2306,6 +2316,7 @@ Fragments:
         }
         signing: <default> {
           enabled: <default> false
+          environment: <default> null
           propertiesFile: <default> keystore.properties
         }
         targetSdk: <default> 37
@@ -2533,6 +2544,7 @@ Fragments:
         }
         signing: <default> {
           enabled: <default> false
+          environment: <default> null
           propertiesFile: <default> keystore.properties
         }
         targetSdk: <default> 37

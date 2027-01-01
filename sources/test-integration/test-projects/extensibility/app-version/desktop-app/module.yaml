@@ -1,0 +1,15 @@
+product: jvm/app
+
+dependencies:
+  - ../library
+
+plugins:
+  version-plugin: enabled
+
+settings:
+  jvm:
+    desktopApp:
+      name: Example
+      version: 9.0.0
+      macos:
+        bundleId: com.example.app

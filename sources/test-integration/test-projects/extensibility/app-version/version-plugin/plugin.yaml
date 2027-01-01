@@ -1,0 +1,8 @@
+tasks:
+  version:
+    action: !com.example.writeAppVersion
+      source: ${project.rootDir}/app-version.properties
+      output: ${taskOutputDir}/version.properties
+
+generated:
+  appVersion: ${tasks.version.action.output}

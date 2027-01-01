@@ -223,6 +223,7 @@ class PlatformSourcesTest {
         requestedPlatformClasspaths = [],
         requestedCompilationArtifacts = [],
         outputs = [],
+        appVersionFile = null,
         codeSource = LocalPluginModule(this),
         explicitOptOutOfExecutionAvoidance = false,
     )

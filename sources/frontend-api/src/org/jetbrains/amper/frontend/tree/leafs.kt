@@ -91,6 +91,10 @@ class ReferenceNode(
     }
 }
 
+class IsSetTransform : ReferenceNode.TransformFunction<Boolean> {
+    override fun transform(node: RefinedTreeNode): Boolean = node !is NullLiteralNode
+}
+
 /**
  * String interpolation node, containing one or more [references][Part.Reference] inside a string.
  */

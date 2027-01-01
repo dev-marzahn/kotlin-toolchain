@@ -4,11 +4,12 @@ import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.frontend.api.SchemaValueDelegate
 import org.jetbrains.amper.frontend.api.isExplicitlySet
 import org.jetbrains.amper.frontend.asBuildProblemSource
+import org.jetbrains.amper.frontend.jvmSettings
 import org.jetbrains.amper.frontend.keyValueAsBuildProblemSource
 import org.jetbrains.amper.frontend.reportBundleError
 import org.jetbrains.amper.frontend.schema.DesktopAppSettings
 import org.jetbrains.amper.frontend.schema.JvmSettings
-import org.jetbrains.amper.frontend.schema.ProductType
+import org.jetbrains.amper.frontend.schema.desktopApp
 import org.jetbrains.amper.frontend.schema.effectiveName
 import org.jetbrains.amper.frontend.types.generated.*
 import org.jetbrains.amper.problems.reporting.BuildProblemSource
@@ -20,9 +21,8 @@ import kotlin.io.path.isRegularFile
 object DesktopAppSettingsFactory : AomSingleModuleDiagnosticFactory {
 
     override fun analyze(module: AmperModule, problemReporter: ProblemReporter) {
-        if (module.type != ProductType.JVM_APP) return
-        val jvmSettings = module.leafFragments.firstOrNull { !it.isTest }?.settings?.jvm ?: return
-        val desktopApp = jvmSettings.desktopApp ?: return
+        val desktopApp = module.desktopApp ?: return
+        val jvmSettings = module.jvmSettings
 
         context(problemReporter) {
             checkName(desktopApp.effectiveName(module), jvmSettings, desktopApp)
@@ -47,7 +47,7 @@ private fun checkName(name: String, jvmSettings: JvmSettings, desktopApp: Deskto
 
 context(_: ProblemReporter)
 private fun checkVersion(desktopApp: DesktopAppSettings) {
-    if (MacosVersionRegex.matches(desktopApp.version)) return
+    if (isMacosVersion(desktopApp.version)) return
     reportInvalidSetting(
         desktopApp.versionDelegate.asBuildProblemSource(),
         "desktop.app.version.invalid",
@@ -100,6 +100,8 @@ private fun reportInvalidSetting(source: BuildProblemSource, messageKey: String,
 
 private fun String.canBeFileName(): Boolean =
     this != "." && this != ".." && none { it == '/' || it == ':' || it.isISOControl() }
+
+fun isMacosVersion(version: String): Boolean = MacosVersionRegex.matches(version)
 
 private val MacosVersionRegex = Regex("""0*[1-9][0-9]*(\.[0-9]+){0,2}""")
 

@@ -1,0 +1,40 @@
+product: android/app
+
+settings:
+  android:
+    applicationId: com.example.app
+    signing:
+      propertiesFile: <![Error] `environment` cannot be combined with `propertiesFile`. Remove `propertiesFile` to sign with the key from the environment variables, or remove `environment`.!>release.properties<!>
+      environment:
+        storeFile: STORE_FILE
+        storePassword: STORE_PASSWORD
+        keyAlias: KEY_ALIAS
+        keyPassword: KEY_PASSWORD
+
+variants:
+  smoke:
+    basedOn: release
+    signing:
+      key: <![Error] `key` cannot be combined with `enabled`, `propertiesFile` or `environment`. Remove `key` to sign with a key of your own, or remove the others.!>debug<!>
+      environment:
+        storeFile: STORE_FILE
+        storePassword: STORE_PASSWORD
+        keyAlias: KEY_ALIAS
+        keyPassword: KEY_PASSWORD
+  beta:
+    basedOn: release
+    signing:
+      propertiesFile: <![Error] `environment` cannot be combined with `propertiesFile`. Remove `propertiesFile` to sign with the key from the environment variables, or remove `environment`.!>beta.properties<!>
+      environment:
+        storeFile: STORE_FILE
+        storePassword: STORE_PASSWORD
+        keyAlias: KEY_ALIAS
+        keyPassword: KEY_PASSWORD
+  ci:
+    basedOn: release
+    signing:
+      environment:
+        storeFile: STORE_FILE
+        storePassword: STORE_PASSWORD
+        keyAlias: KEY_ALIAS
+        keyPassword: KEY_PASSWORD

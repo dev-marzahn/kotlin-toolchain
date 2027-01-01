@@ -9,7 +9,9 @@ import org.jetbrains.amper.frontend.Platform
 import org.jetbrains.amper.frontend.SchemaBundle
 import org.jetbrains.amper.frontend.api.SchemaValueDelegate
 import org.jetbrains.amper.frontend.api.isExplicitlySet
+import org.jetbrains.amper.frontend.asBuildProblemSource
 import org.jetbrains.amper.frontend.asFileBuildProblemSource
+import org.jetbrains.amper.frontend.reportBundleError
 import org.jetbrains.amper.frontend.schema.AndroidSigningSettings
 import org.jetbrains.amper.frontend.schema.KeystoreProperty
 import org.jetbrains.amper.frontend.schema.ProductType
@@ -40,7 +42,10 @@ abstract class SigningConfigurationIncorrect : AomSingleModuleDiagnosticFactory 
     protected abstract fun analyze(moduleDir: Path, declared: DeclaredSigning, problemReporter: ProblemReporter)
 }
 
-private fun AmperModule.declaredKeystoreSignings(): List<DeclaredSigning> {
+private fun AmperModule.declaredKeystoreSignings(): List<DeclaredSigning> =
+    declaredSignings().filter { it.signing.enabled && it.signing.environment == null }
+
+private fun AmperModule.declaredSignings(): List<DeclaredSigning> {
     val inSettings = fragments
         .filter { !it.isTest && it.platforms == setOf(Platform.ANDROID) }
         .map { it.settings.android }
@@ -48,12 +53,30 @@ private fun AmperModule.declaredKeystoreSignings(): List<DeclaredSigning> {
     val inVariants = commonModuleNode.variants.orEmpty().values.mapNotNull { variant ->
         variant.signing?.takeIf { it.key == null }?.let { DeclaredSigning(it, variant.signingDelegate) }
     }
-    return (inSettings + inVariants).filter { it.signing.enabled }
+    return inSettings + inVariants
 }
 
 class DeclaredSigning(val signing: AndroidSigningSettings, private val signingDelegate: SchemaValueDelegate<*>) {
     val targetProperty: SchemaValueDelegate<*>
         get() = signing.propertiesFileDelegate.takeIf { it.isExplicitlySet } ?: signingDelegate
+}
+
+object SigningEnvironmentWithPropertiesFileFactory : AomSingleModuleDiagnosticFactory {
+
+    override fun analyze(module: AmperModule, problemReporter: ProblemReporter) {
+        if (module.type != ProductType.ANDROID_APP) return
+
+        module.declaredSignings()
+            .map { it.signing }
+            .filter { it.environment != null && it.propertiesFileDelegate.isExplicitlySet }
+            .forEach { problemReporter.reportPropertiesFile(it) }
+    }
+
+    private fun ProblemReporter.reportPropertiesFile(signing: AndroidSigningSettings) = reportBundleError(
+        source = signing.propertiesFileDelegate.asBuildProblemSource(),
+        diagnosticId = FrontendDiagnosticId.SigningEnvironmentWithPropertiesFile,
+        messageKey = "android.signing.environment.with.properties.file",
+    )
 }
 
 object SigningEnabledWithoutPropertiesFileFactory : SigningConfigurationIncorrect() {

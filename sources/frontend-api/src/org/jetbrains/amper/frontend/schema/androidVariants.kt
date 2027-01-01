@@ -26,7 +26,8 @@ class AndroidVariantSettings : SchemaNode() {
 
 class AndroidVariantSigningSettings : AndroidSigningSettings() {
     @Shorthand
-    @SchemaDoc("Signs with a key that needs no keystore properties. Cannot be combined with `enabled` or `propertiesFile`.")
+    @SchemaDoc("Signs with a key that needs no keystore properties. " +
+            "Cannot be combined with `enabled`, `propertiesFile` or `environment`.")
     val key by nullableValue<AndroidSigningKey>()
 }
 
