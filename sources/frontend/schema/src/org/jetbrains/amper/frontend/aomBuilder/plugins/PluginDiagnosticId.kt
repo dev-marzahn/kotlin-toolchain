@@ -16,6 +16,7 @@ enum class PluginDiagnosticId : DiagnosticId {
     ConflictingPluginTaskPaths,
     ConstInitPropertyIsNotFullyResolved,
     InvalidCheckerTaskName,
+    MultipleAppVersions,
     PluginDoesntRegisterAnyTasks,
     PluginDuplicateId,
     PluginMissingSchemaClass,

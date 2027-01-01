@@ -9,6 +9,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import org.jetbrains.amper.android.packaging.Aapt2
 import org.jetbrains.amper.android.packaging.AarMetadata
+import org.jetbrains.amper.android.packaging.AndroidAppVersion
 import org.jetbrains.amper.android.packaging.AppManifests
 import org.jetbrains.amper.android.packaging.ExtractedAar
 import org.jetbrains.amper.android.packaging.LibraryManifest
@@ -37,6 +38,7 @@ import org.jetbrains.amper.tasks.ClasspathProvider
 import org.jetbrains.amper.tasks.ResolveExternalDependenciesTask
 import org.jetbrains.amper.tasks.TaskOutputRoot
 import org.jetbrains.amper.tasks.TaskResult
+import org.jetbrains.amper.tasks.custom.readAppVersion
 import org.jetbrains.amper.util.BuildType
 import java.nio.file.Path
 import kotlin.io.path.createDirectories
@@ -50,6 +52,7 @@ import kotlin.io.path.writeText
 internal class AndroidResourcesTask(
     override val taskName: Name,
     private val app: AndroidApp,
+    private val appVersionFile: Path?,
     private val androidModuleDependencies: List<AmperModule>,
     private val incrementalCache: IncrementalCache,
     private val userCacheRoot: AmperUserCacheRoot,
@@ -73,10 +76,13 @@ internal class AndroidResourcesTask(
         val rClasses = taskOutputRoot.path / "R.jar"
         val mergedManifest = taskOutputRoot.path / "AndroidManifest.xml"
         val manifestOrigins = taskOutputRoot.path / "manifest-origins.txt"
+        val version = app.versionWith(readAppVersion(appVersionFile))
 
         incrementalCache.execute(
             key = taskName.id.value,
             inputValues = app.cacheValues + mapOf(
+                "identity" to app.identity.toString(),
+                "version" to version.toString(),
                 "buildTools" to buildTools.pathString,
                 "modules" to androidModuleDependencies.joinToString { it.requirementsForCache() },
                 "deviceTestManifest" to app.deviceTestManifest.orEmpty(),
@@ -90,7 +96,7 @@ internal class AndroidResourcesTask(
             val aars = resolvedDependencies.androidLibraries().aars
             reportingPackagingErrors {
                 checkRequirements(aars)
-                mergeManifests(aars, mergedManifest, manifestOrigins)
+                mergeManifests(version, aars, mergedManifest, manifestOrigins)
                 val appResources = appResourceDirectories()
                 linkResources(Aapt2(buildTools), androidJar, buildTools, mergedManifest, aars, appResources, linkedResources)
                 writeRClasses(app.identity.namespace, appResources, linkedResources.symbols, aars, rClasses)
@@ -107,9 +113,15 @@ internal class AndroidResourcesTask(
         desugaringEnabled = app.settings.desugaring.enabled,
     )
 
-    private fun mergeManifests(aars: List<ExtractedAar>, output: Path, originsOfOutput: Path) {
+    private fun mergeManifests(
+        version: AndroidAppVersion,
+        aars: List<ExtractedAar>,
+        output: Path,
+        originsOfOutput: Path,
+    ) {
         mergeManifests(
             app = app.identity,
+            version = version,
             appManifests = appManifests(),
             libraryManifests = moduleManifests() + aars.map { LibraryManifest(it.name, it.manifest) },
             output = output,

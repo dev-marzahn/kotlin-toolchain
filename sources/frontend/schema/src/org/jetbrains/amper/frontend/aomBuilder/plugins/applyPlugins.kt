@@ -52,13 +52,15 @@ internal fun applyPlugins(
         val taskNameToPathCollector = appliedPlugin.tasks.entries.associate { [name, task] ->
             name to InputOutputCollector(task.action.backingTree)
         }
+        val allOutputPaths = taskNameToPathCollector.values.flatMap { it.allOutputPaths.map(TraceablePath::value) }
 
         // Collect generated marks from generatedSources/generatedResources blocks
         val topLevelMarkedOutputs = collectGeneratedMarks(
             appliedPlugin = appliedPlugin,
-            allOutputPaths = taskNameToPathCollector.values.flatMap { it.allOutputPaths.map(TraceablePath::value) },
+            allOutputPaths = allOutputPaths,
             moduleBuildCtx = moduleBuildCtx,
         )
+        val appVersionFile = appliedPlugin.appVersionFileFor(moduleBuildCtx.module, allOutputPaths)
 
         for ([name, task] in appliedPlugin.tasks) {
             val pathsCollector = taskNameToPathCollector.getValue(name)
@@ -124,6 +126,7 @@ internal fun applyPlugins(
                     )
                 },
                 outputs = outputsToMarks,
+                appVersionFile = appVersionFile?.takeIf { file -> outputsToMarks.any { it.path.value == file.value } },
                 codeSource = plugin.pluginModule,
                 explicitOptOutOfExecutionAvoidance = taskInfo.optOutOfExecutionAvoidance,
             )
@@ -156,6 +159,7 @@ internal fun applyPlugins(
             moduleBuildCtx.module.customCommandsFromPlugins += commandDescription
         }
     }
+    diagnoseMultipleAppVersions(moduleBuildCtx.module)
 }
 
 private fun selectFragmentByDescriptor(

@@ -37,8 +37,8 @@ internal class AndroidTestProject(private val rootDir: Path) {
         (rootDir / path).createParentDirectories().writeText(content.trimIndent())
     }
 
-    suspend fun modules(): List<AmperModule> =
-        with(CollectingProblemReporter()) { readModel(projectContext()) }.modules
+    suspend fun modules(pluginData: List<PluginData> = []): List<AmperModule> =
+        with(CollectingProblemReporter()) { readModel(projectContext(), pluginData) }.modules
 
     suspend fun backend(pluginData: List<PluginData> = []): AmperBackend {
         val problemReporter = CollectingProblemReporter()

@@ -1,0 +1,8 @@
+modules:
+  - android-app
+  - desktop-app
+  - library
+  - version-plugin
+
+plugins:
+  - ./version-plugin

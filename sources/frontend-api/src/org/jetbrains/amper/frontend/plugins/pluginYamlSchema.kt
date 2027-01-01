@@ -197,6 +197,13 @@ class Generated : SchemaNode() {
 
     @SchemaDoc("Specifies generated cinterop definition files to be processed and included in the build.")
     val cinteropDefinitions: List<GeneratedCInteropDefinition> by value(default = emptyList())
+
+    @SchemaDoc("A properties file with the version of the app that the module is packaged as. " +
+            "It can contain `versionName` and `versionCode` for an `android/app` module, and `desktopVersion` for the DMG " +
+            "of a `jvm/app` module. A value in the file replaces the one from `module.yaml`. " +
+            "Other modules ignore the file. " +
+            "Must be an `@Output` of a task declared in this plugin.")
+    val appVersion by nullableValue<Path>()
 }
 
 class GeneratedSources : FragmentScopedOutput() {

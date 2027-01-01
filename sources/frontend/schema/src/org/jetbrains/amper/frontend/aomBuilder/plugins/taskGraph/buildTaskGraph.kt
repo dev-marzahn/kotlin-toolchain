@@ -58,6 +58,7 @@ internal fun buildTaskGraph(
             add(TaskGraph.Edge(cinteropGeneration, DefaultTrace) {
                 FrontendTaskGraphBundle.message("task.graph.reasons.builtin.compilation.includes.cinterops")
             })
+            addAll(module.edgesFromRClassesToAppVersion())
         }
     }
 
@@ -105,11 +106,13 @@ internal fun buildTaskGraph(
 
         for (request in task.requestedPlatformSources) {
             dependencies += request.edgesToGeneratingTasks(tasks)
+            dependencies += request.edgesToMainCodeForKsp()
         }
 
         for (request in task.requestedPlatformClasspaths) {
             dependencies += request.edgesToMainCode()
             dependencies += request.edgesToTasksGeneratingSourcesForKsp(tasks)
+            dependencies += request.edgesToAppVersion()
         }
 
         for ((path, outputMark) in task.outputs) {

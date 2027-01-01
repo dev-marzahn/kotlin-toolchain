@@ -124,12 +124,11 @@ class ManifestMergingTest {
             app = AndroidAppIdentity(
                 namespace = "com.example",
                 applicationId = "com.example.app",
-                versionCode = 1,
-                versionName = "1.0",
                 minSdk = 26,
                 targetSdk = 36,
                 debuggable = false,
             ),
+            version = AndroidAppVersion(code = 1, name = "1.0"),
             appManifests = appManifests,
             libraryManifests = [],
             output = output,

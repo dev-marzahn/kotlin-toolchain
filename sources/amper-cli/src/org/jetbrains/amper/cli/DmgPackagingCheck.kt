@@ -5,8 +5,8 @@
 package org.jetbrains.amper.cli
 
 import org.jetbrains.amper.frontend.AmperModule
+import org.jetbrains.amper.frontend.schema.desktopApp
 import org.jetbrains.amper.system.info.OsFamily
-import org.jetbrains.amper.tasks.jvm.desktopApp
 
 private const val ONLY_FOR_DESKTOP_APPS =
     "The 'dmg' package format is only supported for modules with the 'settings.jvm.desktopApp' setting"

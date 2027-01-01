@@ -17,6 +17,7 @@ import org.jetbrains.amper.tasks.ProjectTasksBuilder
 import org.jetbrains.amper.tasks.ProjectTasksBuilder.Companion.getTaskOutputPath
 import org.jetbrains.amper.tasks.ResolveExternalDependenciesTask
 import org.jetbrains.amper.tasks.compose.isComposeEnabledFor
+import org.jetbrains.amper.tasks.custom.dependOnAppVersionFile
 import org.jetbrains.amper.tasks.dependencyCompileTaskNameFor
 import org.jetbrains.amper.tasks.jvm.JvmCompileTask
 import org.jetbrains.amper.tasks.modulesInScope
@@ -92,6 +93,7 @@ private fun ProjectTasksBuilder.registerPrepareTask(app: AndroidApp, dependencie
         AndroidResourcesTask(
             taskName = taskName,
             app = app,
+            appVersionFile = dependOnAppVersionFile(app.module),
             androidModuleDependencies = androidModules,
             incrementalCache = context.incrementalCache,
             userCacheRoot = context.userCacheRoot,

@@ -22,6 +22,7 @@ import org.jetbrains.amper.jvm.getEffectiveJvmMainClass
 import org.jetbrains.amper.stdlib.io.path.clean
 import org.jetbrains.amper.tasks.PackageTaskResult
 import org.jetbrains.amper.tasks.TaskOutputRoot
+import org.jetbrains.amper.tasks.custom.readAppVersion
 import org.jetbrains.amper.util.BuildType
 import java.nio.file.Path
 
@@ -29,6 +30,7 @@ internal class DmgTask(
     override val taskName: Name,
     override val module: AmperModule,
     private val desktopApp: DesktopAppSettings,
+    private val appVersionFile: Path?,
     private val taskOutputRoot: TaskOutputRoot,
     private val incrementalCache: IncrementalCache,
     private val mainJar: TaskDependency<JvmClassesJarTask.Result>,
@@ -70,7 +72,7 @@ internal class DmgTask(
 
     private fun DesktopAppSettings.toPackagedApp(mainJar: Path, classpath: List<Path>) = DesktopApp(
         name = effectiveName(module),
-        version = version,
+        version = readAppVersion(appVersionFile).desktopVersion ?: version,
         mainJar = mainJar,
         dependencyJars = classpath - mainJar,
         mainClass = module.fragments.filter { !it.isTest }.getEffectiveJvmMainClass(),

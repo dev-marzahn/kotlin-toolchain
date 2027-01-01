@@ -98,6 +98,8 @@ class TaskFromPluginDescription(
      */
     val outputs: List<OutputPath>,
 
+    val appVersionFile: TraceablePath?,
+
     /**
      * Local plugin module which runtime classpath contains the [actionClassJvmName].
      * It needs to be built before the task can be executed.

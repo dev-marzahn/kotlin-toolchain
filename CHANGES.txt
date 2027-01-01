@@ -23,6 +23,10 @@ What was changed:
 - It gives plugins the compile classpaths of a module's JVM and Android code,
   main and test. When a plugin asks for a JAR, classes or a classpath that a
   module lacks, only the commands that need the plugin's task fail.
+- It lets a plugin set the version of an Android app and of the DMG of a
+  desktop app.
+- It can sign Android apps with a key whose file and passwords are named by
+  environment variables.
 - Its native compiler recompiles only the Kotlin files that a change affects.
 - It leaves no process running after a build. After tests on an Android device,
   the adb server keeps running, because other tools may use it.

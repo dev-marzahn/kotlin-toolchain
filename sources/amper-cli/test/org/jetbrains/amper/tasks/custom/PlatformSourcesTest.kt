@@ -222,6 +222,7 @@ class PlatformSourcesTest {
         requestedPlatformClasspaths = [],
         requestedCompilationArtifacts = [],
         outputs = [],
+        appVersionFile = null,
         codeSource = this,
         explicitOptOutOfExecutionAvoidance = false,
     )

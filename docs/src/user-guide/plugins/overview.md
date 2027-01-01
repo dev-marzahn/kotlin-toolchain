@@ -53,6 +53,7 @@ Task actions can produce:
     - Kotlin/Java sources (via `generated.sources`)
     - resources (via `generated.resources`)
     - cinterop definition files (via `generated.cinteropDefinitions`)
+    - the [version of an Android or desktop app](topics/tasks.md#setting-the-version-of-an-app) (via `generated.appVersion`)
 - arbitrary file trees in specified paths
 
 For more information on these features, see the KDocs on these built‑in configurable interfaces.
