@@ -16,3 +16,4 @@ class PublishedPluginJar(
     val repository: ResolutionRepository,
     override val pluginYaml: Path,
 ) : AmperPluginSource
+
