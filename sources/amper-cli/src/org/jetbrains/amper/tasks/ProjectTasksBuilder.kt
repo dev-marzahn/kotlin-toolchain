@@ -16,6 +16,7 @@ import org.jetbrains.amper.frontend.dr.resolver.ModuleDependencies
 import org.jetbrains.amper.frontend.isParentOf
 import org.jetbrains.amper.frontend.project.getTaskOutputRoot
 import org.jetbrains.amper.frontend.schema.ProductType
+import org.jetbrains.amper.tasks.android.androidBuildVariants
 import org.jetbrains.amper.tasks.android.setupAndroidLintTasks
 import org.jetbrains.amper.tasks.android.setupAndroidTasks
 import org.jetbrains.amper.tasks.compose.setupComposeTasks
@@ -36,7 +37,6 @@ import org.jetbrains.amper.tasks.wasm.setupWasmJsTasks
 import org.jetbrains.amper.tasks.wasm.setupWasmWasiTasks
 import org.jetbrains.amper.util.BuildType
 import org.jetbrains.amper.util.BuildVariant
-import org.jetbrains.amper.util.androidBuildVariants
 import org.jetbrains.amper.util.buildVariant
 
 data class ModuleSequenceCtx(

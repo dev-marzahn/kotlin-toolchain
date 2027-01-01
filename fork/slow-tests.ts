@@ -1,55 +1,156 @@
-export type SlowTestClass = { name: string; modulePath: string; keptTests: string[] };
+export type SlowTestClass = { name: string; modulePath: string };
 
 export const slowTestClasses: SlowTestClass[] = [
   {
+    name: "org.jetbrains.amper.cli.analytics.KtorFusHttpClientTest",
+    modulePath: "sources/amper-cli",
+  },
+  {
+    name: "org.jetbrains.amper.cli.analytics.NoUsageStatisticsTest",
+    modulePath: "sources/amper-cli",
+  },
+  {
+    name: "org.jetbrains.amper.cli.commands.UpdateToForkReleaseTest",
+    modulePath: "sources/amper-cli",
+  },
+  {
+    name: "org.jetbrains.amper.resolver.MavenResolverTest",
+    modulePath: "sources/amper-cli",
+  },
+  {
+    name: "org.jetbrains.amper.tasks.android.AndroidAppSigningTest",
+    modulePath: "sources/amper-cli",
+  },
+  {
+    name: "org.jetbrains.amper.tasks.android.AndroidForbiddenDependenciesTest",
+    modulePath: "sources/amper-cli",
+  },
+  {
+    name: "org.jetbrains.amper.tasks.android.AndroidResourcesTaskTest",
+    modulePath: "sources/amper-cli",
+  },
+  {
+    name: "org.jetbrains.amper.tasks.android.AndroidVariantDependenciesTest",
+    modulePath: "sources/amper-cli",
+  },
+  {
+    name: "org.jetbrains.amper.tasks.jvm.JvmCompileTaskTest",
+    modulePath: "sources/amper-cli",
+  },
+  {
+    name: "org.jetbrains.amper.tasks.native.FilterKLibsTest",
+    modulePath: "sources/amper-cli",
+  },
+  {
+    name: "org.jetbrains.amper.nativecompiler.IncrementalKotlinCompilerTest",
+    modulePath: "sources/amper-native-compiler",
+  },
+  {
+    name: "org.jetbrains.amper.nativecompiler.KoinIncrementalCompilationTest",
+    modulePath: "sources/amper-native-compiler",
+  },
+  {
+    name: "org.jetbrains.amper.android.lint.AndroidLintTest",
+    modulePath: "sources/android-integration/amper-android-lint-test",
+  },
+  {
+    name: "org.jetbrains.amper.dependency.resolution.BuildGraphIncrementalCacheTest",
+    modulePath: "sources/dependency-resolution",
+  },
+  {
     name: "org.jetbrains.amper.dependency.resolution.BuildGraphTest",
     modulePath: "sources/dependency-resolution",
-    keptTests: [
-      "maven profile jdk activation org_xmlunit xmlunit-core 2_10_3 java 11",
-      "resolving unspecified versions of android dependencies from BOM",
-      "androidx_sqlite sqlite 2_5_0-alpha11 android",
-      "resolving multiplatform library for unsupported set of platforms",
-    ],
+  },
+  {
+    name: "org.jetbrains.amper.dependency.resolution.ConflictResolutionTest",
+    modulePath: "sources/dependency-resolution",
+  },
+  {
+    name: "org.jetbrains.amper.dependency.resolution.DRConcurrencyTest",
+    modulePath: "sources/dependency-resolution",
+  },
+  {
+    name: "org.jetbrains.amper.dependency.resolution.DependencyFileTest",
+    modulePath: "sources/dependency-resolution",
+  },
+  {
+    name: "org.jetbrains.amper.dependency.resolution.DownloadTest",
+    modulePath: "sources/dependency-resolution",
+  },
+  {
+    name: "org.jetbrains.amper.dependency.resolution.JarUtilTest",
+    modulePath: "sources/dependency-resolution",
+  },
+  {
+    name: "org.jetbrains.amper.dependency.resolution.KarTest",
+    modulePath: "sources/dependency-resolution",
+  },
+  {
+    name: "org.jetbrains.amper.dependency.resolution.KmpLibraryTest",
+    modulePath: "sources/dependency-resolution",
+  },
+  {
+    name: "org.jetbrains.amper.dependency.resolution.LocalRepositoryTest",
+    modulePath: "sources/dependency-resolution",
+  },
+  {
+    name: "org.jetbrains.amper.dependency.resolution.ResolveFromMavenLocalTest",
+    modulePath: "sources/dependency-resolution",
+  },
+  {
+    name: "org.jetbrains.amper.dependency.resolution.ResolverTest",
+    modulePath: "sources/dependency-resolution",
+  },
+  {
+    name: "org.jetbrains.amper.dependency.resolution.files.KotlinArchiveExtractionTest",
+    modulePath: "sources/dependency-resolution",
+  },
+  {
+    name: "org.jetbrains.amper.dependency.resolution.maven.PomResolveTest",
+    modulePath: "sources/dependency-resolution",
   },
   {
     name: "org.jetbrains.amper.android.sdk.provisioning.AndroidSdkProviderTest",
     modulePath: "sources/android-integration/amper-android-sdk-provisioning",
-    keptTests: [
-      "installs a fresh package from the remote repository",
-      "serves repeated requests for the same package from the in-memory cache",
-      "reads an already-installed local package without contacting the network",
-      "redownloads and reports a problem when the local package manifest is missing",
-      "returns an error when the requested package version does not exist",
-      "reuses the persisted repository listing across separate provider instances",
-      "system image display name includes abi, api level, and services tag",
-    ],
   },
   {
     name: "org.jetbrains.amper.jdk.provisioning.JdkProviderTest",
     modulePath: "sources/amper-jdk-provisioning",
-    keptTests: ["provisionJdk_entriesWithLeadingDotDir"],
   },
   {
-    name: "org.jetbrains.amper.frontend.dr.resolver.DiagnosticsTest",
+    name: "org.jetbrains.amper.frontend.dr.resolver.BomTest",
     modulePath: "sources/frontend/dr",
-    keptTests: [
-      "overridden version for BOM version is not displayed for unspecified versions",
-      "JVM-only library declared directly in a native module is reported as an error",
-      "platform-specific module of a directly declared KMP library is not transitive",
-    ],
   },
   {
-    name: "org.jetbrains.amper.frontend.dr.resolver.ModuleDependenciesGraphMultiplatformTest",
+    name: "org.jetbrains.amper.frontend.dr.resolver.DependencyCoordinatesTest",
     modulePath: "sources/frontend/dr",
-    keptTests: [
-      "test sync empty jvm module",
-      "test android transitive module dependencies fallback to jvm",
-      "test finding KMP library for platform-specific variant",
-    ],
   },
   {
     name: "org.jetbrains.amper.frontend.dr.resolver.DependencyInsightsTest",
     modulePath: "sources/frontend/dr",
-    keptTests: ["test jvm-dependency-insights - G"],
+  },
+  {
+    name: "org.jetbrains.amper.frontend.dr.resolver.DiagnosticsTest",
+    modulePath: "sources/frontend/dr",
+  },
+  {
+    name: "org.jetbrains.amper.frontend.dr.resolver.ExcludedDependenciesTest",
+    modulePath: "sources/frontend/dr",
+  },
+  {
+    name: "org.jetbrains.amper.frontend.dr.resolver.GraphConsistencyTest",
+    modulePath: "sources/frontend/dr",
+  },
+  {
+    name: "org.jetbrains.amper.frontend.dr.resolver.GraphSerializationTest",
+    modulePath: "sources/frontend/dr",
+  },
+  {
+    name: "org.jetbrains.amper.frontend.dr.resolver.ModuleDependenciesGraphMultiplatformTest",
+    modulePath: "sources/frontend/dr",
+  },
+  {
+    name: "org.jetbrains.amper.frontend.dr.resolver.ModuleDependenciesGraphTest",
+    modulePath: "sources/frontend/dr",
   },
 ];

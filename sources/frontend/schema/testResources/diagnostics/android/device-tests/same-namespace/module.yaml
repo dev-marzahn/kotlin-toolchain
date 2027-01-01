@@ -3,4 +3,4 @@ testedApp: ../app
 
 settings:
   android:
-    namespace: <![Error] The test APK would have the application ID of the tested app, `com.example.app`, and a device cannot have both installed. Set `settings.android.applicationId` to another ID, for example `com.example.app.test`.!>com.example.app<!>
+    namespace: <![Error] The test APK would have the application ID `com.example.app`, which the tested app has in these variants: `debug`, `release`. A device cannot have both installed. Set `settings.android.applicationId` to another ID, for example `com.example.app.test`.!>com.example.app<!>

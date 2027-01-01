@@ -9,24 +9,24 @@ import org.junit.Assert.assertNotNull
 import org.junit.Before
 import org.junit.Test
 
-private const val TESTED_APP = "com.example.greeter"
 private const val TIMEOUT_MILLIS = 10_000L
 
 class WalkTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val device = UiDevice.getInstance(instrumentation)
+    private val launchOfVisibleVariant = listOf("com.example.greeter", "com.example.greeter.debug")
+        .firstNotNullOf { instrumentation.context.packageManager.getLaunchIntentForPackage(it) }
+    private val testedApp = checkNotNull(launchOfVisibleVariant.`package`)
 
     @Before
     fun openTheApp() {
-        val context = instrumentation.context
-        val launch = checkNotNull(context.packageManager.getLaunchIntentForPackage(TESTED_APP))
-        context.startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK))
-        assertNotNull(device.wait(Until.findObject(By.pkg(TESTED_APP)), TIMEOUT_MILLIS))
+        instrumentation.context.startActivity(launchOfVisibleVariant.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK))
+        assertNotNull(device.wait(Until.findObject(By.pkg(testedApp)), TIMEOUT_MILLIS))
     }
 
     @Test
     fun greetsAfterATap() {
-        device.wait(Until.findObject(By.text("Greet").pkg(TESTED_APP)), TIMEOUT_MILLIS).click()
+        device.wait(Until.findObject(By.text("Greet").pkg(testedApp)), TIMEOUT_MILLIS).click()
 
         assertNotNull(device.wait(Until.findObject(By.textStartsWith("Hello from Greeter")), TIMEOUT_MILLIS))
     }

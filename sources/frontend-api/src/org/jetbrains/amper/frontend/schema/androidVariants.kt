@@ -7,10 +7,16 @@ import org.jetbrains.amper.frontend.api.SchemaNode
 import org.jetbrains.amper.frontend.api.Shorthand
 
 class AndroidVariantSettings : SchemaNode() {
-    @SchemaDoc("The variant whose build type and signing this variant takes over. " +
+    @SchemaDoc("The variant whose build type, signing and ending of the application ID this variant takes over. " +
             "Required for every variant except `debug` and `release`, which cannot have it. " +
             "Dependencies and forbidden dependencies are not taken over.")
     val basedOn by nullableValue<String>()
+
+    @SchemaDoc("The ending that this variant adds to `settings.android.applicationId`, for example `.debug`, " +
+            "so that a device can have it installed beside other variants. " +
+            "Defaults to the ending of the variant in `basedOn`. " +
+            "`\"\"` gives the variant the application ID of the module.")
+    val applicationIdSuffix by nullableValue<String>()
 
     @SchemaDoc("How this variant is signed: `debug` for the debug key, or the same properties as " +
             "`settings.android.signing`. Defaults to the signing of the variant in `basedOn`. " +

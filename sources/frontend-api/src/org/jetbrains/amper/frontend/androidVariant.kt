@@ -6,6 +6,7 @@ import java.nio.file.Path
 class AndroidVariant(
     val name: String,
     val buildType: BuildType,
+    val applicationId: String?,
     val dependencies: List<Notation>,
     val forbiddenDependencies: List<Notation>,
     val signing: AndroidSigning,
