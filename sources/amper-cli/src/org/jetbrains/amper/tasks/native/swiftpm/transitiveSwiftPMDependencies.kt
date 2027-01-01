@@ -4,15 +4,12 @@
 
 package org.jetbrains.amper.tasks.native.swiftpm
 
-import io.opentelemetry.api.GlobalOpenTelemetry
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.decodeFromStream
-import org.jetbrains.amper.CliReportingMavenResolver
 import org.jetbrains.amper.dependency.resolution.MavenDependencyNode
 import org.jetbrains.amper.dependency.resolution.distinctBfsSequence
 import org.jetbrains.amper.dependency.resolution.swiftpm.SwiftPMDependenciesMetadataNode
 import org.jetbrains.amper.frontend.AmperModule
-import org.jetbrains.amper.frontend.dr.resolver.AmperResolutionSettings
 import org.jetbrains.amper.frontend.dr.resolver.MavenResolver
 import org.jetbrains.amper.frontend.dr.resolver.ModuleDependencies
 import org.jetbrains.amper.frontend.dr.resolver.ModuleDependencies.Companion.moduleDependencies
@@ -34,15 +31,9 @@ context(builder: ProjectTasksBuilder)
 fun ModuleSequenceCtx.transitiveSwiftPMDependenciesResolver(): TransitiveSwiftPMDependenciesResolver {
     return TransitiveSwiftPMDependenciesResolver(
         amperModules = builder.model.modules,
-        mavenResolver = CliReportingMavenResolver(
-            builder.context.userCacheRoot,
-            builder.context.incrementalCache,
-        ),
+        mavenResolver = builder.context.mavenResolver,
         declaredSwiftPMDependencies = module.moduleDependencies(
-            AmperResolutionSettings(
-                builder.context.userCacheRoot,
-                builder.context.incrementalCache,
-                GlobalOpenTelemetry.get(),
+            builder.context.resolutionSettings.copy(
                 includeSwiftPMDependencies = true,
                 // Force transitive native resolution since SwiftPM dependencies are also link-time
                 includeNonExportedNative = true,

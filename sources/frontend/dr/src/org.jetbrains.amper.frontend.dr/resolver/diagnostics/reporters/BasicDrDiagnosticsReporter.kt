@@ -14,6 +14,7 @@ import org.jetbrains.amper.dependency.resolution.diagnostics.detailedMessage
 import org.jetbrains.amper.dependency.resolution.group
 import org.jetbrains.amper.dependency.resolution.kmpLibraryParents
 import org.jetbrains.amper.dependency.resolution.module
+import org.jetbrains.amper.dependency.resolution.trust.trustFailures
 import org.jetbrains.amper.dependency.resolution.version
 import org.jetbrains.amper.frontend.api.BuiltinCatalogTrace
 import org.jetbrains.amper.frontend.api.DefaultTrace
@@ -58,10 +59,14 @@ object BasicDrDiagnosticsReporter : DrDiagnosticsReporter {
 
         if (importantMessages.isEmpty()) return
 
+        val [trustMessages, dependencyMessages] = importantMessages.partition { it.trustFailures().isNotEmpty() }
+
+        reportMessagesAsGlobal(trustMessages.flatMap { it.trustFailures() }, problemReporter)
+
         if (node.fragmentDependencies.isEmpty()) {
-            reportMessagesAsGlobal(importantMessages, problemReporter)
+            reportMessagesAsGlobal(dependencyMessages, problemReporter)
         } else {
-            reportMessagesOnParentPsiNodes(node, importantMessages, problemReporter, context)
+            reportMessagesOnParentPsiNodes(node, dependencyMessages, problemReporter, context)
         }
     }
 

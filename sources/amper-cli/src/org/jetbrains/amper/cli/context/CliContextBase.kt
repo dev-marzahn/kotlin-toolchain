@@ -6,10 +6,13 @@ package org.jetbrains.amper.cli.context
 
 import io.opentelemetry.api.GlobalOpenTelemetry
 import io.opentelemetry.api.OpenTelemetry
+import org.jetbrains.amper.CliReportingMavenResolver
 import org.jetbrains.amper.android.AndroidTerminalLicenseHandler
 import org.jetbrains.amper.android.sdk.provisioning.AndroidSdkDetector
 import org.jetbrains.amper.android.sdk.provisioning.AndroidSdkProvider
 import org.jetbrains.amper.cli.userReadableError
+import org.jetbrains.amper.dependency.resolution.trust.TrustCheck
+import org.jetbrains.amper.frontend.dr.resolver.AmperResolutionSettings
 import org.jetbrains.amper.jdk.provisioning.JdkProvider
 import java.io.IOException
 import java.nio.file.Path
@@ -20,6 +23,19 @@ sealed class CliContextBase : CliContext {
         // by the time we get here, GlobalOpenTelemetry should be set
         GlobalOpenTelemetry.get()
     }
+
+    protected abstract val trustCheck: TrustCheck?
+
+    override val resolutionSettings: AmperResolutionSettings by lazy {
+        AmperResolutionSettings(
+            userCacheRoot = userCacheRoot,
+            trustCheck = trustCheck,
+            incrementalCache = incrementalCache,
+            openTelemetry = openTelemetry,
+        )
+    }
+
+    override val mavenResolver: CliReportingMavenResolver by lazy { CliReportingMavenResolver(resolutionSettings) }
 
     override val androidHomeRoot: AndroidHomeRoot by lazy {
         AndroidHomeRoot(createAndroidSdkDir(AndroidSdkDetector.detectSdkPath()))

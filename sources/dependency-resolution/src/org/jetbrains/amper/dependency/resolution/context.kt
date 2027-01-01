@@ -9,6 +9,8 @@ import io.opentelemetry.api.trace.SpanBuilder
 import kotlinx.serialization.Serializable
 import org.jetbrains.amper.dependency.resolution.telemetry.debugSpanBuilder
 import org.jetbrains.amper.dependency.resolution.telemetry.infoSpanBuilder
+import org.jetbrains.amper.dependency.resolution.trust.MustSetTrustCheck
+import org.jetbrains.amper.dependency.resolution.trust.TrustCheck
 import org.jetbrains.amper.incrementalcache.IncrementalCache
 import org.jetbrains.amper.mavencentral.MavenCentralDefaultConfiguration
 import java.nio.file.Path
@@ -56,6 +58,7 @@ class Context internal constructor(
     private val constraintsByMavenDependency: MutableMap<MavenDependencyConstraintImpl, MavenDependencyConstraintNodeWithContext> = ConcurrentHashMap(),
 ) {
 
+    @MustSetTrustCheck
     constructor(resolutionCache: Cache? = Cache(), block: SettingsBuilder.() -> Unit = {})
             : this(SettingsBuilder(block).settings, resolutionCache ?: Cache())
 
@@ -132,6 +135,7 @@ class SettingsBuilder(init: SettingsBuilder.() -> Unit = {}) {
     var dependenciesBlocklist: Set<MavenGroupAndArtifact> = setOf()
     var verifyChecksumsLocally: Boolean = true
     var jdkVersion: JavaVersion? = null // todo (AB) : Check that it is correctly set in all places.
+    var trustCheck: TrustCheck? = null
 
     init {
         apply(init)
@@ -149,7 +153,8 @@ class SettingsBuilder(init: SettingsBuilder.() -> Unit = {}) {
             conflictResolutionStrategies,
             dependenciesBlocklist,
             verifyChecksumsLocally,
-            jdkVersion
+            jdkVersion,
+            trustCheck,
         )
 }
 
@@ -228,6 +233,7 @@ data class Settings(
     val dependenciesBlocklist: Set<MavenGroupAndArtifact>,
     val verifyChecksumsLocally: Boolean,
     var jdkVersion: JavaVersion? = null,
+    val trustCheck: TrustCheck? = null,
 ): ResolutionConfig {
     override val repositoryUrls = repositories.mapToUrls()
 }

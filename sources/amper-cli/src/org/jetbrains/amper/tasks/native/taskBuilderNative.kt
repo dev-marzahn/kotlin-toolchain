@@ -27,7 +27,7 @@ fun ProjectTasksBuilder.setupNativeTasks(moduleDependenciesMap: Map<AmperModule,
     tasks.registerTask {
         CommonizeNativeDistributionTask(
             model = model,
-            userCacheRoot = context.userCacheRoot,
+            mavenResolver = context.mavenResolver,
             incrementalCache = context.incrementalCache,
             tempRoot = context.projectTempRoot,
             processRunner = context.processRunner,
@@ -61,7 +61,7 @@ fun ProjectTasksBuilder.setupNativeTasks(moduleDependenciesMap: Map<AmperModule,
             val _ = dependOn(CommonizeNativeDistributionTask.Name)
             CommonizeCInteropKlibsTask(
                 buildOutputRoot = context.buildOutputRoot,
-                userCacheRoot = context.userCacheRoot,
+                mavenResolver = context.mavenResolver,
                 incrementalCache = context.incrementalCache,
                 processRunner = context.processRunner,
                 tempRoot = context.projectTempRoot,

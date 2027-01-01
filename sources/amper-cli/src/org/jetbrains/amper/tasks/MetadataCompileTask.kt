@@ -20,7 +20,6 @@ import org.jetbrains.amper.compilation.kotlinMetadataCompilerArgs
 import org.jetbrains.amper.compilation.kotlinNativeCompilerArgs
 import org.jetbrains.amper.compilation.metadataKlibUniqueName
 import org.jetbrains.amper.compilation.serializableKotlinSettings
-import org.jetbrains.amper.core.AmperUserCacheRoot
 import org.jetbrains.amper.dependency.resolution.ResolutionPlatform
 import org.jetbrains.amper.dependency.resolution.ResolutionScope
 import org.jetbrains.amper.dependency.resolution.dependencyPaths
@@ -75,7 +74,7 @@ internal class MetadataCompileTask(
     override val module: AmperModule,
     private val moduleDependencies: ModuleDependencies,
     private val fragment: Fragment,
-    private val userCacheRoot: AmperUserCacheRoot,
+    private val mavenResolver: CliReportingMavenResolver,
     private val tempRoot: AmperProjectTempRoot,
     private val taskOutputRoot: TaskOutputRoot,
     private val incrementalCache: IncrementalCache,
@@ -98,10 +97,6 @@ internal class MetadataCompileTask(
         fragment = fragment,
         quantifier = Quantifier.AnyOrNone,
     )
-
-    private val mavenResolver by lazy {
-        CliReportingMavenResolver(userCacheRoot, incrementalCache)
-    }
 
     /**
      * Metadata compilation of shared fragment accepts the following input:

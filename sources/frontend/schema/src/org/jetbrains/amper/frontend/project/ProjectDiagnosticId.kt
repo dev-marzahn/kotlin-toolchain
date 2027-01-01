@@ -29,6 +29,7 @@ enum class ProjectDiagnosticId : DiagnosticId {
     PublishedCoordinatesInvalid,
     PublishedFileIsNoPlugin,
     PublishedFileNotInRepository,
+    PublishedFileRefused,
     PublishedPluginForOtherToolchain,
     PublishedPluginIdTaken,
     PublishedRepositoryUnavailable,

@@ -1,0 +1,7 @@
+[versions]
+company = "LIBRARY_VERSION"
+
+[libraries]
+greeting = { module = "com.example.company:greeting", version.ref = "company" }
+plugin-support = { module = "com.example.company:plugin-support", version.ref = "company" }
+processor = { module = "com.example.company:processor", version.ref = "company" }

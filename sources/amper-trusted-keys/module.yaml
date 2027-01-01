@@ -1,0 +1,16 @@
+product: jvm/lib
+
+description: Reads the public keys in a project's trusted-keys folder and checks the signatures of files with them.
+
+apply:
+  - //sources/common.module-template.yaml
+
+dependencies:
+  - //sources/dependency-resolution: exported
+  - //sources/libraries/pgp
+  - //sources/libraries/stdlib-extended
+  - $libs.kotlinx.coroutines.core
+
+test-dependencies:
+  - $libs.bouncycastle.bcpg
+  - $libs.kotlinx.coroutines.test

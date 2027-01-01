@@ -38,6 +38,7 @@ import org.jetbrains.amper.dependency.resolution.dependencyPaths
 import org.jetbrains.amper.dependency.resolution.distinctBfsSequence
 import org.jetbrains.amper.dependency.resolution.getDependenciesGraphInput
 import org.jetbrains.amper.dependency.resolution.infoSpanBuilder
+import org.jetbrains.amper.dependency.resolution.trust.TrustCheck
 import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.frontend.AndroidVariant
 import org.jetbrains.amper.frontend.BomDependency
@@ -62,7 +63,6 @@ import org.slf4j.LoggerFactory
 import java.nio.file.Path
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.io.path.absolutePathString
-import kotlin.io.path.pathString
 
 private val logger = LoggerFactory.getLogger(ModuleDependencies::class.java)
 
@@ -170,7 +170,7 @@ class ModuleDependencies private constructor(
                 androidVariant?.name,
             )).asRootCacheEntryKey(),
             children = leafPlatformDependencies,
-            templateContext = resolutionSettings.toEmptyContext()
+            templateContext = resolutionSettings.createContext()
         )
     }
 
@@ -234,7 +234,7 @@ class ModuleDependencies private constructor(
                     androidVariant?.name,
                 )).asRootCacheEntryKey(),
                 children = fragmentDependencies,
-                templateContext = resolutionSettings.toEmptyContext()
+                templateContext = resolutionSettings.createContext()
             )
         } else {
             val allPlatformsDependencies = buildList {
@@ -253,7 +253,7 @@ class ModuleDependencies private constructor(
                 isForTests = isForTests,
                 children = allPlatformsDependencies.flatten(),
                 module = module,
-                templateContext = resolutionSettings.toEmptyContext(),
+                templateContext = resolutionSettings.createContext(),
                 topLevel = true,
             )
         }
@@ -396,13 +396,10 @@ class ModuleDependencies private constructor(
             resolutionRunSettings: ResolutionRunSettings,
             projectRoot: Path,
         ): ResolvedGraph {
-            val [openTelemetry, incrementalCache, fileCacheBuilder] = moduleDependenciesList.firstOrNull()
-                ?.let {
-                    Triple(it.resolutionSettings.openTelemetry,
-                        it.resolutionSettings.incrementalCache,
-                        it.resolutionSettings.fileCacheBuilder)
-                }
+            val resolutionSettings = moduleDependenciesList.firstOrNull()?.resolutionSettings
                 ?: return ResolvedGraph(RootDependencyNodeStub(), null)
+            val openTelemetry = resolutionSettings.openTelemetry
+            val incrementalCache = resolutionSettings.incrementalCache
 
             val filter = ModuleResolutionFilter(resolutionType = ResolutionType.ALL)
             // Wrapping into per-project cache entry
@@ -431,8 +428,7 @@ class ModuleDependencies private constructor(
                         if (graphEntryKeys.contains(CacheEntryKey.NotCached)) {
                             resolveDependenciesBatch(moduleGraphs, filter)
                         } else {
-                            val cacheInputValues = mapOf(
-                                "userCacheRoot" to moduleGraphs.first().context.settings.fileCache.amperCache.pathString,
+                            val cacheInputValues = resolutionSettings.cacheInputs + mapOf(
                                 @Suppress("REDUNDANT_SINGLE_EXPRESSION_STRING_TEMPLATE") // KT-86705
                                 "dependencies" to graphEntryKeys.joinToString("|") { "${it.computeKey()}" },
                             )
@@ -461,7 +457,7 @@ class ModuleDependencies private constructor(
                                     result.outputValue.root.fillNotation(
                                         RootDependencyNodeWithContext(
                                             children = moduleGraphs,
-                                            templateContext = emptyContext(fileCacheBuilder, openTelemetry, incrementalCache),
+                                            templateContext = resolutionSettings.createContext(),
                                         )
                                     )
                                     ResolvedGraph(result.outputValue.root, result.expirationTime)
@@ -976,6 +972,7 @@ val defaultResolutionRunSettings = ResolutionRunSettings()
  */
 data class AmperResolutionSettings(
     val userCacheRoot: AmperUserCacheRoot,
+    val trustCheck: TrustCheck?,
     val incrementalCache: IncrementalCache? = null,
     val openTelemetry: OpenTelemetry? = null,
 
@@ -999,9 +996,3 @@ data class AmperResolutionSettings(
 ) {
     val fileCacheBuilder: FileCacheBuilder.() -> Unit = getAmperFileCacheBuilder(userCacheRoot)
 }
-
-private fun AmperResolutionSettings.toEmptyContext(scope: ResolutionScope? = null) = emptyContext(
-    userCacheRoot = userCacheRoot,
-    openTelemetry = openTelemetry,
-    incrementalCache = incrementalCache,
-)

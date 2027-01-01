@@ -18,6 +18,7 @@ test-dependencies:
   - //sources/frontend/schema
   - //sources/libraries/compress
   - //sources/libraries/gradle-module-metadata
+  - //sources/libraries/pgp
   - //sources/libraries/stdlib-extended
   - //sources/libraries/system-info
   - //sources/libraries/telemetry

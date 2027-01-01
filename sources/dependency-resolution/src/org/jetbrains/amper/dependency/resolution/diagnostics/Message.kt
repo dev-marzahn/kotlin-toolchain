@@ -50,6 +50,8 @@ interface Message {
      * and should be recalculated the next time it is requested.
      */
     val cacheable: Boolean get() = true
+
+    val canBeSuppressed: Boolean get() = true
 }
 
 val Message.detailedMessage: @Nls String
@@ -117,7 +119,8 @@ internal data class SimpleMessage(
     val throwable: Throwable? = null,
     private val preventCaching: Boolean = false,
     override val childMessages: List<Message> = emptyList(),
-    override val id: String = "simple.message"
+    override val id: String = "simple.message",
+    override val canBeSuppressed: Boolean = true,
 ) : WithChildMessages {
 
     override val message: @Nls String

@@ -1,11 +1,9 @@
 package org.jetbrains.amper.tasks.android
 
 import kotlinx.coroutines.sync.Semaphore
-import org.jetbrains.amper.CliReportingMavenResolver
 import org.jetbrains.amper.engine.Compilation
 import org.jetbrains.amper.frontend.Platform
 import org.jetbrains.amper.frontend.schema.ProductType
-import org.jetbrains.amper.run.ToolingArtifactsDownloader
 import org.jetbrains.amper.tasks.ProjectTasksBuilder
 import org.jetbrains.amper.tasks.ProjectTasksBuilder.Companion.getTaskOutputPath
 import org.jetbrains.amper.tasks.ProvideKotlinCompilerRuntimeTask
@@ -15,7 +13,6 @@ import org.jetbrains.amper.tasks.jvm.JvmCompileTask
 private const val MAX_LINT_PROCESSES = 2
 
 internal fun ProjectTasksBuilder.setupAndroidLintTasks() {
-    val mavenResolver = CliReportingMavenResolver(context.userCacheRoot, context.incrementalCache)
     val processSlots = Semaphore(MAX_LINT_PROCESSES)
     val lintedModules = allModules().alsoPlatforms(Platform.ANDROID).filterModuleType { it != ProductType.ANDROID_TEST }
     lintedModules.withEach {
@@ -23,7 +20,7 @@ internal fun ProjectTasksBuilder.setupAndroidLintTasks() {
             ProvideAndroidLintTask(
                 taskName = ProvideAndroidLintTask.Name(Compilation(module, platform)),
                 module = module,
-                artifactsDownloader = ToolingArtifactsDownloader(context.userCacheRoot, context.incrementalCache),
+                mavenResolver = context.mavenResolver,
                 androidSdkHome = context.androidHomeRoot.path,
                 compilerRuntime = dependOn(ProvideKotlinCompilerRuntimeTask.Name),
             )
@@ -33,7 +30,7 @@ internal fun ProjectTasksBuilder.setupAndroidLintTasks() {
         val compilation = Compilation(module, platform, isTest = false, variant)
         val taskName = AndroidLintTask.Name(compilation)
         val app = module.androidVariants.find { it.name == variant.name }?.let { AndroidApp(module, it) }
-        val classpaths = AndroidLintClasspaths(moduleDependencies, mavenResolver)
+        val classpaths = AndroidLintClasspaths(moduleDependencies, context.mavenResolver)
         tasks.registerTask {
             AndroidLintTask(
                 taskName = taskName,

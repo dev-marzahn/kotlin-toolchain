@@ -6,9 +6,11 @@ package org.jetbrains.amper.cli.context
 
 import com.github.ajalt.mordant.terminal.Terminal
 import io.opentelemetry.api.OpenTelemetry
+import org.jetbrains.amper.CliReportingMavenResolver
 import org.jetbrains.amper.ProcessRunner
 import org.jetbrains.amper.android.sdk.provisioning.AndroidSdkProvider
 import org.jetbrains.amper.core.AmperUserCacheRoot
+import org.jetbrains.amper.frontend.dr.resolver.AmperResolutionSettings
 import org.jetbrains.amper.incrementalcache.IncrementalCache
 import org.jetbrains.amper.jdk.provisioning.JdkProvider
 import org.jetbrains.amper.problems.reporting.ProblemReporter
@@ -46,6 +48,10 @@ sealed interface CliContext {
     val incrementalCache: IncrementalCache
 
     val openTelemetry: OpenTelemetry
+
+    val resolutionSettings: AmperResolutionSettings
+
+    val mavenResolver: CliReportingMavenResolver
 
     /**
      * The detected Android SDK home root to use for Android tools.

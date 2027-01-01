@@ -5,6 +5,7 @@
 package org.jetbrains.amper.tasks.jvm
 
 import com.github.ajalt.mordant.terminal.Terminal
+import org.jetbrains.amper.CliReportingMavenResolver
 import org.jetbrains.amper.ProcessRunner
 import org.jetbrains.amper.cli.context.AmperBuildOutputRoot
 import org.jetbrains.amper.cli.context.AmperProjectRoot
@@ -44,6 +45,7 @@ internal class JvmHotRunTask(
     taskName: Name,
     module: AmperModule,
     userCacheRoot: AmperUserCacheRoot,
+    mavenResolver: CliReportingMavenResolver,
     projectRoot: AmperProjectRoot,
     tempRoot: AmperProjectTempRoot,
     terminal: Terminal,
@@ -54,10 +56,6 @@ internal class JvmHotRunTask(
     private val buildOutputRoot: AmperBuildOutputRoot,
     private val hotReloadSettings: ComposeHotReloadSettings,
     runtimeClasspathDependency: TaskDependency<JvmRuntimeClasspathTask.Result>,
-    private val toolingArtifactsDownloader: ToolingArtifactsDownloader = ToolingArtifactsDownloader(
-        userCacheRoot,
-        incrementalCache
-    ),
 ) : AbstractJvmRunTask(
     taskName,
     module,
@@ -74,6 +72,8 @@ internal class JvmHotRunTask(
 ) {
     override val buildType: BuildType
         get() = BuildType.Debug
+
+    private val toolingArtifactsDownloader = ToolingArtifactsDownloader(mavenResolver)
 
     private val composeSettingsJvm by lazy {
         // Compose settings are platform-agnostic

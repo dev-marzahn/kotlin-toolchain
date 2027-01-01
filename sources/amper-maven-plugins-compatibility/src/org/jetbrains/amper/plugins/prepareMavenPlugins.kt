@@ -7,13 +7,11 @@ package org.jetbrains.amper.plugins
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
-import org.jetbrains.amper.core.AmperUserCacheRoot
 import org.jetbrains.amper.core.UsedInIdePlugin
 import org.jetbrains.amper.dependency.resolution.MavenCoordinates
 import org.jetbrains.amper.dependency.resolution.withJarEntry
 import org.jetbrains.amper.frontend.dr.resolver.MavenResolver
 import org.jetbrains.amper.frontend.project.AmperProjectContext
-import org.jetbrains.amper.incrementalcache.IncrementalCache
 import org.jetbrains.amper.maven.MavenPluginXml
 import org.jetbrains.amper.maven.download.downloadSingleArtifactJar
 import org.jetbrains.amper.maven.parseMavenPluginXml
@@ -27,11 +25,8 @@ import org.slf4j.LoggerFactory
 context(_: ProblemReporter)
 suspend fun prepareMavenPlugins(
     projectContext: AmperProjectContext,
-    incrementalCache: IncrementalCache,
-): List<MavenPluginXml> = coroutineScope prepare@{
-    val userCacheRoot = AmperUserCacheRoot.fromCurrentUserResult() as? AmperUserCacheRoot ?: return@prepare emptyList()
-    
-    val mavenResolver = MavenResolver(userCacheRoot, incrementalCache)
+    mavenResolver: MavenResolver,
+): List<MavenPluginXml> = coroutineScope {
     projectContext.externalMavenPlugins.map { mavenPlugin ->
         async {
             val pluginCoordinates = MavenCoordinates(

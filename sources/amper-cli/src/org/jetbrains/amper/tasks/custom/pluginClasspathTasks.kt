@@ -21,7 +21,7 @@ internal fun ProjectTasksBuilder.setupPublishedPluginClasspaths() {
                 taskName = ResolvePublishedPluginTask.Name(plugin.id),
                 coordinates = published.coordinates,
                 repositories = ([published.repository] + repositoriesOfProject).map { it.toRepository() }.distinct(),
-                artifactsDownloader = ToolingArtifactsDownloader(context.userCacheRoot, context.incrementalCache),
+                artifactsDownloader = ToolingArtifactsDownloader(context.mavenResolver),
             )
         }
     }

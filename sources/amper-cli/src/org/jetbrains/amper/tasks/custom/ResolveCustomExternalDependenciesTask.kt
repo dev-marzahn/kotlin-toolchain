@@ -4,10 +4,8 @@
 
 package org.jetbrains.amper.tasks.custom
 
-import io.opentelemetry.api.GlobalOpenTelemetry
 import org.jetbrains.amper.CliReportingMavenResolver
 import org.jetbrains.amper.cli.telemetry.setAmperModule
-import org.jetbrains.amper.core.AmperUserCacheRoot
 import org.jetbrains.amper.dependency.resolution.ResolutionPlatform
 import org.jetbrains.amper.dependency.resolution.ResolutionScope
 import org.jetbrains.amper.engine.ExecutionPool
@@ -31,37 +29,33 @@ import org.jetbrains.amper.frontend.SourceAndroidConventionPaths
 import org.jetbrains.amper.frontend.VersionCatalog
 import org.jetbrains.amper.frontend.aomBuilder.DefaultLocalModuleDependency
 import org.jetbrains.amper.frontend.api.DefaultTrace
-import org.jetbrains.amper.frontend.dr.resolver.AmperResolutionSettings
 import org.jetbrains.amper.frontend.dr.resolver.ModuleDependencies
 import org.jetbrains.amper.frontend.dr.resolver.ModuleDependencies.Companion.toRepository
 import org.jetbrains.amper.frontend.dr.resolver.ModuleResolutionFilter
 import org.jetbrains.amper.frontend.dr.resolver.ResolutionType
 import org.jetbrains.amper.frontend.dr.resolver.getExternalDependencies
+import org.jetbrains.amper.frontend.dr.resolver.resolveFilesCached
 import org.jetbrains.amper.frontend.dr.resolver.toDrMavenCoordinates
 import org.jetbrains.amper.frontend.plugins.AmperMavenPluginDescription
 import org.jetbrains.amper.frontend.plugins.TaskFromPluginDescription
 import org.jetbrains.amper.frontend.schema.ProductType
 import org.jetbrains.amper.frontend.schema.Settings
-import org.jetbrains.amper.incrementalcache.IncrementalCache
 import org.jetbrains.amper.problems.reporting.ProblemReporter
 import org.jetbrains.amper.stdlib.collections.joinToString
 import org.jetbrains.amper.tasks.ResolveExternalDependenciesTask
 import org.jetbrains.amper.tasks.TaskResult
 import org.jetbrains.amper.tasks.getModuleDependencies
 import org.jetbrains.amper.tasks.pluginApiFromDistribution
-import org.jetbrains.amper.tasks.toIncrementalCacheResult
 import org.jetbrains.amper.telemetry.setListAttribute
 import org.jetbrains.amper.telemetry.spanBuilder
 import org.jetbrains.amper.telemetry.use
 import java.nio.file.Path
 import kotlin.io.path.Path
-import kotlin.io.path.pathString
 
 internal class ResolveCustomExternalDependenciesTask(
     override val taskName: Name,
-    private val userCacheRoot: AmperUserCacheRoot,
     private val module: AmperModule,
-    private val incrementalCache: IncrementalCache,
+    private val mavenResolver: CliReportingMavenResolver,
     private val resolutionScope: ResolutionScope,
     private val externalDependencies: List<MavenCoordinates>,
     private val localDependencies: List<AmperModule>,
@@ -77,8 +71,6 @@ internal class ResolveCustomExternalDependenciesTask(
     private val platform = ResolutionPlatform.JVM
     private val isTest = false
     private val resolutionType = ResolutionType.MAIN
-
-    private val mavenResolver = CliReportingMavenResolver(userCacheRoot, incrementalCache)
 
     context(executionContext: TaskGraphExecutionContext)
     override suspend fun run(): Result {
@@ -119,15 +111,10 @@ internal class ResolveCustomExternalDependenciesTask(
 
     context(_: ProblemReporter)
     private suspend fun AmperModule.resolveModuleDependencies(): List<Path> {
-        val moduleDependencies = with(ModuleDependencies) {
-            val resolutionSettings = AmperResolutionSettings(userCacheRoot, incrementalCache, GlobalOpenTelemetry.get())
-            moduleDependencies(resolutionSettings)
-        }
+        val moduleDependencies = with(ModuleDependencies) { moduleDependencies(mavenResolver.resolutionSettings) }
 
         val result = ResolveExternalDependenciesTask.resolveModuleDependencies(
             resolutionPlatform = platform,
-            userCacheRoot = userCacheRoot,
-            incrementalCache = incrementalCache,
             isTest = isTest,
             moduleDependencies = moduleDependencies,
             mavenResolver = mavenResolver,
@@ -143,30 +130,27 @@ internal class ResolveCustomExternalDependenciesTask(
     private suspend fun resolveExternalMavenDependencies(externalDependencies: List<MavenCoordinates>): List<Path> {
         val repositories = module.mavenResolveRepositories.map { it.toRepository() }
 
-        val dependencyPaths = incrementalCache.execute(
-            key = taskName.id.value,
+        val dependencyPaths = mavenResolver.resolveFilesCached(
+            cacheKey = taskName.id.value,
             inputValues = mapOf(
-                "userCacheRoot" to userCacheRoot.path.pathString,
                 "repositories" to repositories.joinToString("|"),
                 "resolveScope" to resolutionScope.name,
                 "dependencies" to externalDependencies.joinToString("|"),
             ),
-            inputFiles = emptyList()
         ) {
             spanBuilder(taskName.id.value)
                 .setAmperModule(module)
                 .setListAttribute("dependencies-coordinates", externalDependencies.map { it.toString() })
                 .use {
-                    val resolvedGraph = mavenResolver.resolve(
+                    mavenResolver.resolve(
                         coordinates = externalDependencies.map { it.toDrMavenCoordinates() },
                         repositories = repositories,
                         scope = resolutionScope,
                         platform = platform,
                         resolveSourceMoniker = "custom external dependencies"
                     )
-                    resolvedGraph.toIncrementalCacheResult()
                 }
-        }.outputFiles
+        }
 
         return dependencyPaths
     }
@@ -180,43 +164,35 @@ internal class ResolveCustomExternalDependenciesTask(
      *   resolution scope.
      * - Still, versions of libraries from COMPILE and RUNTIME classpath of given mixed dependencies are aligned.
      */
+    context(_: ProblemReporter)
     private suspend fun resolveMixedExternalAndModuleDependencies(): List<Path> {
         val module = getModuleForMixedDeps()
-        val moduleDependencies = with(ModuleDependencies) {
-            val resolutionSettings = AmperResolutionSettings(userCacheRoot, incrementalCache, GlobalOpenTelemetry.get())
-            module.moduleDependencies(resolutionSettings)
-        }
+        val moduleDependencies = with(ModuleDependencies) { module.moduleDependencies(mavenResolver.resolutionSettings) }
 
         val moduleDependenciesRoot = moduleDependencies.allLeafPlatformsGraph(isForTests = false)
         val externalDependencies = moduleDependenciesRoot.children.flatMap { it.getExternalDependencies() }
 
         val repositories = module.mavenResolveRepositories.map { it.toRepository() }
 
-        val dependencyPaths = incrementalCache.execute(
-            key = taskName.id.value,
+        val dependencyPaths = mavenResolver.resolveFilesCached(
+            cacheKey = taskName.id.value,
             inputValues = mapOf(
-                "userCacheRoot" to userCacheRoot.path.pathString,
                 "repositories" to repositories.joinToString("|"),
                 "resolutionScope" to resolutionScope.name,
                 "dependencies" to externalDependencies.joinToString("|"),
             ),
-            inputFiles = emptyList()
         ) {
             spanBuilder(taskName.id.value)
                 .setAmperModule(module)
                 .setListAttribute("dependencies-coordinates", externalDependencies.map { it.toString() })
                 .use {
-                    val resolvedGraph = with(ModuleDependencies) {
-                        resolveModuleDependencies(
-                            moduleDependenciesList = listOf(moduleDependencies),
-                            leafPlatformsOnly = true,
-                            filter = ModuleResolutionFilter(resolutionScope, platforms = setOf(platform), resolutionType = resolutionType),
-                        )
-                    }
-
-                    resolvedGraph.toIncrementalCacheResult()
+                    mavenResolver.resolve(
+                        moduleDependencies = moduleDependencies,
+                        isTest = isTest,
+                        filter = ModuleResolutionFilter(resolutionScope, platforms = setOf(platform), resolutionType = resolutionType),
+                    )
                 }
-        }.outputFiles
+        }
 
         val requestedModules = moduleDependencies.getModuleDependencies(isTest, Platform.JVM, resolutionScope)
         return requestedModules.pluginApiFromDistribution() + dependencyPaths

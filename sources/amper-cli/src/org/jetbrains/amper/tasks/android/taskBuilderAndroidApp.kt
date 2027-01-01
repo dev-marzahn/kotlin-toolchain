@@ -44,8 +44,7 @@ internal fun ProjectTasksBuilder.setupAndroidAppTasks() {
                         taskName = AndroidForbiddenDependenciesTask.Name(app.compilation),
                         variant = androidVariant,
                         moduleDependencies = inVariant.moduleDependencies,
-                        userCacheRoot = context.userCacheRoot,
-                        incrementalCache = context.incrementalCache,
+                        mavenResolver = context.mavenResolver,
                     )
                 }
                 registerAndroidAppTasks(app, dependencies)
@@ -65,8 +64,7 @@ private fun ProjectTasksBuilder.registerDesugaredLibraryTask(module: AmperModule
         ResolveDesugaredLibraryTask(
             taskName = ResolveDesugaredLibraryTask.Name(Compilation(module, Platform.ANDROID)),
             module = module,
-            userCacheRoot = context.userCacheRoot,
-            incrementalCache = context.incrementalCache,
+            mavenResolver = context.mavenResolver,
         )
     }
 }

@@ -6,6 +6,7 @@ package org.jetbrains.amper.cli.project
 
 import io.opentelemetry.api.GlobalOpenTelemetry
 import io.opentelemetry.api.OpenTelemetry
+import org.jetbrains.amper.CliReportingMavenResolver
 import org.jetbrains.amper.buildinfo.AmperBuild
 import org.jetbrains.amper.cli.UserReadableError
 import org.jetbrains.amper.cli.context.ProjectCliContext
@@ -33,17 +34,21 @@ import kotlin.io.path.pathString
  */
 internal suspend fun ProjectCliContext.preparePluginsAndReadModel(): Model {
     if (projectContext.externalMavenPlugins.isNotEmpty()) requireJvmRuntime("the project uses Maven plugins")
-    val fetched = context(problemReporter) { projectContext.fetchPublishedReferences(userCacheRoot) }
+    val fetched = context(problemReporter) { projectContext.fetchPublishedReferences(resolutionSettings) }
     val pluginData = spanBuilder("Prepare plugins")
         .use { preparePlugins(context = this@preparePluginsAndReadModel) }
     val mavenPluginsWithXmls = spanBuilder("Prepare Maven plugins").use {
         context(problemReporter) {
             prepareMavenPlugins(
                 projectContext = projectContext,
-                incrementalCache = mavenPluginsIncrementalCache(
-                    projectContext,
-                    GlobalOpenTelemetry.get(),
-                    AmperBuild.mavenVersion
+                mavenResolver = CliReportingMavenResolver(
+                    resolutionSettings.copy(
+                        incrementalCache = mavenPluginsIncrementalCache(
+                            projectContext,
+                            GlobalOpenTelemetry.get(),
+                            AmperBuild.mavenVersion
+                        ),
+                    ),
                 ),
             )
         }

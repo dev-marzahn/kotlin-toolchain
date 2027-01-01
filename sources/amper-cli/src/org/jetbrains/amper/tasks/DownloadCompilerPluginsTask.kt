@@ -4,29 +4,27 @@
 
 package org.jetbrains.amper.tasks
 
+import org.jetbrains.amper.CliReportingMavenResolver
 import org.jetbrains.amper.compilation.KotlinArtifactsDownloader
 import org.jetbrains.amper.compilation.ResolvedCompilerPlugin
 import org.jetbrains.amper.compilation.compilerPluginConfigs
 import org.jetbrains.amper.concurrency.mapConcurrently
-import org.jetbrains.amper.core.AmperUserCacheRoot
 import org.jetbrains.amper.engine.ExecutionPool
 import org.jetbrains.amper.engine.FragmentTaskName
 import org.jetbrains.amper.engine.Task
 import org.jetbrains.amper.engine.TaskGraphExecutionContext
 import org.jetbrains.amper.frontend.Fragment
 import org.jetbrains.amper.frontend.dr.resolver.ModuleDependencies.Companion.toRepository
-import org.jetbrains.amper.incrementalcache.IncrementalCache
 
 internal class DownloadCompilerPluginsTask(
     private val fragment: Fragment,
-    userCacheRoot: AmperUserCacheRoot,
-    incrementalCache: IncrementalCache,
+    mavenResolver: CliReportingMavenResolver,
 ) : Task<DownloadCompilerPluginsTask.Result> {
     override val taskName: Name = Name(fragment)
     override val executionPool: ExecutionPool
         get() = ExecutionPool.IoIntensive
 
-    private val downloader = KotlinArtifactsDownloader(userCacheRoot, incrementalCache)
+    private val downloader = KotlinArtifactsDownloader(mavenResolver)
 
     context(executionContext: TaskGraphExecutionContext)
     override suspend fun run(): Result = Result(

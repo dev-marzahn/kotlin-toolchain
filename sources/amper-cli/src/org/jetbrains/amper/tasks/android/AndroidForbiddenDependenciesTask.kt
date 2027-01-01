@@ -2,7 +2,6 @@ package org.jetbrains.amper.tasks.android
 
 import org.jetbrains.amper.CliReportingMavenResolver
 import org.jetbrains.amper.cli.userReadableError
-import org.jetbrains.amper.core.AmperUserCacheRoot
 import org.jetbrains.amper.dependency.resolution.DependencyNode
 import org.jetbrains.amper.dependency.resolution.MavenDependencyConstraintNode
 import org.jetbrains.amper.dependency.resolution.MavenDependencyNode
@@ -22,7 +21,6 @@ import org.jetbrains.amper.frontend.Platform
 import org.jetbrains.amper.frontend.dr.resolver.ModuleDependencies
 import org.jetbrains.amper.frontend.dr.resolver.ModuleDependencyNode
 import org.jetbrains.amper.frontend.dr.resolver.mavenCoordinates
-import org.jetbrains.amper.incrementalcache.IncrementalCache
 import org.jetbrains.amper.problems.reporting.ProblemReporter
 import org.jetbrains.amper.tasks.EmptyTaskResult
 import org.jetbrains.amper.tasks.doResolveExternalDependencies
@@ -31,13 +29,10 @@ internal class AndroidForbiddenDependenciesTask(
     override val taskName: Name,
     private val variant: AndroidVariant,
     private val moduleDependencies: ModuleDependencies,
-    userCacheRoot: AmperUserCacheRoot,
-    incrementalCache: IncrementalCache,
+    private val mavenResolver: CliReportingMavenResolver,
 ) : Task<EmptyTaskResult> {
     override val executionPool: ExecutionPool
         get() = ExecutionPool.IoIntensive
-
-    private val mavenResolver = CliReportingMavenResolver(userCacheRoot, incrementalCache)
 
     context(executionContext: TaskGraphExecutionContext)
     override suspend fun run(): EmptyTaskResult {

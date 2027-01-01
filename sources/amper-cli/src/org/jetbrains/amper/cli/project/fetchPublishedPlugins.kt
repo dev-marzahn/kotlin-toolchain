@@ -1,9 +1,9 @@
 package org.jetbrains.amper.cli.project
 
 import org.jetbrains.amper.buildinfo.AmperBuild
-import org.jetbrains.amper.core.AmperUserCacheRoot
 import org.jetbrains.amper.frontend.PublishedPluginJar
 import org.jetbrains.amper.frontend.asBuildProblemSource
+import org.jetbrains.amper.frontend.dr.resolver.AmperResolutionSettings
 import org.jetbrains.amper.frontend.project.AmperProjectContext
 import org.jetbrains.amper.frontend.project.FetchedPlugin
 import org.jetbrains.amper.frontend.project.ProjectDiagnosticId
@@ -31,12 +31,12 @@ import kotlin.io.path.writeText
 
 context(_: ProblemReporter)
 internal suspend fun AmperProjectContext.fetchPublishedPlugins(
-    userCacheRoot: AmperUserCacheRoot,
+    resolutionSettings: AmperResolutionSettings,
 ): List<FetchedPlugin> {
     if (publishedPluginReferences.isEmpty()) return []
     return spanBuilder("Fetch published plugins").use {
         val plugins = context(contentProvider) {
-            publishedPluginReferences.fetchEach(userCacheRoot) { reference, jar ->
+            publishedPluginReferences.fetchEach(resolutionSettings) { reference, jar ->
                 reference.readFetchedJar(jar, filesDir = projectBuildDir / "published-plugins")
             }
         }

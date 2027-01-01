@@ -3,6 +3,7 @@ package org.jetbrains.amper.cli.project
 import org.jetbrains.amper.buildinfo.AmperBuild
 import org.jetbrains.amper.cli.UserReadableError
 import org.jetbrains.amper.core.AmperUserCacheRoot
+import org.jetbrains.amper.frontend.dr.resolver.AmperResolutionSettings
 import org.jetbrains.amper.frontend.messages.renderMessage
 import org.jetbrains.amper.frontend.project.AmperProjectContext
 import org.jetbrains.amper.frontend.project.FetchedPlugin
@@ -45,7 +46,9 @@ class FetchPublishedPluginsTest(private val testReporter: TestReporter) {
 
     private val project by lazy { (tempDir / "project").createDirectories().toRealPath() }
     private val published by lazy { (tempDir / "published").createDirectories().toRealPath() }
-    private val userCacheRoot by lazy { AmperUserCacheRoot(tempDir / "cache") }
+    private val resolutionSettings by lazy {
+        AmperResolutionSettings(AmperUserCacheRoot(tempDir / "cache"), trustCheck = null)
+    }
 
     @Test
     fun `a fetched plugin needs no network until its version changes`() = runTestWithMdc {
@@ -156,7 +159,7 @@ class FetchPublishedPluginsTest(private val testReporter: TestReporter) {
     }
 
     private suspend fun withRepository(block: suspend (url: String) -> Unit): RequestHistory =
-        withFileServer(published, testReporter, authenticator = null, block)
+        withFileServer(published, testReporter, block = block)
 
     private fun publishPlugin(
         version: String,
@@ -204,7 +207,7 @@ class FetchPublishedPluginsTest(private val testReporter: TestReporter) {
 
     private suspend fun fetch(): List<FetchedPlugin> = context(CollectingProblemReporter()) {
         checkNotNull(AmperProjectContext.create(rootDir = project, buildDir = null))
-            .fetchPublishedReferences(userCacheRoot)
+            .fetchPublishedReferences(resolutionSettings)
             .plugins
     }
 
@@ -214,7 +217,7 @@ class FetchPublishedPluginsTest(private val testReporter: TestReporter) {
         val problemReporter = CollectingProblemReporter()
         val _ = context(problemReporter) {
             val projectContext = checkNotNull(AmperProjectContext.create(rootDir = project, buildDir = null))
-            assertFailsWith<UserReadableError> { projectContext.fetchPublishedReferences(userCacheRoot) }
+            assertFailsWith<UserReadableError> { projectContext.fetchPublishedReferences(resolutionSettings) }
         }
         return problemReporter.problems.map { renderMessage(it).replace("$project/", "") }
     }

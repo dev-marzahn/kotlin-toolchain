@@ -3,13 +3,13 @@ package org.jetbrains.amper.cli.project
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import org.jetbrains.amper.cli.userReadableError
-import org.jetbrains.amper.core.AmperUserCacheRoot
 import org.jetbrains.amper.frontend.FileContentProvider
 import org.jetbrains.amper.frontend.ResolutionRepository
 import org.jetbrains.amper.frontend.VersionCatalog
 import org.jetbrains.amper.frontend.aomBuilder.readCredentials
 import org.jetbrains.amper.frontend.api.Traceable
 import org.jetbrains.amper.frontend.asBuildProblemSource
+import org.jetbrains.amper.frontend.dr.resolver.AmperResolutionSettings
 import org.jetbrains.amper.frontend.dr.resolver.ModuleDependencies
 import org.jetbrains.amper.frontend.dr.resolver.isInsecureRepositoryUrl
 import org.jetbrains.amper.frontend.dr.resolver.toDrMavenCoordinates
@@ -37,13 +37,13 @@ internal class FetchedReferences(val catalogs: List<VersionCatalog>, val plugins
 
 context(problemReporter: ProblemReporter)
 internal suspend fun AmperProjectContext.fetchPublishedReferences(
-    userCacheRoot: AmperUserCacheRoot,
+    resolutionSettings: AmperResolutionSettings,
 ): FetchedReferences {
     val catalogProblems = CollectingProblemReporter()
     val pluginProblems = CollectingProblemReporter()
     val fetched = coroutineScope {
-        val catalogs = async { context(catalogProblems) { fetchImportedCatalogs(userCacheRoot) } }
-        val plugins = async { context(pluginProblems) { fetchPublishedPlugins(userCacheRoot) } }
+        val catalogs = async { context(catalogProblems) { fetchImportedCatalogs(resolutionSettings) } }
+        val plugins = async { context(pluginProblems) { fetchPublishedPlugins(resolutionSettings) } }
         FetchedReferences(catalogs.await(), plugins.await())
     }
     catalogProblems.replayProblemsTo(problemReporter)
@@ -56,13 +56,13 @@ internal suspend fun AmperProjectContext.fetchPublishedReferences(
 
 context(_: ProblemReporter, contentProvider: FileContentProvider)
 internal suspend fun <R : PublishedReference, T : Any> List<R>.fetchEach(
-    userCacheRoot: AmperUserCacheRoot,
+    resolutionSettings: AmperResolutionSettings,
     readFile: context(ProblemReporter) (reference: R, file: FetchedFile) -> T?,
 ): List<T> {
     warnAboutInsecureRepositories()
     return mapConcurrentlyPreservingProblemOrder { reference, referenceReporter ->
         context(referenceReporter) {
-            reference.fetch(userCacheRoot)?.let { file -> readFile(reference, file) }
+            reference.fetch(resolutionSettings)?.let { file -> readFile(reference, file) }
         }
     }.filterNotNull()
 }
@@ -75,14 +75,15 @@ private fun List<PublishedReference>.warnAboutInsecureRepositories() {
 }
 
 context(_: ProblemReporter, _: FileContentProvider)
-private suspend fun PublishedReference.fetch(userCacheRoot: AmperUserCacheRoot): FetchedFile? {
+private suspend fun PublishedReference.fetch(resolutionSettings: AmperResolutionSettings): FetchedFile? {
     val credentials = repository.credentials?.let { it.readCredentials() ?: return null }
     val resolutionRepository = ResolutionRepository(repository.id, repository.url, credentials)
     val result = fetchPublishedFile(
         coordinates = coordinates.toDrMavenCoordinates(),
         extension = kind.fileExtension,
         repository = with(ModuleDependencies) { resolutionRepository.toRepository() },
-        userCacheRoot = userCacheRoot,
+        userCacheRoot = resolutionSettings.userCacheRoot,
+        trustCheck = resolutionSettings.trustCheck,
     )
     return when (result) {
         is PublishedFileResult.Fetched -> FetchedFile(result.path, resolutionRepository)
@@ -102,6 +103,8 @@ private fun PublishedReference.reportFailure(failure: PublishedFileResult.Failur
             Triple(repository, ProjectDiagnosticId.PublishedRepositoryUnavailable, "published.repository.unavailable")
         is PublishedFileResult.ChecksumNotConfirmed ->
             Triple(coordinates, ProjectDiagnosticId.PublishedChecksumNotConfirmed, "published.checksum.not.confirmed")
+        is PublishedFileResult.Refused ->
+            Triple(coordinates, ProjectDiagnosticId.PublishedFileRefused, "published.file.refused")
     }
     reportBundleError(
         source = mistake.asBuildProblemSource(),

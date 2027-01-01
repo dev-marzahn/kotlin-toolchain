@@ -5,7 +5,7 @@
 package org.jetbrains.amper
 
 import org.jetbrains.amper.cli.userReadableError
-import org.jetbrains.amper.core.AmperUserCacheRoot
+import org.jetbrains.amper.frontend.dr.resolver.AmperResolutionSettings
 import org.jetbrains.amper.frontend.dr.resolver.MavenResolver
 import org.jetbrains.amper.incrementalcache.IncrementalCache
 import org.jetbrains.amper.problems.reporting.BuildProblem
@@ -15,10 +15,11 @@ import org.jetbrains.amper.problems.reporting.Level
  * [org.jetbrains.amper.frontend.dr.resolver.MavenResolver] inheritor that throws a
  * [org.jetbrains.amper.cli.UserReadableError] if any problems are errors.
  */
-class CliReportingMavenResolver(
-    userCacheRoot: AmperUserCacheRoot,
-    incrementalCache: IncrementalCache,
-) : MavenResolver(userCacheRoot, incrementalCache) {
+class CliReportingMavenResolver(resolutionSettings: AmperResolutionSettings) : MavenResolver(resolutionSettings) {
+
+    internal val incrementalCache: IncrementalCache = requireNotNull(resolutionSettings.incrementalCache) {
+        "The CLI resolves dependencies with an incremental cache"
+    }
 
     override fun handleProblems(buildProblems: List<BuildProblem>, resolveSourceMoniker: String) {
         val errors = buildProblems.filter { it.level.atLeastAsSevereAs(Level.Error) }

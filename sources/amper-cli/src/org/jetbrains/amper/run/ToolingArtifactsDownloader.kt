@@ -5,7 +5,6 @@
 package org.jetbrains.amper.run
 
 import org.jetbrains.amper.CliReportingMavenResolver
-import org.jetbrains.amper.core.AmperUserCacheRoot
 import org.jetbrains.amper.dependency.resolution.MavenCoordinates
 import org.jetbrains.amper.dependency.resolution.MavenRepository
 import org.jetbrains.amper.dependency.resolution.MavenRepository.Companion.MavenCentral
@@ -13,10 +12,9 @@ import org.jetbrains.amper.dependency.resolution.Repository
 import org.jetbrains.amper.dependency.resolution.ResolutionPlatform
 import org.jetbrains.amper.dependency.resolution.ResolutionScope
 import org.jetbrains.amper.frontend.aomBuilder.GOOGLE_REPOSITORY_URL
-import org.jetbrains.amper.frontend.dr.resolver.toIncrementalCacheResult
+import org.jetbrains.amper.frontend.dr.resolver.resolveFilesCached
 import org.jetbrains.amper.frontend.schema.DefaultVersions
 import org.jetbrains.amper.frontend.schema.DiscouragedDirectDefaultVersionAccess
-import org.jetbrains.amper.incrementalcache.IncrementalCache
 import org.jetbrains.amper.problems.reporting.ProblemReporter
 import org.jetbrains.amper.stdlib.url.CustomizableUrl
 import org.jetbrains.amper.system.info.SystemInfo
@@ -27,12 +25,7 @@ val AMPER_DEV_REPOSITORY = MavenRepository(
     CustomizableUrl("https://packages.jetbrains.team/maven/p/amper/amper", "KOTLIN_TOOLCHAIN_REPOSITORY_URL").url
 )
 
-class ToolingArtifactsDownloader(
-    userCacheRoot: AmperUserCacheRoot,
-    private val incrementalCache: IncrementalCache,
-) {
-    private val mavenResolver = CliReportingMavenResolver(userCacheRoot, incrementalCache)
-
+class ToolingArtifactsDownloader(private val mavenResolver: CliReportingMavenResolver) {
     context(_: ProblemReporter)
     suspend fun downloadHotReloadAgent(hotReloadVersion: String): List<Path> =
         downloadToolingArtifacts(
@@ -105,19 +98,17 @@ class ToolingArtifactsDownloader(
     ): List<Path> {
         val scope = ResolutionScope.RUNTIME
         val platform = ResolutionPlatform.JVM
-        return incrementalCache.execute(
-            key = "resolve-$coordinates ($scope, $platform) from $repositories",
+        return mavenResolver.resolveFilesCached(
+            cacheKey = "resolve-$coordinates ($scope, $platform)",
             inputValues = mapOf("repositories" to repositories.joinToString(",")),
-            inputFiles = [],
         ) {
-            val resolved = mavenResolver.resolve(
+            mavenResolver.resolve(
                 coordinates = coordinates,
                 repositories = repositories,
                 scope = scope,
                 platform = platform,
                 resolveSourceMoniker = resolveSourceMoniker,
             )
-            return@execute resolved.toIncrementalCacheResult()
-        }.outputFiles
+        }
     }
 }

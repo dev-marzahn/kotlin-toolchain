@@ -5,6 +5,7 @@
 package org.jetbrains.amper.tasks.jvm
 
 import nl.adaptivity.xmlutil.core.impl.multiplatform.name
+import org.jetbrains.amper.CliReportingMavenResolver
 import org.jetbrains.amper.core.AmperUserCacheRoot
 import org.jetbrains.amper.core.extract.extractFileToCacheLocation
 import org.jetbrains.amper.engine.Compilation
@@ -38,6 +39,7 @@ class ExecutableJarTask internal constructor(
     override val module: AmperModule,
     val incrementalCache: IncrementalCache,
     val userCacheRoot: AmperUserCacheRoot,
+    mavenResolver: CliReportingMavenResolver,
     private val taskOutputRoot: TaskOutputRoot,
     private val compile: TaskDependency<JvmCompileTask.Result>,
     private val runtimeClasspath: TaskDependency<JvmRuntimeClasspathTask.Result>,
@@ -45,7 +47,7 @@ class ExecutableJarTask internal constructor(
     override val executionPool: ExecutionPool
         get() = ExecutionPool.IoIntensive
 
-    private val artifactsDownloader = ToolingArtifactsDownloader(userCacheRoot, incrementalCache)
+    private val artifactsDownloader = ToolingArtifactsDownloader(mavenResolver)
 
     context(executionContext: TaskGraphExecutionContext)
     override suspend fun run(): Result {

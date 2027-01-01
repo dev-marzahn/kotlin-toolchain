@@ -4,6 +4,7 @@
 
 package org.jetbrains.amper.tasks.jvm
 
+import org.jetbrains.amper.CliReportingMavenResolver
 import org.jetbrains.amper.compilation.KotlinArtifactsDownloader
 import org.jetbrains.amper.compilation.bta.loadMaybeCachedImpl
 import org.jetbrains.amper.compilation.compiler.StandaloneKotlinCompiler
@@ -13,7 +14,6 @@ import org.jetbrains.amper.engine.ProjectTaskName
 import org.jetbrains.amper.engine.Task
 import org.jetbrains.amper.engine.TaskGraphExecutionContext
 import org.jetbrains.amper.frontend.schema.KotlinVersion
-import org.jetbrains.amper.incrementalcache.IncrementalCache
 import org.jetbrains.amper.problems.reporting.ProblemReporter
 import org.jetbrains.amper.tasks.TaskResult
 import org.jetbrains.kotlin.buildtools.api.ExperimentalBuildToolsApi
@@ -23,13 +23,13 @@ import org.jetbrains.kotlin.buildtools.api.KotlinToolchains
 internal class ProvideKotlinToolchainsTask(
     private val kotlinVersion: KotlinVersion,
     private val userCacheRoot: AmperUserCacheRoot,
-    incrementalCache: IncrementalCache,
+    mavenResolver: CliReportingMavenResolver,
 ) : Task<ProvideKotlinToolchainsTask.Result> {
     override val executionPool: ExecutionPool
         get() = ExecutionPool.IoIntensive
 
     override val taskName: Name = Name(kotlinVersion)
-    private val downloader = KotlinArtifactsDownloader(userCacheRoot, incrementalCache)
+    private val downloader = KotlinArtifactsDownloader(mavenResolver)
 
     context(executionContext: TaskGraphExecutionContext)
     override suspend fun run(): Result = Result(

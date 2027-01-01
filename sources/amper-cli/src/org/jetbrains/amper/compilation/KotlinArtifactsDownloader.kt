@@ -5,26 +5,19 @@
 package org.jetbrains.amper.compilation
 
 import org.jetbrains.amper.CliReportingMavenResolver
-import org.jetbrains.amper.core.AmperUserCacheRoot
 import org.jetbrains.amper.dependency.resolution.MavenCoordinates
 import org.jetbrains.amper.dependency.resolution.MavenRepository
 import org.jetbrains.amper.dependency.resolution.Repository
 import org.jetbrains.amper.dependency.resolution.ResolutionPlatform
 import org.jetbrains.amper.dependency.resolution.ResolutionScope
-import org.jetbrains.amper.frontend.dr.resolver.toIncrementalCacheResult
+import org.jetbrains.amper.frontend.dr.resolver.resolveFilesCached
 import org.jetbrains.amper.frontend.schema.KotlinVersion
-import org.jetbrains.amper.incrementalcache.IncrementalCache
 import org.jetbrains.amper.kotlin.native.KOTLIN_BOOTSTRAP_REPOSITORY_URL
 import org.jetbrains.amper.problems.reporting.ProblemReporter
 import java.nio.file.Path
 import kotlin.io.path.name
 
-internal class KotlinArtifactsDownloader(
-    val userCacheRoot: AmperUserCacheRoot,
-    private val incrementalCache: IncrementalCache,
-) {
-    private val mavenResolver = CliReportingMavenResolver(userCacheRoot, incrementalCache)
-
+internal class KotlinArtifactsDownloader(private val mavenResolver: CliReportingMavenResolver) {
     /**
      * Downloads the implementation of the Kotlin Build Tools API (and its dependencies) in the given [version].
      *
@@ -87,18 +80,19 @@ internal class KotlinArtifactsDownloader(
             KotlinBootstrap,
         ),
     ): List<Path> =
-        // using incrementalCache because currently DR takes ~3s even when the artifact is already cached
-        incrementalCache.execute("resolve-$groupId-$artifactId-$version", emptyMap(), emptyList()) {
+        mavenResolver.resolveFilesCached(
+            cacheKey = "resolve-$groupId-$artifactId-$version from ${repositories.joinToString("|")}",
+            inputValues = emptyMap(),
+        ) {
             val coordinates = MavenCoordinates(groupId, artifactId, version)
-            val resolved = mavenResolver.resolve(
+            mavenResolver.resolve(
                 coordinates = listOf(coordinates),
                 repositories = repositories,
                 scope = ResolutionScope.RUNTIME,
                 platform = ResolutionPlatform.JVM,
                 resolveSourceMoniker = coordinates.toString(),
             )
-            return@execute resolved.toIncrementalCacheResult()
-        }.outputFiles
+        }
 
     companion object {
         private const val KOTLIN_GROUP_ID = "org.jetbrains.kotlin"
