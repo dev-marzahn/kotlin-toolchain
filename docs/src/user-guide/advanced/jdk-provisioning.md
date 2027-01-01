@@ -64,6 +64,19 @@ For a module with Kotlin code, the newest JDK that works depends on the Kotlin v
 If the native Kotlin compiler can't read the classes of the JDK, the build fails with an error that names the newest JDK
 it can read.
 
+The native Java compiler works only with JDK 25. With any other JDK, the `javac` of that JDK compiles the Java sources of a
+module, on the JVM.
+
+With JDK 25 too, the Java sources of a module are compiled on the JVM if the module uses one of these:
+
+* [Java annotation processors](java-annotation-processing.md)
+* an option in `settings.java.freeCompilerArgs` that starts with `-J`, `-proc`, `--processor` or `-Xplugin`
+* incremental Java compilation (`settings.java.compileIncrementally: true`)
+
+The build doesn't mention that it compiles Java sources on the JVM. If you set the environment variable
+`KOTLIN_CLI_RUNTIME` to `native`, which forbids the JVM for the CLI and for compiling Kotlin/JVM, Java and Kotlin/Native
+code, such a build fails with an error that says why it needs the JVM.
+
 ??? question "Can I use an exact JDK version, like `17.0.2+8`?"
 
     Yes, but not via the provisioning settings. It is unclear how to reliably work with such a configuration, because 
