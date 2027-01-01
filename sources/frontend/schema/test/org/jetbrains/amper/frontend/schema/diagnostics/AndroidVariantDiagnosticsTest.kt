@@ -61,6 +61,11 @@ class AndroidVariantDiagnosticsTest :
     }
 
     @Test
+    fun `a key from the environment excludes a properties file and the debug key`() {
+        diagnosticsTest("signing-environment")
+    }
+
+    @Test
     fun `a missing or incomplete keystore is reported at the variant that names it`() {
         diagnosticsTest("keystore")
     }

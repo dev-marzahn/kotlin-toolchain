@@ -5,6 +5,7 @@ import org.jetbrains.amper.frontend.AndroidVariant
 import org.jetbrains.amper.frontend.Fragment
 import org.jetbrains.amper.frontend.LeafFragment
 import org.jetbrains.amper.frontend.Notation
+import org.jetbrains.amper.frontend.schema.AndroidSigningEnvironment
 import org.jetbrains.amper.frontend.schema.AndroidSigningKey
 import org.jetbrains.amper.frontend.schema.AndroidSigningSettings
 import org.jetbrains.amper.frontend.schema.AndroidVariantSettings
@@ -74,14 +75,20 @@ private class AndroidVariantBuilder(
 
     private fun defaultSigning(buildType: BuildType): AndroidSigning = when (buildType) {
         BuildType.Debug -> AndroidSigning.DebugKey
-        BuildType.Release -> releaseSigning.toKeystoreSigning()
+        BuildType.Release -> releaseSigning.toSigning()
     }
 
     private fun AndroidVariantSigningSettings.toVariantSigning(): AndroidSigning = when (key) {
         AndroidSigningKey.DEBUG -> AndroidSigning.DebugKey
-        null -> toKeystoreSigning()
+        null -> toSigning()
     }
 
-    private fun AndroidSigningSettings.toKeystoreSigning(): AndroidSigning =
-        if (enabled) AndroidSigning.Keystore((moduleDir / propertiesFile).normalize()) else AndroidSigning.Unsigned
+    private fun AndroidSigningSettings.toSigning(): AndroidSigning =
+        if (enabled) environment?.toSigning() ?: keystoreSigning() else AndroidSigning.Unsigned
+
+    private fun AndroidSigningSettings.keystoreSigning() =
+        AndroidSigning.Keystore((moduleDir / propertiesFile).normalize())
+
+    private fun AndroidSigningEnvironment.toSigning() =
+        AndroidSigning.Environment(storeFile, storePassword, keyAlias, keyPassword)
 }

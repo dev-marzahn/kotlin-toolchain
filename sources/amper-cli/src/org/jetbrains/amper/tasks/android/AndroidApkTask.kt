@@ -30,6 +30,7 @@ internal class AndroidApkTask(
     private val taskOutputRoot: TaskOutputRoot,
     private val code: TaskDependency<AndroidAppCodeProvider>,
     private val staticContent: TaskDependency<AndroidStaticContentTask.Result>,
+    private val readEnvironment: (String) -> String? = System::getenv,
 ) : BuildTask<AndroidApkTask.Result>, BuildVariantAware {
     override val module: AmperModule
         get() = app.module
@@ -46,14 +47,15 @@ internal class AndroidApkTask(
     override suspend fun run(): Result {
         val apk = taskOutputRoot.path / "${module.userReadableName}-${variant.name}.apk"
         val contents = appContents(code.result.code, staticContent.result)
+        val signingKey = app.signing.loadKey(readEnvironment)
 
         incrementalCache.execute(
             key = taskName.id.value,
-            inputValues = app.cacheValues + app.signing.cacheValues,
-            inputFiles = contents.files() + app.signing.inputFiles,
+            inputValues = app.cacheValues + signingKey.cacheValues,
+            inputFiles = contents.files(),
         ) {
             reportingPackagingErrors {
-                packageApk(contents, app.identity.minSdk, app.signing.loadKey(), apk)
+                packageApk(contents, app.identity.minSdk, signingKey, apk)
             }
             IncrementalCache.ExecutionResult([apk])
         }

@@ -153,13 +153,14 @@ object AndroidVariantSigningFactory : AomSingleModuleDiagnosticFactory {
     private fun ProblemReporter.checkSigning(signing: AndroidVariantSigningSettings) {
         val setsEnabled = signing.enabledDelegate.isExplicitlySet
         val setsPropertiesFile = signing.propertiesFileDelegate.isExplicitlySet
+        val setsEnvironment = signing.environment != null
         when {
-            signing.key != null && (setsEnabled || setsPropertiesFile) -> reportBundleError(
+            signing.key != null && (setsEnabled || setsPropertiesFile || setsEnvironment) -> reportBundleError(
                 source = signing.keyDelegate.asBuildProblemSource(),
                 diagnosticId = FrontendDiagnosticId.AndroidVariantSigningKeyWithKeystore,
                 messageKey = "android.variant.signing.key.with.keystore",
             )
-            setsPropertiesFile && !setsEnabled -> reportBundleError(
+            setsPropertiesFile && !setsEnabled && !setsEnvironment -> reportBundleError(
                 source = signing.propertiesFileDelegate.asBuildProblemSource(),
                 diagnosticId = FrontendDiagnosticId.AndroidVariantSigningNotEnabled,
                 messageKey = "android.variant.signing.not.enabled",

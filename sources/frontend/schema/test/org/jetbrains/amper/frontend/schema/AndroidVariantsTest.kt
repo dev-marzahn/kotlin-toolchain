@@ -80,6 +80,33 @@ internal class AndroidVariantsTest : FrontendTestCaseBase(Path("testResources") 
     }
 
     @Test
+    fun `naming environment variables turns signing on unless it is disabled`() {
+        val release = AndroidSigning.Environment(
+            storeFile = "STORE_FILE",
+            storePassword = "STORE_PASSWORD",
+            keyAlias = "KEY_ALIAS",
+            keyPassword = "KEY_PASSWORD",
+        )
+        val beta = AndroidSigning.Environment(
+            storeFile = "BETA_STORE_FILE",
+            storePassword = "BETA_PASSWORD",
+            keyAlias = "BETA_KEY_ALIAS",
+            keyPassword = "BETA_PASSWORD",
+        )
+
+        assertEquals(
+            mapOf(
+                "debug" to AndroidSigning.DebugKey,
+                "release" to release,
+                "beta" to beta,
+                "internal" to beta,
+                "unsigned" to AndroidSigning.Unsigned,
+            ),
+            readVariantsProject().module("app-signed-from-environment").androidVariants.associate { it.name to it.signing },
+        )
+    }
+
+    @Test
     fun `a variant has only the dependencies and forbidden dependencies it names`() {
         val variants = readVariantsProject().module("app").androidVariants
 

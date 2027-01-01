@@ -449,10 +449,21 @@ Paths are relative to the file that contains them, which can be a template.
 `settings.android.signing` configures signing of Android apps [Read more](https://developer.android.com/studio/publish/app-signing)
 
 
-| Attribute              | Default                 | Description                                                                                            |
-|------------------------|-------------------------|--------------------------------------------------------------------------------------------------------|
-| `enabled: boolean`     | `false`                 | Whether signing enabled or not. [Read more](https://developer.android.com/studio/publish/app-signing). |
-| `propertiesFile: path` | `./keystore.properties` | Location of properties file. [Read more](https://developer.android.com/studio/publish/app-signing).    |
+| Attribute              | Default                                     | Description                                                                                            |
+|------------------------|---------------------------------------------|--------------------------------------------------------------------------------------------------------|
+| `enabled: boolean`     | `false`, or `true` if `environment` is set  | Whether signing is enabled. An explicit `false` turns it off, even if `environment` is set. [Read more](https://developer.android.com/studio/publish/app-signing). |
+| `propertiesFile: path` | `./keystore.properties`                     | Location of properties file. [Read more](https://developer.android.com/studio/publish/app-signing).    |
+| `environment: object`  | `null`                                      | The names of the environment variables that hold the key. Can't be combined with `propertiesFile`. See [Signing with a key from environment variables](../user-guide/product-types/android-app.md#signing-with-a-key-from-environment-variables). |
+
+`settings.android.signing.environment` names one environment variable for each of these values. All four names are
+required:
+
+| Attribute               | Description                                                                                           |
+|-------------------------|-------------------------------------------------------------------------------------------------------|
+| `storeFile: string`     | The variable with the path of the keystore. A relative path is resolved from the module directory.    |
+| `storePassword: string` | The variable with the password of the keystore.                                                       |
+| `keyAlias: string`      | The variable with the alias of the key in the keystore.                                               |
+| `keyPassword: string`   | The variable with the password of the key.                                                            |
 
 ### `settings.compose`
 
@@ -1031,7 +1042,7 @@ Each key is the name of a variant. A name:
 | Attribute                   | Default                                  | Description |
 |-----------------------------|------------------------------------------|-------------|
 | `basedOn: string`           | (required for added variants)            | The variant whose build type and signing this one takes over: `debug`, `release` or another added variant. `debug` and `release` can't have it, and variants can't be based on each other in a circle. |
-| `signing: object \| string` | (taken from the variant in `basedOn`)    | `debug` (short for `key: debug`) signs with the debug key of the machine. To sign with a keystore, use the attributes of [`settings.android.signing`](#settingsandroidsigning) instead. A variant's own `signing` replaces all of its base's: without `debug` or `enabled: true`, the variant is unsigned, even if it sets `propertiesFile`. By default, `debug` is signed with the debug key and `release` as `settings.android.signing` says. |
+| `signing: object \| string` | (taken from the variant in `basedOn`)    | `debug` (short for `key: debug`) signs with the debug key of the machine. To sign with a keystore, use the attributes of [`settings.android.signing`](#settingsandroidsigning) instead. A variant's own `signing` replaces all of its base's: without `debug`, `environment` or `enabled: true`, the variant is unsigned, even if it sets `propertiesFile`. By default, `debug` is signed with the debug key and `release` as `settings.android.signing` says. |
 | `dependencies: list`        | (empty)                                  | The modules and libraries that only this variant depends on, with the notation, attributes and scopes of the module's [`dependencies`](#dependencies-and-test-dependencies). Read more in [Dependencies of one variant](../user-guide/product-types/android-app.md#dependencies-of-one-variant). |
 | `forbiddenDependencies: list` | (empty)                                | The modules and libraries that this variant must not contain. Read more in [Keeping a dependency out of a variant](../user-guide/product-types/android-app.md#keeping-a-dependency-out-of-a-variant). |
 
