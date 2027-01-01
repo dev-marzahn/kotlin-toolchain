@@ -52,6 +52,18 @@ settings:
       distributions: [temurin, zulu]  # optional allowlist of distributions
 ```
 
+For a module with Kotlin code, the newest JDK that works depends on the Kotlin version:
+
+* **JVM target**: without `settings.jvm.release`, the JDK version is also the JVM target. The highest target is 24 for
+  Kotlin 2.2, 25 for Kotlin 2.3 and 26 for Kotlin 2.4. To use a newer JDK with one of these versions, set
+  `settings.jvm.release` to a target that the version supports.
+* **Native Kotlin compiler**: where the CLI runs [with native compilers](../../cli/index.md#systems), the one for the
+  default Kotlin version reads JDK 27 or lower. A native Kotlin compiler that the CLI
+  [downloads](../../cli/provisioning.md#tools), as it does on Windows x64, reads JDK 26 or lower.
+
+If the native Kotlin compiler can't read the classes of the JDK, the build fails with an error that names the newest JDK
+it can read.
+
 ??? question "Can I use an exact JDK version, like `17.0.2+8`?"
 
     Yes, but not via the provisioning settings. It is unclear how to reliably work with such a configuration, because 

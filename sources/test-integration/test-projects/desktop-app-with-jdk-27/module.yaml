@@ -1,0 +1,11 @@
+product: jvm/app
+
+settings:
+  jvm:
+    jdk:
+      version: 27
+    desktopApp:
+      name: Example App
+      version: 1.0.0
+      macos:
+        bundleId: com.example.app

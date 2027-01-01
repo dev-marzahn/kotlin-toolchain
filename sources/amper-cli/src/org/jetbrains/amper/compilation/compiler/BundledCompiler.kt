@@ -27,6 +27,7 @@ internal class BundledCompiler private constructor(private val executable: Path)
             home = distributionRoot,
             sourceExtensions = ["kt", "java"],
             supportedPlugins = supportedPlugins,
+            readableJdks = ReadableJdks.OfBundledCompiler,
             generatesAbi = true,
         )
     }
