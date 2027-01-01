@@ -23,6 +23,13 @@ export const costlyTests: CostlyTests = {
     "an APK that is not debuggable has the profile of the app, its variant and its libraries for the names in its dex files": [6],
     "an app without rules has the profile of its libraries": [9],
   },
+  "org.jetbrains.amper.cli.test.android.AndroidDeviceTestsTest": {
+    "a test APK has its tests and the tested library, but only the name of the tested app": [8],
+    "after edits of the app and of a library both use, the APKs are those of a clean build": [17],
+    "the APK of tests that run inside the app has their own runner and libraries, and nothing that the app has": [10],
+    "tests inside an app with core library desugaring leave the desugared library to the app": [18],
+    "tests that run inside the app cannot have files that the app already has": [9],
+  },
   "org.jetbrains.amper.cli.test.android.AndroidLintCheckTest": {
     "an error in the sources of the smoke variant fails its check, which leaves out the library only debug uses": [9],
     "warnings in an app, its library and a library only debug uses are reported and pass the check": [23],

@@ -59,7 +59,7 @@ class ManifestMergingTest {
     fun `device tests run in their own process and can see the tested app`() {
         val merged = mergeIntoDeviceTests(testedApplicationId = "com.example.tested", moduleManifest = null)
 
-        assertEquals(["androidx.test.runner.AndroidJUnitRunner"], merged.attributesOf("instrumentation", "name"))
+        assertEquals(["com.example.TestRunner"], merged.attributesOf("instrumentation", "name"))
         assertEquals(["com.example.app"], merged.attributesOf("instrumentation", "targetPackage"))
         assertEquals(["com.example.tested"], merged.attributesOf("package", "name"))
     }
@@ -88,7 +88,7 @@ class ManifestMergingTest {
             "module.xml",
             """
             <instrumentation
-                android:name="androidx.test.runner.AndroidJUnitRunner"
+                android:name="com.example.TestRunner"
                 android:targetPackage="com.example.tested"
                 tools:replace="android:targetPackage" />
             """,
@@ -114,7 +114,7 @@ class ManifestMergingTest {
 
     private fun mergeIntoDeviceTests(testedApplicationId: String?, moduleManifest: Path?): Element {
         val generated = directory / "generated.xml"
-        generated.writeText(deviceTestManifest("com.example.app", testedApplicationId))
+        generated.writeText(deviceTestManifest("com.example.TestRunner", "com.example.app", testedApplicationId))
         return merge(deviceTestAppManifests(generated, moduleManifest))
     }
 

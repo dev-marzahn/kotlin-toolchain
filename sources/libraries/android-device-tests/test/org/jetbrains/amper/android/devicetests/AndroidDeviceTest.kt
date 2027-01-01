@@ -202,6 +202,23 @@ class AndroidDeviceTest {
     }
 
     @Test
+    fun `cancelling a run inside the tested app stops that app, where the module's own runner runs`() = runBlocking {
+        val adb = FakeAdb(directory).install(instrumentation = A_TEST_THAT_NEVER_ENDS)
+        val testStarted = CompletableDeferred<Unit>()
+        val setup = TestSetup(runner = "com.example.shop.Tests\$Runner", insideTestedApp = true)
+
+        val run = launch {
+            val _ = Adb(adb.executable).chooseDevice()
+                .runTests(testApp, testedApp, setup = setup) { testStarted.complete(Unit) }
+        }
+        withTimeout(30.seconds) { testStarted.await() }
+        withTimeout(30.seconds) { run.cancelAndJoin() }
+
+        assertEquals("com.example.walk/com.example.shop.Tests\$Runner", adb.instrumentArgument("-r"))
+        assertEquals(["com.example.shop"], adb.stoppedApps())
+    }
+
+    @Test
     fun `a program that is told to exit still stops the tests on the device, but not the adb server it started`() {
         val adb = FakeAdb(directory).install(
             serverIsRunning = false,

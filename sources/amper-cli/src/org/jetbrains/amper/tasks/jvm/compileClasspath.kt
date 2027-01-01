@@ -12,6 +12,7 @@ import org.jetbrains.amper.frontend.Platform
 import org.jetbrains.amper.frontend.fragmentsTargeting
 import org.jetbrains.amper.frontend.schema.ProductType
 import org.jetbrains.amper.frontend.schema.enabled
+import org.jetbrains.amper.frontend.schema.hostApp
 import org.jetbrains.amper.tasks.ClasspathProvider
 import org.jetbrains.amper.tasks.ModuleSequenceCtx
 import org.jetbrains.amper.tasks.ResolveExternalDependenciesTask
@@ -38,15 +39,28 @@ internal fun TaskDependencyBuilder.compileClasspathOf(
         if (isAndroid && module.type != ProductType.KMP_LIB && !isTest) {
             add(dependOn(AndroidResourcesTask.Name(mainCompilation)))
         }
-        if (isTest) {
-            add(dependOn(JvmCompileTask.Name(mainCompilation)))
-        }
+        addAll(testedClassesOf(compiled))
         modulesInScope(ResolutionScope.COMPILE).forEach { dependsOn ->
             add(dependOn(dependencyCompileTaskNameFor(dependsOn, platform, buildType)))
         }
         if (module.fragmentsTargeting(platform, isTest).any { it.settings.kotlin.ksp.enabled }) {
             add(dependOn(kspTaskName()))
         }
+    }
+}
+
+internal fun TaskDependencyBuilder.testedClassesOf(
+    compiled: ModuleSequenceCtx,
+): List<TaskDependency<ClasspathProvider>> = with(compiled) {
+    val variant = variant.takeIf { platform == Platform.ANDROID }
+    val hostApp = module.hostApp
+    when {
+        isTest -> [dependOn(JvmCompileTask.Name(Compilation(module, platform, isTest = false, variant)))]
+        hostApp != null -> {
+            val compilation = Compilation(hostApp, platform, isTest = false, variant)
+            [dependOn(JvmCompileTask.Name(compilation)), dependOn(AndroidResourcesTask.Name(compilation))]
+        }
+        else -> []
     }
 }
 

@@ -1,0 +1,6 @@
+product: android/test
+
+settings:
+  android:
+    deviceTests:
+      runner: <![Error] Blank value is unexpected here!>" "<!>

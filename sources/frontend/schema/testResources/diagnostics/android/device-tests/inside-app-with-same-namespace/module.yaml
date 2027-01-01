@@ -1,0 +1,9 @@
+product: android/test
+testedApp: ../app
+
+settings:
+  android:
+    applicationId: com.example.app.tests
+    namespace: <![Error] The tests run inside the tested app, which already has a class `com.example.app.R`. Set `settings.android.namespace` to another package, for example `com.example.app.tests`.!>com.example.app<!>
+    deviceTests:
+      insideApp: true

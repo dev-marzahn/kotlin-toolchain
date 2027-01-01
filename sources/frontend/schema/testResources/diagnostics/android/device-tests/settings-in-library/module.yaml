@@ -1,0 +1,8 @@
+product:
+  type: kmp/lib
+  platforms: [ android ]
+
+settings:
+  android:
+    <![Warning] Setting `deviceTests` cannot be applied to product type `kmp/lib`. Supported product types are: `android/test`!>deviceTests<!>:
+      runner: com.example.Runner

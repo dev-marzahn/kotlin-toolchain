@@ -57,6 +57,31 @@ class AndroidDeviceTestDiagnosticsTest :
     }
 
     @Test
+    fun `tests inside the app need a tested app`() {
+        diagnosticsTest("inside-app-without-tested-app/module")
+    }
+
+    @Test
+    fun `tests inside the app do not have its namespace`() {
+        diagnosticsTest("inside-app-with-same-namespace/module", additionalFiles = ["app/module.yaml"])
+    }
+
+    @Test
+    fun `tests inside the app cannot enable desugaring on their own`() {
+        diagnosticsTest("inside-app-with-desugaring/module", additionalFiles = ["app/module.yaml"])
+    }
+
+    @Test
+    fun `the runner is not blank`() {
+        diagnosticsTest("blank-runner/module")
+    }
+
+    @Test
+    fun `only a module of device tests has settings for device tests`() {
+        diagnosticsTest("settings-in-library/module")
+    }
+
+    @Test
     fun `neither a module nor a variant depends on a module of device tests`() {
         diagnosticsTest("depended-on/module", additionalFiles = ["walk/module.yaml"])
     }

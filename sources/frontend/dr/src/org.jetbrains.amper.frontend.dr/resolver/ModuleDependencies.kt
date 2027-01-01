@@ -55,6 +55,7 @@ import org.jetbrains.amper.frontend.dr.resolver.swiftpm.SwiftPMDependencyNodeFro
 import org.jetbrains.amper.frontend.fragmentsToDependOnFromOtherModuleFragmentWith
 import org.jetbrains.amper.frontend.isDescendantOf
 import org.jetbrains.amper.frontend.schema.Repository.Companion.SpecialMavenLocalUrl
+import org.jetbrains.amper.frontend.schema.hostApp
 import org.jetbrains.amper.incrementalcache.IncrementalCache
 import org.jetbrains.amper.incrementalcache.ResultWithSerializable
 import org.jetbrains.amper.incrementalcache.execute
@@ -80,8 +81,11 @@ class ModuleDependencies private constructor(
     private val sharedResolutionCache: Cache,
     val androidVariant: AndroidVariant? = null,
 ) {
+    private val moduleWithVariants: AmperModule
+        get() = module.hostApp ?: module
+
     val perAndroidVariantWithOwnDependencies: Map<AndroidVariant, ModuleDependencies> by lazy {
-        module.androidVariants
+        moduleWithVariants.androidVariants
             .filter { it.dependencies.isNotEmpty() }
             .associateWith { ModuleDependencies(module, resolutionSettings, sharedResolutionCache, it) }
     }
@@ -127,9 +131,9 @@ class ModuleDependencies private constructor(
 
     fun forAndroidVariant(name: String): ModuleDependencies {
         check(androidVariant == null) { "These are already the dependencies of the variant ${androidVariant?.name}" }
-        if (module.androidVariants.isEmpty()) return this
-        val variant = module.androidVariants.find { it.name == name }
-            ?: error("Module ${module.userReadableName} has no Android variant '$name'")
+        if (moduleWithVariants.androidVariants.isEmpty()) return this
+        val variant = moduleWithVariants.androidVariants.find { it.name == name }
+            ?: error("Module ${moduleWithVariants.userReadableName} has no Android variant '$name'")
         return perAndroidVariantWithOwnDependencies[variant] ?: this
     }
 
@@ -751,8 +755,8 @@ class ModuleDependencies private constructor(
 
         private fun ModuleDependencyNodeWithModuleAndContext.getModuleDependencies(): Sequence<AmperModule> {
             return distinctBfsSequence { child, _ ->  child is ModuleDependencyNodeWithModuleAndContext }
-                .drop(1)
                 .filterIsInstance<ModuleDependencyNodeWithModuleAndContext>()
+                .filterNot { it.topLevel }
                 .map { it.module }
                 // Each dependency on a module has its own node
                 .distinct()

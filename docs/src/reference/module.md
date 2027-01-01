@@ -311,6 +311,7 @@ Read more in the [Testing](../user-guide/testing.md) section.
 | `abiFilters: string list`     | (all ABIs)              | The Android ABIs to package native libraries for. When unset, all ABIs are packaged. See [Filtering native library ABIs](../user-guide/product-types/android-app.md#filtering-native-library-abis). |
 | `parcelize: object \| string` | (disabled)              | Configure [Parcelize](https://developer.android.com/kotlin/parcelize).                                                                                                                                                                          |
 | `desugaring: object \| string` | (disabled)            | Configure [core library desugaring](https://developer.android.com/studio/write/java8-support) to use Java 8+ APIs, such as `java.time`, on older Android versions.                                                                              |
+| `deviceTests: object`         |                         | Configure how [device tests](#settingsandroiddevicetests) run. |
 | `lint: object`                |                         | Configure how [Android Lint](../user-guide/product-types/android-app.md#checking-with-android-lint) checks the module.                                                                                                                          |
 | `buildToolsVersion: string`   | 37.0.0                  | Version of [SDK Build Tools](https://developer.android.com/tools/releases/build-tools) to use.                                                                                                                                                  |
 
@@ -429,6 +430,29 @@ settings:
     desugaring:
       enabled: true
       library: com.android.tools:desugar_jdk_libs_nio:2.0.3
+```
+
+#### `settings.android.deviceTests`
+
+`settings.android.deviceTests` configures how the tests of an `android/test` module run.
+Read more in the [Android device tests](../user-guide/product-types/android-test.md) guide.
+
+| Attribute                 | Default                                     | Description |
+|---------------------------|---------------------------------------------|-------------|
+| `insideApp: boolean`      | `false`                                     | Whether the tests run in the process of the application in `testedApp`, where they can use its classes, `internal` ones included. Only the variants with the build type `debug` can be tested this way. |
+| `runner: string`          | `androidx.test.runner.AndroidJUnitRunner`   | The full name of the instrumentation class that runs the tests. |
+| `processPerTest: boolean` | `false`                                     | Whether each test runs in a process of its own. The data of the tested application and of the test APK is deleted before each test. |
+
+```yaml
+product: android/test
+testedApp: ../app
+
+settings:
+  android:
+    deviceTests:
+      insideApp: true
+      runner: com.example.greeter.tests.GreeterTestRunner
+      processPerTest: true
 ```
 
 #### `settings.android.lint`
@@ -1017,8 +1041,8 @@ settings:
 
 ## `testedApp`
 
-`testedApp: path` is the folder of the `android/app` module that the tests of an `android/test` module open and drive. It
-is optional. Without it, the module tests only its `dependencies`. Other product types and templates can't have it.
+`testedApp: path` is the folder of the `android/app` module that an `android/test` module tests. It is optional.
+Without it, the module tests only its `dependencies`. Other product types and templates can't have it.
 Read more in the [Android device tests](../user-guide/product-types/android-test.md) guide.
 
 ```yaml

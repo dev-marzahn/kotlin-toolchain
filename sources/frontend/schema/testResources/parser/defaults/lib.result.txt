@@ -29,6 +29,11 @@ Fragments:
             version: <default> 2.1.5
           }
         }
+        deviceTests: <default> {
+          insideApp: <default> false
+          processPerTest: <default> false
+          runner: <default> androidx.test.runner.AndroidJUnitRunner
+        }
         lint: <default> {
           baseline: <default> null
           config: <default> null
@@ -258,6 +263,11 @@ Fragments:
             version: <default> 2.1.5
           }
         }
+        deviceTests: <default> {
+          insideApp: <default> false
+          processPerTest: <default> false
+          runner: <default> androidx.test.runner.AndroidJUnitRunner
+        }
         lint: <default> {
           baseline: <default> null
           config: <default> null
@@ -482,6 +492,11 @@ Fragments:
             packagingType: <default> null
             version: <default> 2.1.5
           }
+        }
+        deviceTests: <default> {
+          insideApp: <default> false
+          processPerTest: <default> false
+          runner: <default> androidx.test.runner.AndroidJUnitRunner
         }
         lint: <default> {
           baseline: <default> null
@@ -711,6 +726,11 @@ Fragments:
             version: <default> 2.1.5
           }
         }
+        deviceTests: <default> {
+          insideApp: <default> false
+          processPerTest: <default> false
+          runner: <default> androidx.test.runner.AndroidJUnitRunner
+        }
         lint: <default> {
           baseline: <default> null
           config: <default> null
@@ -934,6 +954,11 @@ Fragments:
             packagingType: <default> null
             version: <default> 2.1.5
           }
+        }
+        deviceTests: <default> {
+          insideApp: <default> false
+          processPerTest: <default> false
+          runner: <default> androidx.test.runner.AndroidJUnitRunner
         }
         lint: <default> {
           baseline: <default> null
@@ -1162,6 +1187,11 @@ Fragments:
             version: <default> 2.1.5
           }
         }
+        deviceTests: <default> {
+          insideApp: <default> false
+          processPerTest: <default> false
+          runner: <default> androidx.test.runner.AndroidJUnitRunner
+        }
         lint: <default> {
           baseline: <default> null
           config: <default> null
@@ -1387,6 +1417,11 @@ Fragments:
             version: <default> 2.1.5
           }
         }
+        deviceTests: <default> {
+          insideApp: <default> false
+          processPerTest: <default> false
+          runner: <default> androidx.test.runner.AndroidJUnitRunner
+        }
         lint: <default> {
           baseline: <default> null
           config: <default> null
@@ -1611,6 +1646,11 @@ Fragments:
             packagingType: <default> null
             version: <default> 2.1.5
           }
+        }
+        deviceTests: <default> {
+          insideApp: <default> false
+          processPerTest: <default> false
+          runner: <default> androidx.test.runner.AndroidJUnitRunner
         }
         lint: <default> {
           baseline: <default> null
@@ -1840,6 +1880,11 @@ Fragments:
             version: <default> 2.1.5
           }
         }
+        deviceTests: <default> {
+          insideApp: <default> false
+          processPerTest: <default> false
+          runner: <default> androidx.test.runner.AndroidJUnitRunner
+        }
         lint: <default> {
           baseline: <default> null
           config: <default> null
@@ -2068,6 +2113,11 @@ Fragments:
             version: <default> 2.1.5
           }
         }
+        deviceTests: <default> {
+          insideApp: <default> false
+          processPerTest: <default> false
+          runner: <default> androidx.test.runner.AndroidJUnitRunner
+        }
         lint: <default> {
           baseline: <default> null
           config: <default> null
@@ -2292,6 +2342,11 @@ Fragments:
             packagingType: <default> null
             version: <default> 2.1.5
           }
+        }
+        deviceTests: <default> {
+          insideApp: <default> false
+          processPerTest: <default> false
+          runner: <default> androidx.test.runner.AndroidJUnitRunner
         }
         lint: <default> {
           baseline: <default> null
@@ -2521,6 +2576,11 @@ Fragments:
             version: <default> 2.1.5
           }
         }
+        deviceTests: <default> {
+          insideApp: <default> false
+          processPerTest: <default> false
+          runner: <default> androidx.test.runner.AndroidJUnitRunner
+        }
         lint: <default> {
           baseline: <default> null
           config: <default> null
@@ -2745,6 +2805,11 @@ Fragments:
             packagingType: <default> null
             version: <default> 2.1.5
           }
+        }
+        deviceTests: <default> {
+          insideApp: <default> false
+          processPerTest: <default> false
+          runner: <default> androidx.test.runner.AndroidJUnitRunner
         }
         lint: <default> {
           baseline: <default> null
@@ -2973,6 +3038,11 @@ Fragments:
             version: <default> 2.1.5
           }
         }
+        deviceTests: <default> {
+          insideApp: <default> false
+          processPerTest: <default> false
+          runner: <default> androidx.test.runner.AndroidJUnitRunner
+        }
         lint: <default> {
           baseline: <default> null
           config: <default> null
@@ -3197,6 +3267,11 @@ Fragments:
             packagingType: <default> null
             version: <default> 2.1.5
           }
+        }
+        deviceTests: <default> {
+          insideApp: <default> false
+          processPerTest: <default> false
+          runner: <default> androidx.test.runner.AndroidJUnitRunner
         }
         lint: <default> {
           baseline: <default> null
@@ -3426,6 +3501,11 @@ Fragments:
             version: <default> 2.1.5
           }
         }
+        deviceTests: <default> {
+          insideApp: <default> false
+          processPerTest: <default> false
+          runner: <default> androidx.test.runner.AndroidJUnitRunner
+        }
         lint: <default> {
           baseline: <default> null
           config: <default> null
@@ -3650,6 +3730,11 @@ Fragments:
             packagingType: <default> null
             version: <default> 2.1.5
           }
+        }
+        deviceTests: <default> {
+          insideApp: <default> false
+          processPerTest: <default> false
+          runner: <default> androidx.test.runner.AndroidJUnitRunner
         }
         lint: <default> {
           baseline: <default> null
@@ -3879,6 +3964,11 @@ Fragments:
             version: <default> 2.1.5
           }
         }
+        deviceTests: <default> {
+          insideApp: <default> false
+          processPerTest: <default> false
+          runner: <default> androidx.test.runner.AndroidJUnitRunner
+        }
         lint: <default> {
           baseline: <default> null
           config: <default> null
@@ -4103,6 +4193,11 @@ Fragments:
             packagingType: <default> null
             version: <default> 2.1.5
           }
+        }
+        deviceTests: <default> {
+          insideApp: <default> false
+          processPerTest: <default> false
+          runner: <default> androidx.test.runner.AndroidJUnitRunner
         }
         lint: <default> {
           baseline: <default> null
@@ -4331,6 +4426,11 @@ Fragments:
             packagingType: <default> null
             version: <default> 2.1.5
           }
+        }
+        deviceTests: <default> {
+          insideApp: <default> false
+          processPerTest: <default> false
+          runner: <default> androidx.test.runner.AndroidJUnitRunner
         }
         lint: <default> {
           baseline: <default> null

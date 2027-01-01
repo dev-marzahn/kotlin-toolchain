@@ -5,7 +5,10 @@ import org.jetbrains.amper.frontend.LocalModuleDependency
 import org.jetbrains.amper.frontend.aomBuilder.dependenciesInAnyAndroidVariant
 import org.jetbrains.amper.frontend.asBuildProblemSource
 import org.jetbrains.amper.frontend.reportBundleError
+import org.jetbrains.amper.frontend.schema.AndroidSettings
 import org.jetbrains.amper.frontend.schema.ProductType
+import org.jetbrains.amper.frontend.schema.effectiveNamespace
+import org.jetbrains.amper.frontend.schema.hostApp
 import org.jetbrains.amper.frontend.schema.testApplicationId
 import org.jetbrains.amper.frontend.types.generated.*
 import org.jetbrains.amper.problems.reporting.ProblemReporter
@@ -32,7 +35,7 @@ object AndroidTestedAppInDependenciesFactory : AomSingleModuleDiagnosticFactory 
 object AndroidTestApplicationIdFactory : AomSingleModuleDiagnosticFactory {
     override fun analyze(module: AmperModule, problemReporter: ProblemReporter) {
         val testedApp = module.testedApp ?: return
-        val settings = module.fragments.first { !it.isTest }.settings.android
+        val settings = module.androidSettings
         val testApplicationId = settings.testApplicationId(module)
         val variantsWithSameId = testedApp.androidVariants.filter { it.applicationId == testApplicationId }
         if (variantsWithSameId.isEmpty()) return
@@ -44,6 +47,50 @@ object AndroidTestApplicationIdFactory : AomSingleModuleDiagnosticFactory {
             messageKey = "android.test.application.id.of.tested.app",
             testApplicationId,
             variantsWithSameId.joinToString { "`${it.name}`" },
+        )
+    }
+}
+
+object AndroidTestsInsideAppWithoutTestedAppFactory : AomSingleModuleDiagnosticFactory {
+    override fun analyze(module: AmperModule, problemReporter: ProblemReporter) {
+        if (module.type != ProductType.ANDROID_TEST || module.commonModuleNode.testedApp != null) return
+        val deviceTests = module.androidSettings.deviceTests
+        if (!deviceTests.insideApp) return
+
+        problemReporter.reportBundleError(
+            source = deviceTests.insideAppDelegate.asBuildProblemSource(),
+            diagnosticId = FrontendDiagnosticId.AndroidTestsInsideAppWithoutTestedApp,
+            messageKey = "android.tests.inside.app.without.tested.app",
+        )
+    }
+}
+
+object AndroidTestsInsideAppDesugaringFactory : AomSingleModuleDiagnosticFactory {
+    override fun analyze(module: AmperModule, problemReporter: ProblemReporter) {
+        val hostApp = module.hostApp ?: return
+        val desugaring = module.androidSettings.desugaring
+        if (!desugaring.enabled || hostApp.androidSettings.desugaring.enabled) return
+
+        problemReporter.reportBundleError(
+            source = desugaring.enabledDelegate.asBuildProblemSource(),
+            diagnosticId = FrontendDiagnosticId.AndroidTestsInsideAppDesugaring,
+            messageKey = "android.tests.inside.app.desugaring",
+            hostApp.userReadableName,
+        )
+    }
+}
+
+object AndroidTestsInsideAppNamespaceFactory : AomSingleModuleDiagnosticFactory {
+    override fun analyze(module: AmperModule, problemReporter: ProblemReporter) {
+        val hostApp = module.hostApp ?: return
+        val namespace = module.androidSettings.effectiveNamespace(module)
+        if (namespace != hostApp.androidSettings.effectiveNamespace(hostApp)) return
+
+        problemReporter.reportBundleError(
+            source = module.androidSettings.namespaceDelegate.asBuildProblemSource(),
+            diagnosticId = FrontendDiagnosticId.AndroidTestsInsideAppNamespace,
+            messageKey = "android.tests.inside.app.namespace",
+            namespace,
         )
     }
 }
@@ -81,6 +128,9 @@ object DependencyOnAndroidTestFactory : AomSingleModuleDiagnosticFactory {
             }
     }
 }
+
+private val AmperModule.androidSettings: AndroidSettings
+    get() = fragments.first { !it.isTest }.settings.android
 
 private fun AmperModule.declaredModuleDependencies(): List<LocalModuleDependency> = fragments
     .flatMap { it.dependenciesInAnyAndroidVariant }

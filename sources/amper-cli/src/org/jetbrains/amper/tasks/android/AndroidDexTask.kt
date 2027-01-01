@@ -20,6 +20,7 @@ import org.jetbrains.amper.tasks.TaskResult
 import org.jetbrains.amper.tasks.jvm.JvmCompileTask
 import java.nio.file.Path
 import kotlin.io.path.div
+import kotlin.io.path.pathString
 
 internal class AndroidAppCode(
     val dexArchives: List<Path>,
@@ -55,12 +56,15 @@ internal class AndroidDexTask(
         val prepared = dependencies.resources.result
         val modules = dependencies.modules.map { it.result }
         val target = app.dexTarget(dependencies.platformJar.result.androidJar, dependencies.desugaredLibrary?.result?.library)
-        val libraries = dependencies.externalDependencies.result.androidLibraries()
-        val classpath = libraries.classesJars + modules.flatMap { it.classesOutputRoots } + listOf(prepared.rClasses)
+        val modulesInHostApp = dependencies.modulesInHostApp.map { it.result }
+        val libraries = androidLibraries(dependencies.libraries.toPackage)
+        val librariesInHostApp = androidLibraries(dependencies.libraries.inHostApp)
+        val classpath = libraries.classesJars + librariesInHostApp.classesJars +
+                (modules + modulesInHostApp).flatMap { it.classesOutputRoots } + listOf(prepared.rClasses)
 
         coroutineScope {
-            val libraryDex = async { dexLibraries(libraries, target) }
-            val desugaredLibraryDex = async { target.desugaredLibrary?.let { dexDesugaredLibrary(target) } }
+            val libraryDex = async { dexLibraries(libraries, librariesInHostApp, target) }
+            val desugaredLibraryDex = async { if (app.hostApp == null) dexDesugaredLibrary(target) else null }
             val rClassesDex = async { dexCached("R", [prepared.rClasses], classpath, target) }
             val modulesDex = modules.map { module ->
                 async { dexCached(module.module.userReadableName, module.classesOutputRoots, classpath, target) }
@@ -78,10 +82,19 @@ internal class AndroidDexTask(
         }
     }
 
-    private suspend fun dexLibraries(libraries: ExternalAndroidLibraries, target: DexTarget): Path? {
+    private suspend fun dexLibraries(
+        libraries: ExternalAndroidLibraries,
+        librariesInHostApp: ExternalAndroidLibraries,
+        target: DexTarget,
+    ): Path? {
         if (libraries.classesJars.isEmpty()) return null
-        return androidLibraryArtifacts(userCacheRoot).getOrCreate("dex", libraries.archives, [target.cacheKey]) {
-            dex(libraries.classesJars, classpath = [], target = target, output = it)
+        val classpath = if (target.dependsOnClasspath) librariesInHostApp else ExternalAndroidLibraries([], [], [])
+        return androidLibraryArtifacts(userCacheRoot).getOrCreate(
+            kind = "dex",
+            libraries = libraries.archives + classpath.archives,
+            settings = [target.cacheKey] + classpath.archives.map { "classpath: ${it.pathString}" },
+        ) {
+            dex(libraries.classesJars, classpath.classesJars, target, output = it)
         }
     }
 

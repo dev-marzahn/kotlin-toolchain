@@ -10,6 +10,8 @@ What was changed:
 - It checks Android apps with Android Lint.
 - It puts the baseline profiles of an app and its libraries into release APKs.
 - It runs tests on an Android device or emulator, of an app or of a library.
+  They can run inside the app, with a runner of the project's own, and each in a
+  process of its own with the app's data cleared.
 - It packages desktop apps as a DMG for macOS.
 - It lets a project take libraries and versions from a version catalog that is
   published to a Maven repository. Settings can take their version from such a

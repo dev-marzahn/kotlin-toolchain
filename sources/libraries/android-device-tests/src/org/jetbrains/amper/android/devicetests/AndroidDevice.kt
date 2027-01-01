@@ -4,12 +4,13 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import org.jetbrains.amper.android.devicetests.RunFailure.Reason
 import org.jetbrains.amper.processes.output.ProcessOutputMode
 import java.nio.file.Path
 import kotlin.io.path.pathString
 import kotlin.time.Duration.Companion.seconds
 
-private const val TEST_RUNNER = "androidx.test.runner.AndroidJUnitRunner"
+private val LIST_ONLY = mapOf("log" to "true")
 
 internal val DeviceCheckInterval = 10.seconds
 internal val MaxTimeToAnswer = 30.seconds
@@ -21,16 +22,63 @@ class AndroidDevice internal constructor(val serialNumber: String, private val a
         testApp: InstallableApp,
         testedApp: InstallableApp? = null,
         selection: TestSelection = TestSelection(),
+        setup: TestSetup = TestSetup(),
         onEvent: (TestEvent) -> Unit = {},
     ): TestRun {
-        val apps = listOfNotNull(testedApp, testApp)
-        val output = InstrumentationOutput(onEvent)
-        val deviceIsLost = try {
-            whileAnswering {
-                apps.forEach { install(it) }
-                apps.forEach { clearData(it) }
-                instrument(testApp, selection, output)
+        val instrumentation = Instrumentation(testApp, testedApp, setup)
+        return if (setup.processPerTest) {
+            runEachInItsOwnProcess(instrumentation, selection, onEvent)
+        } else {
+            installAndRun(instrumentation, selection.toRunnerArguments(), onEvent)
+        }
+    }
+
+    private suspend fun runEachInItsOwnProcess(
+        instrumentation: Instrumentation,
+        selection: TestSelection,
+        onEvent: (TestEvent) -> Unit,
+    ): TestRun {
+        val listing = installAndRun(instrumentation, LIST_ONLY + selection.toRunnerArguments(), onEvent = {})
+        if (listing.wasInterrupted) return listing.copy(results = [])
+
+        val results = mutableListOf<TestResult>()
+        for (test in listing.results.map { it.test }.distinct()) {
+            onEvent(TestEvent.Started(test))
+            val run = record(InstrumentationOutput(firstTest = test)) { output ->
+                clearDataAndRun(instrumentation, test.toRunnerArguments(), output)
             }
+            val result = run.resultOf(test)
+            results += result
+            onEvent(TestEvent.Finished(result))
+            if (run.failure?.reason == Reason.DeviceLost) return TestRun(results, run.failure)
+        }
+        return TestRun(results, results.verdict())
+    }
+
+    private suspend fun installAndRun(
+        instrumentation: Instrumentation,
+        runnerArguments: Map<String, String>,
+        onEvent: (TestEvent) -> Unit,
+    ): TestRun = record(InstrumentationOutput(onEvent = onEvent)) { output ->
+        instrumentation.apps.forEach { install(it) }
+        clearDataAndRun(instrumentation, runnerArguments, output)
+    }
+
+    private suspend fun clearDataAndRun(
+        instrumentation: Instrumentation,
+        runnerArguments: Map<String, String>,
+        output: InstrumentationOutput,
+    ) {
+        instrumentation.apps.forEach { clearData(it) }
+        instrument(instrumentation, runnerArguments, output)
+    }
+
+    private suspend fun record(
+        output: InstrumentationOutput,
+        work: suspend (InstrumentationOutput) -> Unit,
+    ): TestRun {
+        val deviceIsLost = try {
+            whileAnswering { work(output) }
             false
         } catch (_: DeviceLostException) {
             true
@@ -58,13 +106,17 @@ class AndroidDevice internal constructor(val serialNumber: String, private val a
         }
     }
 
-    private suspend fun instrument(testApp: InstallableApp, selection: TestSelection, output: InstrumentationOutput) {
-        val filter = selection.toRegex()?.let { "-e tests_regex ${it.quotedForShell()} " }.orEmpty()
-        val command = "am instrument -w -r $filter${testApp.applicationId}/$TEST_RUNNER"
+    private suspend fun instrument(
+        instrumentation: Instrumentation,
+        runnerArguments: Map<String, String>,
+        output: InstrumentationOutput,
+    ) {
+        val arguments = runnerArguments.map { [name, value] -> "-e $name ${value.quotedForShell()} " }.joinToString("")
+        val command = "am instrument -w -r $arguments${instrumentation.component.quotedForShell()}"
         try {
             val _ = adb.run(onDevice("shell", command), ProcessOutputMode.listen(output))
         } finally {
-            adb.completeEvenIfCancelled(onDevice("shell", "am force-stop ${testApp.applicationId}"))
+            adb.completeEvenIfCancelled(onDevice("shell", "am force-stop ${instrumentation.applicationIdOfProcess}"))
         }
         if (!output.hasEnded) {
             requireAnswer()
@@ -97,6 +149,16 @@ class AndroidDevice internal constructor(val serialNumber: String, private val a
     private fun onDevice(vararg arguments: String): List<String> = ["-s", serialNumber] + arguments
 }
 
+private class Instrumentation(testApp: InstallableApp, testedApp: InstallableApp?, setup: TestSetup) {
+    val apps: List<InstallableApp> = listOfNotNull(testedApp, testApp)
+    val component: String = "${testApp.applicationId}/${setup.runner}"
+    val applicationIdOfProcess: String = if (setup.insideTestedApp) {
+        requireNotNull(testedApp) { "Tests inside the tested app need a tested app" }.applicationId
+    } else {
+        testApp.applicationId
+    }
+}
+
 private class DeviceLostException : Exception()
 
-private fun String.quotedForShell(): String = "'${replace("'", "'\\''")}'"
+internal fun String.quotedForShell(): String = "'${replace("'", "'\\''")}'"

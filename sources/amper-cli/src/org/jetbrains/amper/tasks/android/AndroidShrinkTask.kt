@@ -33,7 +33,7 @@ internal class AndroidShrinkTask(
     context(executionContext: TaskGraphExecutionContext)
     override suspend fun run(): Result {
         val prepared = dependencies.resources.result
-        val externalDependencies = dependencies.externalDependencies.result
+        val libraryArchives = dependencies.libraries.toPackage
         val moduleClasses = dependencies.modules.flatMap { it.result.classesOutputRoots }
         val target = app.dexTarget(dependencies.platformJar.result.androidJar, dependencies.desugaredLibrary?.result?.library)
         val shrunk = ShrunkApp(taskOutputRoot.path, target)
@@ -43,12 +43,12 @@ internal class AndroidShrinkTask(
         incrementalCache.execute(
             key = taskName.id.value,
             inputValues = app.cacheValues,
-            inputFiles = externalDependencies.libraryArchives + moduleClasses + baselineProfiles +
+            inputFiles = libraryArchives + moduleClasses + baselineProfiles +
                     listOf(target.androidJar, prepared.rClasses, prepared.linkedResources.archive, app.keepRules),
         ) {
             taskOutputRoot.path.deleteRecursively()
             taskOutputRoot.path.createDirectories()
-            val libraries = externalDependencies.androidLibraries()
+            val libraries = androidLibraries(libraryArchives)
             reportingPackagingErrors {
                 shrink(
                     ShrinkRequest(

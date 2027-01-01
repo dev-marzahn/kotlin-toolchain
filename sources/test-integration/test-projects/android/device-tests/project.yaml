@@ -1,5 +1,7 @@
 modules:
   - app
+  - counter
+  - counter-tests
   - greeting
   - greeting-tests
   - walk

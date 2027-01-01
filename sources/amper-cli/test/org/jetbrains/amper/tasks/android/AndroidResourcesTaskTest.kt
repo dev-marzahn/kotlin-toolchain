@@ -132,6 +132,21 @@ class AndroidResourcesTaskTest {
         }
 
     @Test
+    fun `tests are prepared again for the process of the tested app and another runner after these settings changed`() =
+        runTestWithMdc(timeout = 10.minutes) {
+            writeProject()
+            writeDeviceTests()
+            val before = prepare(":walk:prepareAndroidSmoke").mergedManifest.readText()
+            writeDeviceTests("deviceTests: { insideApp: true, runner: com.example.walk.Runner }")
+            val after = prepare(":walk:prepareAndroidSmoke").mergedManifest.readText()
+
+            assertContains(before, """android:targetPackage="com.example.walk"""")
+            assertContains(before, """android:name="androidx.test.runner.AndroidJUnitRunner"""")
+            assertContains(after, """android:targetPackage="com.example.smoke"""")
+            assertContains(after, """android:name="com.example.walk.Runner"""")
+        }
+
+    @Test
     fun `Lint gets the Google services resources only of an app that has them, also from the cache`() =
         runTestWithMdc(timeout = 10.minutes) {
             writeProject()
@@ -324,7 +339,8 @@ class AndroidResourcesTaskTest {
         val task = project.backend(pluginData).taskGraph.tasks
             .filterIsInstance<AndroidResourcesTask>()
             .single { it.taskName.id.value == taskName }
-        val module = project.modules(pluginData).single { taskName.startsWith(":${it.userReadableName}:") }
+        val modules = project.modules(pluginData)
+        val module = modules.single { taskName.startsWith(":${it.userReadableName}:") }
         val settings = module.androidMainFragment().settings.android
         val compileSdk = settings.compileSdk
         val sdk = AndroidSdkProvider(
@@ -347,10 +363,12 @@ class AndroidResourcesTaskTest {
                 GetAndroidPlatformFileFromPackageTask.InstallBuildToolsTaskName(compilation),
                 GetAndroidPlatformFileFromPackageTask.Result([buildTools]),
             )
-            val _ = provide(
-                ResolveExternalDependenciesTask.Name(compilation),
-                ResolveExternalDependenciesTask.Result([], libraries, PublicationCoordinatesOverrides()),
-            )
+            modules.forEach {
+                val _ = provide(
+                    ResolveExternalDependenciesTask.Name(Compilation(it, Platform.ANDROID)),
+                    ResolveExternalDependenciesTask.Result([], if (it == module) libraries else [], PublicationCoordinatesOverrides()),
+                )
+            }
         }
         return with(testExecutionContext(dependencies.results)) { task.run() }
     }
@@ -415,7 +433,7 @@ class AndroidResourcesTaskTest {
         """,
     )
 
-    private fun writeDeviceTests() {
+    private fun writeDeviceTests(settings: String = "") {
         val project = AndroidTestProject(tempDir)
         project.write("project.yaml", "modules: [ app, walk ]")
         project.write(
@@ -426,6 +444,7 @@ class AndroidResourcesTaskTest {
             settings:
               android:
                 namespace: com.example.walk
+                $settings
             """,
         )
     }

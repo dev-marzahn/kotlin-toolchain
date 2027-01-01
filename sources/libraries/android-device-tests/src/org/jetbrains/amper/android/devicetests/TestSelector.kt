@@ -10,14 +10,20 @@ data class TestSelection(
     val included: List<TestSelector> = [],
     val excluded: List<TestSelector.ByClassPattern> = [],
 ) {
-    internal fun toRegex(): String? {
-        if (included.isEmpty() && excluded.isEmpty()) return null
+    internal fun toRunnerArguments(): Map<String, String> {
+        if (included.isEmpty() && excluded.isEmpty()) return emptyMap()
         val exclusion = if (excluded.isEmpty()) "" else "(?!${excluded.toAlternatives()})"
         val inclusion = if (included.isEmpty()) ANY_TEST else included.toAlternatives()
-        return "^$exclusion$inclusion$"
+        return mapOf(REGEX_ARGUMENT to "^$exclusion$inclusion$")
     }
 }
 
+internal fun TestId.toRunnerArguments(): Map<String, String> {
+    val method = Regex.escape(methodName ?: METHOD_NAME_OF_WHOLE_CLASS)
+    return mapOf("class" to className, REGEX_ARGUMENT to "^${Regex.escape(className)}#$method$")
+}
+
+private const val REGEX_ARGUMENT = "tests_regex"
 private const val ANY_TEST = ".*"
 private const val ANY_METHOD = ".*"
 private const val PARAMETERS = """(\[.*])?"""

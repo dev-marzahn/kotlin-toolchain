@@ -10,7 +10,6 @@ import org.jetbrains.amper.engine.TaskDependency
 import org.jetbrains.amper.engine.TaskGraphExecutionContext
 import org.jetbrains.amper.engine.result
 import org.jetbrains.amper.incrementalcache.IncrementalCache
-import org.jetbrains.amper.tasks.ResolveExternalDependenciesTask
 import org.jetbrains.amper.tasks.TaskOutputRoot
 import org.jetbrains.amper.tasks.TaskResult
 import java.nio.file.Path
@@ -21,7 +20,7 @@ internal class AndroidStaticContentTask(
     private val app: AndroidApp,
     private val incrementalCache: IncrementalCache,
     private val taskOutputRoot: TaskOutputRoot,
-    private val externalDependencies: TaskDependency<ResolveExternalDependenciesTask.Result>,
+    private val libraries: RuntimeLibraries,
     private val generatedAssetsProviders: List<TaskDependency<AdditionalAndroidAssetsProvider>>,
 ) : Task<AndroidStaticContentTask.Result> {
     override val executionPool: ExecutionPool
@@ -31,15 +30,15 @@ internal class AndroidStaticContentTask(
     override suspend fun run(): Result {
         val output = taskOutputRoot.path / "static-content.zip"
         val generatedAssets = generatedAssetsProviders.flatMap { it.result.assetsRoots }.map { it.path }
-        val resolvedDependencies = externalDependencies.result
+        val libraryArchives = libraries.toPackage
 
         incrementalCache.execute(
             key = taskName.id.value,
             inputValues = app.cacheValues,
-            inputFiles = resolvedDependencies.libraryArchives + generatedAssets +
+            inputFiles = libraryArchives + generatedAssets +
                     app.foldersByDecreasingPriority.flatMap { [it.assets, it.nativeLibraries] },
         ) {
-            val libraries = resolvedDependencies.androidLibraries()
+            val libraries = androidLibraries(libraryArchives)
             reportingPackagingErrors {
                 packageStaticContent(
                     StaticContentRequest(
