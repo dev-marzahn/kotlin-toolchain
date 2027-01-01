@@ -2,8 +2,11 @@ package org.jetbrains.amper.cli.test.plugins
 
 import org.jetbrains.amper.buildinfo.AmperBuild
 import org.jetbrains.amper.cli.test.CliTestBase
+import org.jetbrains.amper.cli.test.dependencies.generateSigningKey
+import org.jetbrains.amper.cli.test.dependencies.publicKeyText
 import org.jetbrains.amper.cli.test.utils.assertStderrContains
 import org.jetbrains.amper.cli.test.utils.assertStdoutContains
+import org.jetbrains.amper.cli.test.utils.assertStdoutDoesNotContain
 import org.jetbrains.amper.cli.test.utils.getTaskOutputPath
 import org.jetbrains.amper.cli.test.utils.readTelemetrySpans
 import org.jetbrains.amper.cli.test.utils.runSlowTest
@@ -21,6 +24,7 @@ import kotlin.io.path.div
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.uuid.ExperimentalUuidApi
@@ -31,6 +35,8 @@ class UsePublishedPluginTest : CliTestBase() {
 
     @OptIn(ExperimentalUuidApi::class)
     private val versionNotYetInTestCache = "1.0.0-${Uuid.random()}"
+
+    private val signingKey = generateSigningKey()
 
     private val published by lazy { (tempRoot / "published").createDirectories() }
 
@@ -68,6 +74,43 @@ class UsePublishedPluginTest : CliTestBase() {
                         "Kotlin Toolchain, but this project uses version ${AmperBuild.mavenVersion}.",
             )
         }
+    }
+
+    @Test
+    fun `a trusted key refuses a changed plugin and its changed library before the plugin runs`() = runSlowTest {
+        val versionWithChangedLibrary = "$versionNotYetInTestCache-changed-library"
+        val versionWithChangedPlugin = "$versionNotYetInTestCache-changed-plugin"
+        val project = testProject("extensibility/published-plugins-user")
+
+        val _ = withFileServer(published, testReporter) { url ->
+            [versionNotYetInTestCache, versionWithChangedLibrary, versionWithChangedPlugin].forEach {
+                publishPlugins(it, url)
+            }
+            changeJar("wording", versionWithChangedLibrary)
+            changeJar("report", versionWithChangedPlugin)
+
+            project.usePluginsFrom(url, versionWithChangedLibrary)
+            runInUser(project, "do", "report").assertStdoutContains("Report of app")
+            (project / "trusted-keys").createDirectories()
+                .resolve("com.example.asc").writeText(signingKey.publicKeyText())
+            runInUser(project, "do", "report", expectedExitCode = 1)
+                .assertReportRefusedOnce("wording-$versionWithChangedLibrary.jar")
+
+            project.replaceInProjectFile(versionWithChangedLibrary, versionWithChangedPlugin)
+            runInUser(project, "do", "report", expectedExitCode = 1)
+                .assertReportRefusedOnce("report-$versionWithChangedPlugin.jar")
+
+            project.replaceInProjectFile(versionWithChangedPlugin, versionNotYetInTestCache)
+            runInUser(project, "do", "report").assertStdoutContains("Report of app")
+        }
+    }
+
+    private fun AmperCliResult.assertReportRefusedOnce(jar: String) {
+        val refusals = stderr.lines().filter { "was changed after it was signed" in it }
+        assertEquals(1, refusals.size, stderr)
+        assertContains(refusals.single(), "$jar of com.example:")
+        assertStderrContains("→ project.yaml:12:11")
+        assertStdoutDoesNotContain("Report of app")
     }
 
     private suspend fun buildWithPublishedPlugins(environment: MutableMap<String, String>.() -> Unit = {}) {
@@ -109,7 +152,12 @@ class UsePublishedPluginTest : CliTestBase() {
                 .replace("url: mavenLocal", "url: $repositoryUrl")
                 .replace("version: 1.2.0", "version: $version"),
         )
-        val _ = runCli(project, "publish", "team", buildOutputRoot = tempRoot / "build-of-$version")
+        val _ = runCli(
+            project, "publish", "team",
+            amperJvmArgs = ["-Dmaven.repo.local=\"${tempRoot / ".m2.test"}\""],
+            configureEnvironment = { put("KOTLIN_TOOLCHAIN_SIGNING_KEY", signingKey.toAsciiArmoredString()) },
+            buildOutputRoot = tempRoot / "build-of-$version",
+        )
     }
 
     private suspend fun runInUser(
@@ -125,12 +173,18 @@ class UsePublishedPluginTest : CliTestBase() {
         buildOutputRoot = tempRoot / "build-of-user",
     )
 
-    private fun pretendOtherToolchainBuilt(artifactId: String, version: String) {
+    private fun pretendOtherToolchainBuilt(artifactId: String, version: String) = editJar(artifactId, version) { root ->
+        val info = root / "META-INF/amper/plugin/plugin.json"
+        info.writeText(info.readText().replace(AmperBuild.mavenVersion, "99.0.0"))
+    }
+
+    private fun changeJar(artifactId: String, version: String) = editJar(artifactId, version) { root ->
+        (root / "added-later.txt").writeText("changed")
+    }
+
+    private fun editJar(artifactId: String, version: String, edit: (root: Path) -> Unit) {
         val jar = published / "com/example/$artifactId/$version/$artifactId-$version.jar"
-        FileSystems.newFileSystem(jar).use { content ->
-            val info = content.getPath("META-INF/amper/plugin/plugin.json")
-            info.writeText(info.readText().replace(AmperBuild.mavenVersion, "99.0.0"))
-        }
+        FileSystems.newFileSystem(jar).use { content -> edit(content.getPath("/")) }
         (jar.parent / "${jar.fileName}.sha256").writeText(jar.sha256String())
     }
 

@@ -12,6 +12,7 @@ import org.jetbrains.amper.plugins.published.PublishedPluginInfo
 import org.jetbrains.amper.plugins.published.writeForJar
 import org.jetbrains.amper.plugins.schema.model.PluginData
 import org.jetbrains.amper.problems.reporting.CollectingProblemReporter
+import org.jetbrains.amper.resolver.RefuseEveryFile
 import org.jetbrains.amper.stdlib.hashing.sha256String
 import org.jetbrains.amper.test.runTestWithMdc
 import org.jetbrains.amper.test.server.RequestHistory
@@ -96,6 +97,21 @@ class FetchPublishedPluginsTest(private val testReporter: TestReporter) {
                 problemOfFetch(),
                 "project.yaml:2:11: The repository $url has no matching checksum for the plugin " +
                         "`com.example:code-check:1.0.0`: ",
+            )
+        }
+    }
+
+    @Test
+    fun `a plugin that the project's trusted keys refuse is an error at the coordinates`() = runTestWithMdc {
+        publishPlugin("1.0.0")
+
+        val _ = withRepository { url ->
+            writeProject("1.0.0", url)
+            assertEquals(1, fetch().size)
+            assertContains(
+                problemsOfFetch(resolutionSettings.copy(trustCheck = RefuseEveryFile)).single(),
+                "project.yaml:2:11: The project refuses the plugin `com.example:code-check:1.0.0` from the " +
+                        "repository $url: code-check-1.0.0.jar is refused",
             )
         }
     }
@@ -213,7 +229,9 @@ class FetchPublishedPluginsTest(private val testReporter: TestReporter) {
 
     private suspend fun problemOfFetch(): String = problemsOfFetch().single()
 
-    private suspend fun problemsOfFetch(): List<String> {
+    private suspend fun problemsOfFetch(
+        resolutionSettings: AmperResolutionSettings = this.resolutionSettings,
+    ): List<String> {
         val problemReporter = CollectingProblemReporter()
         val _ = context(problemReporter) {
             val projectContext = checkNotNull(AmperProjectContext.create(rootDir = project, buildDir = null))
