@@ -123,6 +123,10 @@ class AndroidSettings : SchemaNode() {
     @SchemaDoc("Configure how [Android Lint](https://developer.android.com/studio/write/lint) checks the module")
     val lint: AndroidLintSettings by nested()
 
+    @SchemaDoc("Configure how the tests of the module run on a device or an emulator")
+    @ProductTypeSpecific(ProductType.ANDROID_TEST)
+    val deviceTests: AndroidDeviceTestSettings by nested()
+
     // The default should be at least as high as the minimal version supported by the AGP we use:
     // https://developer.android.com/build/releases/gradle-plugin (see SDK Build Tools Minimum version field)
     @SchemaDoc("Version of [SDK Build Tools](https://developer.android.com/tools/releases/build-tools) to use.")

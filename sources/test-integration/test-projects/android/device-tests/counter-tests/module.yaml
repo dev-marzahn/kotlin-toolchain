@@ -1,0 +1,14 @@
+product: android/test
+testedApp: ../counter
+
+dependencies:
+  - ../greeting
+  - androidx.test:runner:1.7.0
+  - androidx.compose.ui:ui-test-junit4:1.13.0
+
+settings:
+  android:
+    namespace: com.example.counter.tests
+    deviceTests:
+      insideApp: true
+      runner: com.example.counter.tests.CounterTestRunner

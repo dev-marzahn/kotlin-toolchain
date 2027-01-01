@@ -7,13 +7,22 @@ package org.jetbrains.amper.tasks.android
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import org.jetbrains.amper.CliReportingMavenResolver
 import org.jetbrains.amper.android.packaging.AndroidPackagingException
 import org.jetbrains.amper.android.packaging.ExtractedAar
 import org.jetbrains.amper.android.packaging.LibraryArtifactCache
 import org.jetbrains.amper.cli.userReadableError
 import org.jetbrains.amper.core.AmperUserCacheRoot
 import org.jetbrains.amper.core.extract.extractFileToLocation
+import org.jetbrains.amper.dependency.resolution.DependencyNode
+import org.jetbrains.amper.engine.TaskDependency
+import org.jetbrains.amper.engine.TaskGraphExecutionContext
+import org.jetbrains.amper.engine.result
+import org.jetbrains.amper.frontend.Platform
+import org.jetbrains.amper.frontend.dr.resolver.ModuleDependencies
+import org.jetbrains.amper.problems.reporting.ProblemReporter
 import org.jetbrains.amper.tasks.ResolveExternalDependenciesTask
+import org.jetbrains.amper.tasks.doResolveExternalDependencies
 import java.nio.file.Path
 import kotlin.io.path.div
 import kotlin.io.path.exists
@@ -29,17 +38,34 @@ internal class ExternalAndroidLibraries(val archives: List<Path>, val jars: List
     val classesJars: List<Path> = jars + aars.flatMap { it.classesJars }
 }
 
-internal val ResolveExternalDependenciesTask.Result.libraryArchives: List<Path>
-    get() = runtimeClasspath.distinct()
+internal class RuntimeLibraries(
+    private val resolved: TaskDependency<ResolveExternalDependenciesTask.Result>,
+    private val resolvedForHostApp: TaskDependency<ResolveExternalDependenciesTask.Result>?,
+) {
+    context(_: TaskGraphExecutionContext)
+    val inHostApp: List<Path>
+        get() = resolvedForHostApp?.result?.runtimeClasspath.orEmpty().distinct()
 
-internal suspend fun ResolveExternalDependenciesTask.Result.androidLibraries(): ExternalAndroidLibraries {
-    val archives = libraryArchives
-    return ExternalAndroidLibraries(
-        archives = archives,
-        jars = archives.filter { it.extension == "jar" },
-        aars = extractAars(archives),
-    )
+    context(_: TaskGraphExecutionContext)
+    val toPackage: List<Path>
+        get() {
+            val notToPackage = inHostApp.toSet()
+            return resolved.result.runtimeClasspath.distinct().filterNot { it in notToPackage }
+        }
 }
+
+internal suspend fun androidLibraries(archives: List<Path>) = ExternalAndroidLibraries(
+    archives = archives,
+    jars = archives.filter { it.extension == "jar" },
+    aars = extractAars(archives),
+)
+
+context(_: ProblemReporter)
+internal suspend fun CliReportingMavenResolver.resolveAndroidRuntimeDependencies(
+    moduleDependencies: ModuleDependencies,
+): DependencyNode = checkNotNull(
+    doResolveExternalDependencies(Platform.ANDROID, isTest = false, moduleDependencies).runtimeDependenciesRootNode
+) { "No runtime dependencies are resolved for Android" }
 
 internal suspend fun extractAars(archives: List<Path>): List<ExtractedAar> = coroutineScope {
     archives

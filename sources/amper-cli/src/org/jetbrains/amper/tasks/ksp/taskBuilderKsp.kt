@@ -24,9 +24,9 @@ import org.jetbrains.amper.tasks.android.TransformAarExternalDependenciesTask
 import org.jetbrains.amper.tasks.android.androidBuildVariants
 import org.jetbrains.amper.tasks.compilationTaskNameFor
 import org.jetbrains.amper.tasks.dependencyCompileTaskNameFor
-import org.jetbrains.amper.tasks.jvm.JvmCompileTask
 import org.jetbrains.amper.tasks.jvm.JvmRuntimeClasspathTask
 import org.jetbrains.amper.tasks.jvm.ProvideJdkTask
+import org.jetbrains.amper.tasks.jvm.testedClassesOf
 import org.jetbrains.amper.tasks.modulesInScope
 import org.jetbrains.amper.tasks.native.ProvideKotlinNativeCompilerTask
 import org.jetbrains.amper.util.BuildVariant
@@ -96,13 +96,10 @@ fun ProjectTasksBuilder.setupKspTasks() {
                 }
 
                 val compilesToJvmClasses = platform == Platform.ANDROID || platform == Platform.JVM
-                if (isTest) {
-                    // test compilation depends on main classes
-                    if (compilesToJvmClasses) {
-                        classpathElements += dependOn(JvmCompileTask.Name(Compilation(module, platform, isTest = false, androidVariant)))
-                    } else {
-                        compilationDependencies += dependOn(compilationTaskNameFor(module, platform, isTest = false, buildType))
-                    }
+                if (compilesToJvmClasses) {
+                    classpathElements += testedClassesOf(this@withEach)
+                } else if (isTest) {
+                    compilationDependencies += dependOn(compilationTaskNameFor(module, platform, isTest = false, buildType))
                 }
                 modulesInScope(ResolutionScope.COMPILE).forEach { dependencyModule ->
                     if (compilesToJvmClasses) {

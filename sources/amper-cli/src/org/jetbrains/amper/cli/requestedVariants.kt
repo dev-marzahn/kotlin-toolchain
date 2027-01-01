@@ -4,8 +4,10 @@ import org.jetbrains.amper.engine.MaybeBuildTypeAware
 import org.jetbrains.amper.engine.ModuleAware
 import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.frontend.schema.ProductType
+import org.jetbrains.amper.frontend.schema.hostApp
 import org.jetbrains.amper.tasks.android.androidBuildVariants
 import org.jetbrains.amper.tasks.android.apkVariants
+import org.jetbrains.amper.tasks.android.debugVariants
 import org.jetbrains.amper.util.BuildType
 import org.jetbrains.amper.util.BuildVariant
 import org.jetbrains.amper.util.buildVariant
@@ -13,13 +15,29 @@ import org.slf4j.LoggerFactory
 
 private val logger = LoggerFactory.getLogger("org.jetbrains.amper.cli.requestedVariants")
 
-internal fun Collection<AmperModule>.requireVariants(names: Set<String>): Set<BuildVariant> {
+internal fun Collection<AmperModule>.requireVariants(
+    names: Set<String>,
+    namedModules: Collection<AmperModule>,
+): Set<BuildVariant> {
+    namedModules.forEach { it.refuseVariantsWithoutTestsInsideApp(names) }
     val existing = (BuildVariant.ofBuildTypes + flatMap { it.androidBuildVariants }).distinct()
     return names.flatMapTo(mutableSetOf()) { name ->
         existing.filter { it.name.equals(name, ignoreCase = true) }.ifEmpty {
             userReadableError("Unknown variant '$name'. The variants of the selected modules are: ${existing.formatNames()}")
         }
     }
+}
+
+private fun AmperModule.refuseVariantsWithoutTestsInsideApp(names: Set<String>) {
+    val app = hostApp ?: return
+    val refused = (app.androidVariants - app.debugVariants.toSet())
+        .find { variant -> names.any { it.equals(variant.name, ignoreCase = true) } } ?: return
+    userReadableError(
+        "The module '$userReadableName' has no variant '${refused.name}'. Its tests run inside the app " +
+                "'${app.userReadableName}' and use its classes, which a variant with the build type " +
+                "'${refused.buildType.value}' removes or renames. Use one of the variants with the build type " +
+                "'${BuildType.Debug.value}': ${androidBuildVariants.formatNames()}"
+    )
 }
 
 internal fun <T> List<T>.warnAboutModulesWithout(variants: Set<BuildVariant>) where T : ModuleAware, T : MaybeBuildTypeAware {
@@ -38,7 +56,7 @@ internal fun <T> List<T>.warnAboutModulesWithout(variants: Set<BuildVariant>) wh
 internal fun List<AmperModule>.variantsToShow(requestedName: String?): Map<AmperModule, BuildVariant?> {
     if (requestedName == null) return associateWith { it.variantToShowByDefault() }
 
-    val requested = requireVariants(setOf(requestedName))
+    val requested = requireVariants(setOf(requestedName), namedModules = [])
     val requestedVariants = associateWith { module ->
         module.apkVariants.map { it.buildVariant }.find { it in requested }
     }

@@ -19,6 +19,7 @@ import org.jetbrains.amper.frontend.api.toStableJsonLikeString
 import org.jetbrains.amper.frontend.schema.AndroidSettings
 import org.jetbrains.amper.frontend.schema.ProductType
 import org.jetbrains.amper.frontend.schema.effectiveNamespace
+import org.jetbrains.amper.frontend.schema.hostApp
 import org.jetbrains.amper.tasks.custom.AppVersion
 import org.jetbrains.amper.util.BuildType
 import org.jetbrains.amper.util.BuildVariant
@@ -35,7 +36,6 @@ internal class AndroidApp(val module: AmperModule, private val androidVariant: A
 
     val variant: BuildVariant = androidVariant.buildVariant
     val compilation: Compilation = Compilation(module, Platform.ANDROID, isTest = false, variant)
-    val signing: AndroidAppSigning = AndroidAppSigning(androidVariant.signing, moduleDir)
     val settings: AndroidSettings = fragment.settings.android
 
     val folders: AndroidModuleFolders = AndroidModuleFolders(moduleDir)
@@ -52,10 +52,17 @@ internal class AndroidApp(val module: AmperModule, private val androidVariant: A
     val testedApp: AndroidApp? = module.testedApp?.let { tested ->
         AndroidApp(tested, tested.apkVariants.single { it.name == variant.name })
     }
+    val hostApp: AndroidApp? = testedApp?.takeIf { it.module == module.hostApp }
+    val processApp: AndroidApp = hostApp ?: this
+    val signing: AndroidAppSigning = hostApp?.signing ?: AndroidAppSigning(androidVariant.signing, moduleDir)
 
     val deviceTestManifest: String?
         get() = if (module.type == ProductType.ANDROID_TEST) {
-            deviceTestManifest(applicationId, testedApp?.applicationId)
+            deviceTestManifest(
+                runner = settings.deviceTests.runner,
+                targetApplicationId = processApp.applicationId,
+                testedApplicationId = testedApp?.applicationId,
+            )
         } else {
             null
         }
@@ -94,7 +101,7 @@ internal class AndroidApp(val module: AmperModule, private val androidVariant: A
 
     fun dexTarget(androidJar: Path, desugaredLibrary: DesugaredLibrary?) = DexTarget(
         androidJar = androidJar,
-        minSdk = settings.minSdk.versionNumber,
+        minSdk = processApp.settings.minSdk.versionNumber,
         debuggable = variant.buildType == BuildType.Debug,
         desugaredLibrary = desugaredLibrary,
     )

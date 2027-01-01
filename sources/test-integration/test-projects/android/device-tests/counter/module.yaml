@@ -1,0 +1,17 @@
+product: android/app
+
+dependencies:
+  - ../greeting
+  - androidx.activity:activity-compose:1.13.0
+  - $compose.foundation
+
+settings:
+  compose: enabled
+  android:
+    applicationId: com.example.counter
+
+variants:
+  debug:
+    applicationIdSuffix: .debug
+    dependencies:
+      - androidx.concurrent:concurrent-futures:1.2.0

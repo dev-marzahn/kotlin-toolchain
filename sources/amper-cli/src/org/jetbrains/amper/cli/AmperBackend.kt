@@ -159,7 +159,8 @@ class AmperBackend(
 
         val platformsToCompile = platforms ?: possibleCompilationPlatforms
         val modulesToCompile = (modules?.map { model.getModuleByName(it) } ?: model.modules).toSet()
-        val requestedVariants = variants?.let { modulesToCompile.requireVariants(it) }
+        val namedModules = if (modules == null) emptySet() else modulesToCompile
+        val requestedVariants = variants?.let { modulesToCompile.requireVariants(it, namedModules) }
 
         val tasksOfModules = taskGraph
             .tasks
@@ -227,7 +228,8 @@ class AmperBackend(
 
         val platformsToPackage = platforms ?: possiblePlatforms
         val modulesToPackage = (modules?.map { model.getModuleByName(it) } ?: model.modules).toSet()
-        val requestedVariants = variants?.let { modulesToPackage.requireVariants(it) }
+        val namedModules = if (modules == null) emptySet() else modulesToPackage
+        val requestedVariants = variants?.let { modulesToPackage.requireVariants(it, namedModules) }
         val formatsToPackage = formats ?: PackageTask.Format.entries.toSet()
 
         if (formats != null && PackageTask.Format.Ipa in formats) {
@@ -389,7 +391,8 @@ class AmperBackend(
         val selectedModules = model.modules
             .filter { includeModules == null || it.userReadableName in includeModules }
             .filter { it.userReadableName !in excludeModules }
-        val requestedVariants = variant?.let { selectedModules.requireVariants(setOf(it)) }
+        val namedModules = if (includeModules == null) emptyList() else selectedModules
+        val requestedVariants = variant?.let { selectedModules.requireVariants(setOf(it), namedModules) }
 
         requestedPlatforms
             ?.filter { it !in currentHostRunnablePlatforms }
@@ -492,7 +495,7 @@ class AmperBackend(
     ): Set<TaskId> {
         val selectedModules = modules?.map { model.getModuleByName(it) }?.toSet() ?: model.modules.toSet()
         val namedModules = if (modules == null) emptySet() else selectedModules
-        val requestedVariants = variant?.let { selectedModules.requireVariants(setOf(it)) }
+        val requestedVariants = variant?.let { selectedModules.requireVariants(setOf(it), namedModules) }
 
         val allChecks = CheckEntry.availableFor(selectedModules, model)
 
@@ -586,7 +589,7 @@ class AmperBackend(
             .filterIf(runSettings.composeHotReloadMode) { it is JvmHotRunTask }
             .filter { it.module == moduleToRun && it.platform == platform }
             .filterByVariantAndReport(
-                explicit = variant?.let { [moduleToRun].requireVariants(setOf(it)) },
+                explicit = variant?.let { [moduleToRun].requireVariants(setOf(it), namedModules = [moduleToRun]) },
                 default = BuildVariant.Debug,
             )
 

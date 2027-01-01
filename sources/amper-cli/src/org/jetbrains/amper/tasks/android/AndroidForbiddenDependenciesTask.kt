@@ -17,13 +17,11 @@ import org.jetbrains.amper.frontend.LocalModuleDependency
 import org.jetbrains.amper.frontend.MavenCoordinates
 import org.jetbrains.amper.frontend.MavenDependency
 import org.jetbrains.amper.frontend.Notation
-import org.jetbrains.amper.frontend.Platform
 import org.jetbrains.amper.frontend.dr.resolver.ModuleDependencies
 import org.jetbrains.amper.frontend.dr.resolver.ModuleDependencyNode
 import org.jetbrains.amper.frontend.dr.resolver.mavenCoordinates
 import org.jetbrains.amper.problems.reporting.ProblemReporter
 import org.jetbrains.amper.tasks.EmptyTaskResult
-import org.jetbrains.amper.tasks.doResolveExternalDependencies
 
 internal class AndroidForbiddenDependenciesTask(
     override val taskName: Name,
@@ -42,7 +40,7 @@ internal class AndroidForbiddenDependenciesTask(
 
     context(_: ProblemReporter)
     private suspend fun refuseForbiddenDependencies() {
-        val paths = resolveRuntimeDependencies().shortestPaths().toList()
+        val paths = mavenResolver.resolveAndroidRuntimeDependencies(moduleDependencies).shortestPaths().toList()
         val found = variant.forbiddenDependencies.map { it.toForbiddenDependency() }.mapNotNull { forbidden ->
             paths.find { forbidden.matches(it.target) }?.let { "  - ${forbidden.name}: ${it.describe()}" }
         }
@@ -52,12 +50,6 @@ internal class AndroidForbiddenDependenciesTask(
                     "has dependencies that its 'forbiddenDependencies' name:\n" + found.joinToString("\n")
         )
     }
-
-    context(_: ProblemReporter)
-    private suspend fun resolveRuntimeDependencies(): DependencyNode = checkNotNull(
-        mavenResolver.doResolveExternalDependencies(Platform.ANDROID, isTest = false, moduleDependencies)
-            .runtimeDependenciesRootNode
-    ) { "No runtime dependencies are resolved for Android" }
 
     class Name(compilation: Compilation) : CompilationTaskName<EmptyTaskResult>(
         compilation = compilation,

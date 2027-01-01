@@ -1,0 +1,6 @@
+product: android/test
+
+settings:
+  android:
+    deviceTests:
+      insideApp: <![Error] `settings.android.deviceTests.insideApp` runs the tests in the process of the tested app, and this module has none. Set `testedApp` to the folder of the `android/app` module to test, or remove `insideApp`.!>true<!>

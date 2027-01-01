@@ -7,10 +7,12 @@ package org.jetbrains.amper.tasks.android
 import com.android.prefs.AndroidLocationsSingleton
 import org.jetbrains.amper.dependency.resolution.ResolutionScope
 import org.jetbrains.amper.engine.Compilation
+import org.jetbrains.amper.engine.TaskDependency
 import org.jetbrains.amper.engine.TaskDependencyBuilder
 import org.jetbrains.amper.engine.TaskName
 import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.frontend.Platform
+import org.jetbrains.amper.frontend.dr.resolver.ModuleDependencies
 import org.jetbrains.amper.frontend.schema.ProductType
 import org.jetbrains.amper.tasks.ModuleSequenceCtx
 import org.jetbrains.amper.tasks.ProjectTasksBuilder
@@ -36,27 +38,78 @@ internal fun ProjectTasksBuilder.setupAndroidAppTasks() {
             tasks.registerTask { AndroidVariantCheckTask(checkVariantsTask(module), module) }
             module.apkVariants.forEach { androidVariant ->
                 val app = AndroidApp(module, androidVariant)
-                val inVariant = inAndroidVariant(app.variant)
-                val dependencies = inVariant.runtimeDependencies()
+                val dependencies = runtimeDependenciesOf(app)
                 tasks.registerTask {
                     val _ = dependOn(dependencies.externalDependenciesTask)
                     AndroidForbiddenDependenciesTask(
                         taskName = AndroidForbiddenDependenciesTask.Name(app.compilation),
                         variant = androidVariant,
-                        moduleDependencies = inVariant.moduleDependencies,
+                        moduleDependencies = dependencies.resolvedFrom,
                         mavenResolver = context.mavenResolver,
                     )
+                }
+                dependencies.ofHostApp?.let {
+                    registerHostAppVersionsTask(dependencies, it)
+                    registerHostAppContentTask(dependencies, it)
                 }
                 registerAndroidAppTasks(app, dependencies)
             }
         }
 }
 
-private class RuntimeDependencies(val modules: List<AmperModule>, val externalDependenciesTask: ResolveExternalDependenciesTask.Name)
+private class RuntimeDependencies(
+    val app: AndroidApp,
+    val resolvedFrom: ModuleDependencies,
+    val modules: List<AmperModule>,
+    val externalDependenciesTask: ResolveExternalDependenciesTask.Name,
+    val ofHostApp: RuntimeDependencies?,
+)
 
-private fun ModuleSequenceCtx.runtimeDependencies() = RuntimeDependencies(
-    modules = modulesInScope(ResolutionScope.RUNTIME).toList(),
-    externalDependenciesTask = ResolveExternalDependenciesTask.Name(resolutionCompilation),
+private fun ProjectTasksBuilder.runtimeDependenciesOf(app: AndroidApp): RuntimeDependencies {
+    val inVariant = ModuleSequenceCtx(app.module, moduleDependenciesMap.getValue(app.module), Platform.ANDROID)
+        .inAndroidVariant(app.variant)
+    val ofHostApp = app.hostApp?.let { runtimeDependenciesOf(it) }
+    return RuntimeDependencies(
+        app = app,
+        resolvedFrom = inVariant.moduleDependencies,
+        modules = inVariant.modulesInScope(ResolutionScope.RUNTIME).toList() - ofHostApp?.modules.orEmpty().toSet(),
+        externalDependenciesTask = ResolveExternalDependenciesTask.Name(inVariant.resolutionCompilation),
+        ofHostApp = ofHostApp,
+    )
+}
+
+private fun TaskDependencyBuilder.libraries(dependencies: RuntimeDependencies) = RuntimeLibraries(
+    resolved = dependOn(dependencies.externalDependenciesTask),
+    resolvedForHostApp = dependencies.ofHostApp?.let { dependOn(it.externalDependenciesTask) },
+)
+
+private fun ProjectTasksBuilder.registerHostAppVersionsTask(ofTests: RuntimeDependencies, ofHostApp: RuntimeDependencies) {
+    tasks.registerTask {
+        AndroidHostAppVersionsTask(
+            taskName = AndroidHostAppVersionsTask.Name(ofTests.app.compilation),
+            dependenciesOfTests = ofTests.resolvedFrom,
+            dependenciesOfHostApp = ofHostApp.resolvedFrom,
+            mavenResolver = context.mavenResolver,
+        )
+    }
+}
+
+private fun ProjectTasksBuilder.registerHostAppContentTask(ofTests: RuntimeDependencies, ofHostApp: RuntimeDependencies) {
+    tasks.registerTask {
+        AndroidHostAppContentTask(
+            taskName = AndroidHostAppContentTask.Name(ofTests.app.compilation),
+            tests = packagedContent(ofTests),
+            hostApp = packagedContent(ofHostApp),
+        )
+    }
+}
+
+private fun TaskDependencyBuilder.packagedContent(dependencies: RuntimeDependencies) = PackagedContent(
+    module = dependencies.app.module,
+    compiledModules = compiledModules(dependencies),
+    libraries = libraries(dependencies),
+    code = dependOn(dependencies.app.codeTaskName()),
+    staticContent = dependOn(AndroidStaticContentTask.Name(dependencies.app.compilation)),
 )
 
 private fun ProjectTasksBuilder.registerDesugaredLibraryTask(module: AmperModule) {
@@ -88,6 +141,9 @@ private fun ProjectTasksBuilder.registerPrepareTask(app: AndroidApp, dependencie
     val androidModules = dependencies.modules.filter { Platform.ANDROID in it.leafPlatforms }
     tasks.registerTask {
         val _ = dependOn(checkVariantsTask(app.module))
+        if (app.hostApp != null) {
+            val _ = dependOn(AndroidHostAppVersionsTask.Name(app.compilation))
+        }
         androidModules.filter { it.type.isLibrary() }.forEach { val _ = dependOn(checkLibraryContentTask(it)) }
         AndroidResourcesTask(
             taskName = taskName,
@@ -99,7 +155,7 @@ private fun ProjectTasksBuilder.registerPrepareTask(app: AndroidApp, dependencie
             taskOutputRoot = context.getTaskOutputPath(taskName),
             buildTools = dependOn(app.buildToolsTask()),
             platformJar = dependOn(app.platformTask()),
-            externalDependencies = dependOn(dependencies.externalDependenciesTask),
+            libraries = libraries(dependencies),
         )
     }
 }
@@ -119,7 +175,7 @@ private fun ProjectTasksBuilder.registerStaticContentTask(app: AndroidApp, depen
             app = app,
             incrementalCache = context.incrementalCache,
             taskOutputRoot = context.getTaskOutputPath(taskName),
-            externalDependencies = dependOn(dependencies.externalDependenciesTask),
+            libraries = libraries(dependencies),
             generatedAssetsProviders = composeModules.map {
                 dependOn(AndroidComposeResourcesTask.Name(it.androidMainFragment()))
             },
@@ -159,6 +215,9 @@ private fun ProjectTasksBuilder.registerBuildTask(app: AndroidApp) {
     val taskName = AndroidApkTask.Name(app.compilation)
     tasks.registerTask {
         val _ = dependOn(AndroidForbiddenDependenciesTask.Name(app.compilation))
+        if (app.hostApp != null) {
+            val _ = dependOn(AndroidHostAppContentTask.Name(app.compilation))
+        }
         AndroidApkTask(
             taskName = taskName,
             app = app,
@@ -209,16 +268,20 @@ private fun ProjectTasksBuilder.registerBundleTask(app: AndroidApp) {
 private fun TaskDependencyBuilder.codeDependencies(app: AndroidApp, dependencies: RuntimeDependencies) = AndroidCodeDependencies(
     resources = dependOn(AndroidResourcesTask.Name(app.compilation)),
     platformJar = dependOn(app.platformTask()),
-    externalDependencies = dependOn(dependencies.externalDependenciesTask),
-    modules = [dependOn(JvmCompileTask.Name(app.compilation))] + dependencies.modules.map {
-        dependOn(dependencyCompileTaskNameFor(it, Platform.ANDROID, app.variant.buildType))
-    },
-    desugaredLibrary = if (app.settings.desugaring.enabled) {
-        dependOn(ResolveDesugaredLibraryTask.Name(Compilation(app.module, Platform.ANDROID)))
+    libraries = libraries(dependencies),
+    modules = compiledModules(dependencies),
+    modulesInHostApp = dependencies.ofHostApp?.let { compiledModules(it) }.orEmpty(),
+    desugaredLibrary = if (app.processApp.settings.desugaring.enabled) {
+        dependOn(ResolveDesugaredLibraryTask.Name(Compilation(app.processApp.module, Platform.ANDROID)))
     } else {
         null
     },
 )
+
+private fun TaskDependencyBuilder.compiledModules(dependencies: RuntimeDependencies): List<TaskDependency<JvmCompileTask.Result>> =
+    [dependOn(JvmCompileTask.Name(dependencies.app.compilation))] + dependencies.modules.map {
+        dependOn(dependencyCompileTaskNameFor(it, Platform.ANDROID, dependencies.app.variant.buildType))
+    }
 
 private fun AndroidApp.codeTaskName(): TaskName<AndroidAppCodeProvider> = when (variant.buildType) {
     BuildType.Debug -> AndroidDexTask.Name(compilation)

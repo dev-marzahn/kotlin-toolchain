@@ -54,6 +54,7 @@ import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.frontend.Fragment
 import org.jetbrains.amper.frontend.Platform
 import org.jetbrains.amper.frontend.aomBuilder.javaAnnotationProcessingGeneratedSourcesPath
+import org.jetbrains.amper.frontend.schema.hostApp
 import org.jetbrains.amper.incrementalcache.CacheHit
 import org.jetbrains.amper.incrementalcache.CacheMiss
 import org.jetbrains.amper.incrementalcache.IncrementalCache
@@ -190,6 +191,8 @@ internal class JvmCompileTask(
 
     private val variantFolders = module.foldersOfVariant(variant, isTest)
 
+    private val testedModule: AmperModule? = if (isTest) module else module.hostApp
+
     val taskOutputRoot get() = compiledJvmArtifact.path
 
     // This path is voluntarily not tied to the current module, so the snapshots are shared
@@ -207,10 +210,10 @@ internal class JvmCompileTask(
         val compileModuleDependencies = classpathElementResults.filterIsInstance<Result>()
         val javaAnnotationProcessorClasspath = javaAnnotationProcessorClasspath?.result?.processorClasspath.orEmpty()
 
-        val productionJvmCompileResult = if (isTest) {
-            compileModuleDependencies.firstOrNull { it.module == module && !it.isTest }
-                ?: error("jvm compilation result from production compilation result was not found for module=${module.userReadableName}, task=$taskName")
-        } else null
+        val testedJvmCompileResult = testedModule?.let { tested ->
+            compileModuleDependencies.firstOrNull { it.module == tested && !it.isTest }
+                ?: error("jvm compilation result from production compilation result was not found for module=${tested.userReadableName}, task=$taskName")
+        }
 
         val userSettings = fragments.singleLeafFragment().serializableCompilationSettings()
 
@@ -318,7 +321,7 @@ internal class JvmCompileTask(
                     kotlinToolchainsResult = kotlinToolchainsResult,
                     compilerPlugins = compilerPlugins,
                     classpath = classpath,
-                    friendPaths = productionJvmCompileResult?.abiRoots.orEmpty(),
+                    friendPaths = testedJvmCompileResult?.abiRoots.orEmpty(),
                     javaAnnotationProcessorClasspath = javaAnnotationProcessorClasspath,
                     javaAnnotationProcessorsGeneratedDir = javaAnnotationProcessorsGeneratedDir,
                     tempRoot = tempRoot,

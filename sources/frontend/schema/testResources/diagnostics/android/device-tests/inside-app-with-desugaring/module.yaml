@@ -1,0 +1,9 @@
+product: android/test
+testedApp: ../app
+
+settings:
+  android:
+    namespace: com.example.app.tests
+    desugaring: <![Error] The tests run inside the tested app, so core library desugaring works only if `app` enables it. Set `settings.android.desugaring` in `app`, and remove it here.!>enabled<!>
+    deviceTests:
+      insideApp: true

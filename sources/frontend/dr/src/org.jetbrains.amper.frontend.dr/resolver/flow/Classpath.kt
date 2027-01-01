@@ -31,6 +31,7 @@ import org.jetbrains.amper.frontend.dr.resolver.swiftpm.directSwiftPMDependencie
 import org.jetbrains.amper.frontend.fragmentsTargeting
 import org.jetbrains.amper.frontend.fragmentsToDependOnFromOtherModuleFragmentWith
 import org.jetbrains.amper.frontend.isDescendantOf
+import org.jetbrains.amper.frontend.schema.hostApp
 
 /**
  * Performs the initial resolution of module classpath dependencies.
@@ -155,7 +156,7 @@ internal class Classpath(
             ?.toList()
             ?: allMatchingFragments
 
-        val androidVariant = flowType.androidVariant?.takeIf { directDependencies }
+        val androidVariant = flowType.androidVariant?.takeIf { directDependencies && it in androidVariants }
         val referencedModules = mutableSetOf<AmperModule>()
         val dependencies = fragments
             .sortedForClasspath(platforms)
@@ -188,7 +189,14 @@ internal class Classpath(
             }
         } else emptyList()
 
-        return dependencies + swiftPMDependencies
+        val dependenciesOfHostApp = hostApp?.takeIf { directDependencies && !flowType.isTest }?.fragmentsModuleDependencies(
+            visitedModules = visitedModules,
+            moduleChildren = moduleChildren,
+            resolutionSettings = resolutionSettings,
+            sharedResolutionCache = sharedResolutionCache,
+        )
+
+        return dependencies + swiftPMDependencies + listOfNotNull(dependenciesOfHostApp)
     }
 
     private class DeclaredDependencies(val fragment: Fragment, val declaredIn: String, val notations: List<Notation>)

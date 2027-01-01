@@ -35,7 +35,6 @@ import org.jetbrains.amper.frontend.schema.effectiveNamespace
 import org.jetbrains.amper.incrementalcache.IncrementalCache
 import org.jetbrains.amper.tasks.ClasspathElementType
 import org.jetbrains.amper.tasks.ClasspathProvider
-import org.jetbrains.amper.tasks.ResolveExternalDependenciesTask
 import org.jetbrains.amper.tasks.TaskOutputRoot
 import org.jetbrains.amper.tasks.TaskResult
 import org.jetbrains.amper.tasks.custom.readAppVersion
@@ -59,7 +58,7 @@ internal class AndroidResourcesTask(
     private val taskOutputRoot: TaskOutputRoot,
     private val buildTools: TaskDependency<GetAndroidPlatformFileFromPackageTask.Result>,
     private val platformJar: TaskDependency<GetAndroidPlatformJarTask.Result>,
-    private val externalDependencies: TaskDependency<ResolveExternalDependenciesTask.Result>,
+    private val libraries: RuntimeLibraries,
 ) : Task<AndroidResourcesTask.Result> {
     override val executionPool: ExecutionPool
         get() = ExecutionPool.CpuIntensive
@@ -71,7 +70,8 @@ internal class AndroidResourcesTask(
     override suspend fun run(): Result {
         val androidJar = platformJar.result.androidJar
         val buildTools = buildTools.result.packageDirectory
-        val resolvedDependencies = externalDependencies.result
+        val librariesToPackage = libraries.toPackage
+        val librariesInHostApp = libraries.inHostApp
         val linkedResources = LinkedResources(taskOutputRoot.path)
         val rClasses = taskOutputRoot.path / "R.jar"
         val mergedManifest = taskOutputRoot.path / "AndroidManifest.xml"
@@ -86,19 +86,22 @@ internal class AndroidResourcesTask(
                 "buildTools" to buildTools.pathString,
                 "modules" to androidModuleDependencies.joinToString { it.requirementsForCache() },
                 "deviceTestManifest" to app.deviceTestManifest.orEmpty(),
+                "librariesInHostApp" to librariesInHostApp.joinToString { it.pathString },
+                "desugaringEnabled" to app.processApp.settings.desugaring.enabled.toString(),
             ),
-            inputFiles = resolvedDependencies.libraryArchives +
+            inputFiles = librariesToPackage + librariesInHostApp +
                     listOf(androidJar, app.googleServicesConfiguration) +
                     app.foldersByDecreasingPriority.flatMap { [it.manifest, it.androidResources] },
         ) {
             taskOutputRoot.path.deleteRecursively()
             taskOutputRoot.path.createDirectories()
-            val aars = resolvedDependencies.androidLibraries().aars
+            val aars = extractAars(librariesToPackage)
+            val linkedAars = aars + extractAars(librariesInHostApp)
             reportingPackagingErrors {
-                checkRequirements(aars)
+                checkRequirements(linkedAars)
                 mergeManifests(version, aars, mergedManifest, manifestOrigins)
                 val appResources = appResourceDirectories()
-                linkResources(Aapt2(buildTools), androidJar, buildTools, mergedManifest, aars, appResources, linkedResources)
+                linkResources(Aapt2(buildTools), androidJar, buildTools, mergedManifest, linkedAars, appResources, linkedResources)
                 writeRClasses(app.identity.namespace, appResources, linkedResources.symbols, aars, rClasses)
             }
             IncrementalCache.ExecutionResult([taskOutputRoot.path])
@@ -110,7 +113,7 @@ internal class AndroidResourcesTask(
         libraries = aars.mapNotNull { aar -> aar.metadata?.let { AarMetadata.read(aar.name, it) } } +
                 androidModuleDependencies.map { it.requirements() },
         compileSdk = app.settings.compileSdk.apiLevel.versionNumber,
-        desugaringEnabled = app.settings.desugaring.enabled,
+        desugaringEnabled = app.processApp.settings.desugaring.enabled,
     )
 
     private fun mergeManifests(
