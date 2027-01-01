@@ -12,6 +12,7 @@ import kotlin.io.path.outputStream
 import kotlin.io.path.pathString
 
 internal class NativeImage(
+    val purpose: BuildPurpose,
     val mainClass: String,
     val classpath: List<Path>,
     val configurationDir: Path,
@@ -20,7 +21,11 @@ internal class NativeImage(
     val classesInitializedAtBuildTime: List<String>,
     val options: List<String> = emptyList(),
 ) {
-    val compressedProfile: Path = configurationDir / "profile.iprof.gz"
+    val compressedProfile: Path?
+        get() = when (purpose) {
+            BuildPurpose.Development -> null
+            BuildPurpose.Version -> (configurationDir / "profile.iprof.gz").takeIf { it.exists() }
+        }
 
     val metadataDirs: List<Path>
         get() = configurationDir.listDirectoryEntries().filter { it.isDirectory() }.sorted() + sharedMetadataDirs
@@ -33,11 +38,18 @@ internal class NativeImage(
         "--enable-native-access=ALL-UNNAMED",
         "--enable-url-protocols=http,https",
         "-J--sun-misc-unsafe-memory-access=allow",
-    ] + memoryOptionsFor16GigabyteMachines + options
+    ] + memoryOptionsFor16GigabyteMachines + purpose.optimizationOptions + options
 }
 
+private val BuildPurpose.optimizationOptions: List<String>
+    get() = when (this) {
+        BuildPurpose.Development -> ["-Ob"]
+        BuildPurpose.Version -> []
+    }
+
 internal fun NativeImage.build(executable: Path, environment: Map<String, String> = System.getenv()) {
-    if (!compressedProfile.exists()) {
+    val compressedProfile = compressedProfile
+    if (compressedProfile == null) {
         runNativeImage(command(executable, environment))
         return
     }

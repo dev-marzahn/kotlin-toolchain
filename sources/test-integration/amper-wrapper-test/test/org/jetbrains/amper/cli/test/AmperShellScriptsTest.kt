@@ -252,13 +252,7 @@ class AmperShellScriptsTest : AmperCliWithWrapperTestBase() {
             amperJavaHomeMode = JavaHomeMode.Custom(jreHomePath = jdkHome),
             bootstrapCacheDir = tempDir.resolve("boot strap"),
         )
-        val expectedVersionString = Regex(
-            Regex.escape("Kotlin Toolchain version $expectedAmperVersion ") + """\([A-Fa-f0-9]+, \d{4}-\d{2}-\d{2}\)"""
-        )
-
-        assertTrue("Process output must contain '${expectedVersionString.pattern}'. Output:\n${result.stdout}") {
-            result.stdout.lines().any { expectedVersionString.matches(it) }
-        }
+        assertContains(result.stdout.lines(), "Kotlin Toolchain version $expectedAmperVersion")
 
         val nDownloadingLines = result.stdout.lines().count { it.startsWith("Downloading ") }
         assertEquals(

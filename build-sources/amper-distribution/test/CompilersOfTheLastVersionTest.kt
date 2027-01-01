@@ -60,7 +60,7 @@ class CompilersOfTheLastVersionTest {
         NewMetadata({ writeMetadata("koin") }),
         SharedMetadata({ compiler = nativeImage(sharedMetadataDirs = [configurationDir / "kotlin"]) }),
         Profile({ writeProfile("new profile") }),
-        NoProfile({ compiler.compressedProfile.deleteExisting() }),
+        NoProfile({ (configurationDir / "profile.iprof.gz").deleteExisting() }),
         GraalVm({ (graalVmHome / "release").appendText("BUILD=2\n") }),
         Options({ compiler = nativeImage(options = ["-H:+AddAllCharsets"]) }),
         PreservedPackages({ compiler = nativeImage(preservedPackages = ["org.example"]) }),
@@ -109,6 +109,7 @@ class CompilersOfTheLastVersionTest {
         classesInitializedAtBuildTime: List<String> = [],
         options: List<String> = [],
     ) = NativeImage(
+        purpose = BuildPurpose.Version,
         mainClass = mainClass,
         classpath = classpath,
         configurationDir = configurationDir,

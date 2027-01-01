@@ -3,19 +3,16 @@ import org.jetbrains.amper.plugins.Input
 import org.jetbrains.amper.plugins.Output
 import org.jetbrains.amper.plugins.TaskAction
 import java.nio.file.Path
-import kotlin.io.path.createParentDirectories
-import kotlin.io.path.exists
 import kotlin.io.path.pathString
 import kotlin.io.path.readText
-import kotlin.io.path.writeText
 
 private const val upstreamBranch = "origin/main"
 
 @TaskAction(ExecutionAvoidance.Disabled)
 fun writeStatementOfChanges(@Input introduction: Path, @Output statement: Path) {
-    val text = introduction.readText() + describeChangesSinceUpstream(repository = introduction.parent)
-    val isUpToDate = statement.exists() && statement.readText() == text
-    if (!isUpToDate) statement.createParentDirectories().writeText(text)
+    statement.writeTextIfChanged(
+        introduction.readText() + describeChangesSinceUpstream(repository = introduction.parent)
+    )
 }
 
 internal fun describeChangesSinceUpstream(repository: Path): String {

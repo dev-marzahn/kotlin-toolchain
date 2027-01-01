@@ -9,7 +9,6 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.withContext
 import org.intellij.lang.annotations.Language
-import org.jetbrains.amper.buildinfo.AmperBuild
 import org.jetbrains.amper.dependency.resolution.Context
 import org.jetbrains.amper.dependency.resolution.DependencyNode
 import org.jetbrains.amper.dependency.resolution.FileCacheBuilder
@@ -34,6 +33,7 @@ import org.jetbrains.amper.frontend.Model
 import org.jetbrains.amper.frontend.dr.resolver.BaseModuleDrTest.Companion.DelayedAssertion.Companion.withDelayedSoftAssertion
 import org.jetbrains.amper.frontend.schema.DefaultVersions
 import org.jetbrains.amper.incrementalcache.IncrementalCache
+import org.jetbrains.amper.incrementalcache.computeClassPathHash
 import org.jetbrains.amper.test.Dirs
 import org.jetbrains.amper.test.assertEqualsWithDiff
 import org.jetbrains.amper.test.golden.goldenFileOsArchAware
@@ -567,7 +567,7 @@ internal val defaultTestResolutionSettings = AmperResolutionSettings(
     trustCheck = null,
     incrementalCache = IncrementalCache(
         stateRoot = amperUserCacheRoot.path.resolve("incremental.state"),
-        codeVersion = AmperBuild.commitHash
+        codeVersion = computeClassPathHash()
     ),
 )
 

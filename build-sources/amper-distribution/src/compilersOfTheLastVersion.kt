@@ -14,7 +14,7 @@ import kotlin.io.path.relativeTo
 import kotlin.io.path.walk
 import kotlin.io.path.writeLines
 
-private const val listOfInputs = "inputs.txt"
+internal const val listOfInputs = "inputs.txt"
 
 internal fun NativeImage.takeFromLastVersionOrBuild(
     name: String,
@@ -45,12 +45,12 @@ private fun describeChanges(lastInputs: List<String>, inputs: List<String>): Str
     return "these inputs changed since the last version, or their order did:\n${changes.joinToString("\n")}"
 }
 
-private fun NativeImage.describeInputs(environment: Map<String, String>): List<String> = buildList {
+internal fun NativeImage.describeInputs(environment: Map<String, String>): List<String> = buildList {
     add("GraalVM $pinnedGraalVmVersion ${(pinnedGraalVmHome(environment) / "release").sha256String()}")
     everyOption.forEach { add("option $it") }
     add("main class $mainClass")
     classpath.forEach { add("library ${it.name} ${it.sha256String()}") }
-    if (compressedProfile.exists()) add("profile ${compressedProfile.sha256String()}")
+    compressedProfile?.let { add("profile ${it.sha256String()}") }
     metadataDirs.forEach { dir ->
         dir.walk().sorted().forEach { file ->
             add("metadata ${dir.name}/${file.relativeTo(dir).invariantSeparatorsPathString} ${file.sha256String()}")

@@ -23,6 +23,7 @@ dependencies:
   - //sources/amper-wrapper
   - //sources/core
   - //sources/frontend-api
+  - //sources/libraries/concurrency
   - //sources/libraries/stdlib-extended
   - //sources/libraries/system-info
   - $libs.apacheCommons.compress
