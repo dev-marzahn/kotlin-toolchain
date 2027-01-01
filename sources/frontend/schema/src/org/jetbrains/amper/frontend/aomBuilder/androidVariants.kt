@@ -92,3 +92,4 @@ private class AndroidVariantBuilder(
     private fun AndroidSigningEnvironment.toSigning() =
         AndroidSigning.Environment(storeFile, storePassword, keyAlias, keyPassword)
 }
+
