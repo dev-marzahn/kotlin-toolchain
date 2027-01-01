@@ -5,7 +5,6 @@
 package org.jetbrains.amper.cli.test.compose
 
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
@@ -16,6 +15,8 @@ import org.jetbrains.amper.cli.test.utils.assertStdoutContains
 import org.jetbrains.amper.cli.test.utils.getTaskOutputPath
 import org.jetbrains.amper.cli.test.utils.javaHomeOfTestedDistribution
 import org.jetbrains.amper.cli.test.utils.runSlowTest
+import org.jetbrains.amper.cli.test.utils.runTool
+import org.jetbrains.amper.cli.test.utils.withMounted
 import org.jetbrains.amper.processes.output.ProcessOutputMode
 import org.jetbrains.amper.processes.runProcess
 import org.jetbrains.amper.system.info.SystemInfo
@@ -23,7 +24,6 @@ import org.jetbrains.amper.test.MacOnly
 import org.jetbrains.amper.test.NeedsExecutables
 import org.jetbrains.amper.test.processes.LineAwaitingProcessOutputListener
 import org.jetbrains.amper.test.processes.TestReporterProcessOutputListener
-import org.jetbrains.amper.test.processes.checkExitCodeIsZero
 import org.junit.jupiter.api.Tag
 import java.nio.file.Path
 import kotlin.io.path.div
@@ -53,7 +53,7 @@ class ComposeDesktopDmgTest : CliTestBase() {
 
         val dmg = result.getTaskOutputPath(":desktop-app:dmgJvm") / "Example App-1.2.0.dmg"
         result.assertStdoutContains("Package created at: $dmg")
-        withMounted(dmg) { volume ->
+        withMounted(dmg, volume = tempRoot / "volume") { volume ->
             val app = volume / "Example App.app"
             assertDescribesTheApp(app / "Contents/Info.plist")
             assertFileContentEquals(
@@ -157,20 +157,4 @@ class ComposeDesktopDmgTest : CliTestBase() {
         }
         return listener.outputLines
     }
-
-    private suspend fun withMounted(dmg: Path, block: suspend (volume: Path) -> Unit) {
-        val volume = tempRoot / "volume"
-        runTool("/usr/bin/hdiutil", "attach", "-nobrowse", "-readonly", "-mountpoint", volume.pathString, dmg.pathString)
-        try {
-            block(volume)
-        } finally {
-            withContext(NonCancellable) {
-                runTool("/usr/bin/hdiutil", "detach", "-force", volume.pathString)
-            }
-        }
-    }
-
-    @IgnorableReturnValue
-    private suspend fun runTool(vararg command: String): String =
-        runProcess(command = command.toList(), outputMode = ProcessOutputMode.capture()).checkExitCodeIsZero().stdout
 }

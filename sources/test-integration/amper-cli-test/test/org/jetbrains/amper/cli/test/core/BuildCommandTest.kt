@@ -12,7 +12,9 @@ import org.jetbrains.amper.cli.test.utils.assertStdoutContains
 import org.jetbrains.amper.cli.test.utils.assertStdoutDoesNotContain
 import org.jetbrains.amper.cli.test.utils.getTaskOutputPath
 import org.jetbrains.amper.cli.test.utils.readTelemetrySpans
+import org.jetbrains.amper.cli.test.utils.replaceText
 import org.jetbrains.amper.cli.test.utils.runSlowTest
+import org.jetbrains.amper.cli.test.utils.useNewestReadableJdk
 import org.jetbrains.amper.cli.test.utils.withTelemetrySpans
 import org.jetbrains.amper.frontend.schema.DefaultVersions
 import org.jetbrains.amper.frontend.schema.MinVersions
@@ -210,7 +212,7 @@ class AmperBuildTest : CliTestBase() {
     @Test
     fun `explicit api mode warning reports violations as warnings`() = runSlowTest {
         val projectDir = testProject("jvm-explicit-api-violations")
-        projectDir.resolve("module.yaml").replaceInText("explicitApi: strict", "explicitApi: warning")
+        projectDir.resolve("module.yaml").replaceText("explicitApi: strict", "explicitApi: warning")
 
         val result = runCli(projectDir = projectDir, "build")
 
@@ -223,7 +225,7 @@ class AmperBuildTest : CliTestBase() {
     @Test
     fun `explicit api mode disable doesn't add any compiler option`() = runSlowTest {
         val projectDir = testProject("jvm-explicit-api-violations")
-        projectDir.resolve("module.yaml").replaceInText("explicitApi: strict", "explicitApi: disable")
+        projectDir.resolve("module.yaml").replaceText("explicitApi: strict", "explicitApi: disable")
 
         val result = runCli(projectDir = projectDir, "build")
 
@@ -286,7 +288,7 @@ class AmperBuildTest : CliTestBase() {
         val appClasses = resultRun.buildDir / "artifacts/CompiledJvmArtifact/appjvm/kotlin-output"
         val appClassesState = computeFileStates(appClasses)
 
-        projectDir.resolve("shared/src/World.kt").replaceInText("\"World\"", "\"New World\"")
+        projectDir.resolve("shared/src/World.kt").replaceText("\"World\"", "\"New World\"")
 
         val resultModifiedRun = runCli(projectDir = projectDir, "run")
         resultModifiedRun.withTelemetrySpans {
@@ -300,7 +302,7 @@ class AmperBuildTest : CliTestBase() {
         val worldClass = resultModifiedRun.buildDir / "artifacts/CompiledJvmArtifact/sharedjvm/kotlin-output/World.class"
         assertEquals(65 /* for Java 21 */, majorClassVersion(worldClass), "Classes should initially target bytecode 21 (major version 65)")
 
-        projectDir.resolve("common.module-template.yaml").replaceInText("release: 21", "release: 17")
+        projectDir.resolve("common.module-template.yaml").replaceText("release: 21", "release: 17")
         runCli(projectDir = projectDir, "build")
         assertEquals(61 /* for Java 17 */, majorClassVersion(worldClass), "Classes should be recompiled to bytecode 17 (major version 61)")
     }
@@ -363,12 +365,12 @@ class AmperBuildTest : CliTestBase() {
     fun `dependents are only recompiled when the ABI of their dependency changes`() = runSlowTest {
         val projectDir = testProject("incremental-compilation")
         projectDir.resolve("common.module-template.yaml")
-            .replaceInText("version: 2.4.0", "version: ${DefaultVersions.kotlin}")
+            .replaceText("version: 2.4.0", "version: ${DefaultVersions.kotlin}")
         (projectDir / "shared/resources").createDirectories().resolve("greeting.txt").writeText("Hello")
         runCli(projectDir = projectDir, "build")
 
         val worldFile = projectDir.resolve("shared/src/World.kt")
-        worldFile.replaceInText("\"World\"", "\"New World\"")
+        worldFile.replaceText("\"World\"", "\"New World\"")
         val resultAfterBodyChange = runCli(projectDir = projectDir, "run")
         resultAfterBodyChange.assertStdoutContains("Hello, New World!")
         resultAfterBodyChange.withTelemetrySpans {
@@ -376,7 +378,7 @@ class AmperBuildTest : CliTestBase() {
             kotlinJvmCompilationSpans.withAmperModule("app").assertNone()
         }
 
-        worldFile.replaceInText("fun get() :", "fun get(name: String = \"Default\") :")
+        worldFile.replaceText("fun get() :", "fun get(name: String = \"Default\") :")
         val resultAfterSignatureChange = runCli(projectDir = projectDir, "run")
         resultAfterSignatureChange.assertStdoutContains("Hello, New World!")
         resultAfterSignatureChange.withTelemetrySpans {
@@ -390,13 +392,13 @@ class AmperBuildTest : CliTestBase() {
     fun `an edit only compiles the affected files with the bundled compiler`() = runSlowTest {
         val projectDir = testProject("incremental-compilation")
         projectDir.resolve("common.module-template.yaml")
-            .replaceInText("version: 2.4.0", "version: ${DefaultVersions.kotlin}")
+            .replaceText("version: 2.4.0", "version: ${DefaultVersions.kotlin}")
         (projectDir / "shared/src/Unrelated.kt").writeText("class Unrelated")
         val classes = runCli(projectDir = projectDir, "build").buildDir / "artifacts/CompiledJvmArtifact/sharedjvm/kotlin-output"
         val unrelatedClass = classes / "Unrelated.class"
         val timeOfFirstBuild = unrelatedClass.getLastModifiedTime()
 
-        projectDir.resolve("shared/src/World.kt").replaceInText("\"World\"", "\"New World\"")
+        projectDir.resolve("shared/src/World.kt").replaceText("\"World\"", "\"New World\"")
         runCli(projectDir = projectDir, "run").assertStdoutContains("Hello, New World!")
         assertEquals(timeOfFirstBuild, unrelatedClass.getLastModifiedTime(), "Unrelated.kt should not have been compiled again")
 
@@ -494,10 +496,6 @@ class AmperBuildTest : CliTestBase() {
     private fun computeFileStates(dir: Path): List<String> = dir.listDirectoryEntries()
         .map { "${it.name}-${it.getLastModifiedTime().toInstant()}" }
         .sorted()
-
-    private fun Path.replaceInText(oldValue: String, newValue: String) {
-        writeText(readText().replace(oldValue, newValue))
-    }
 
     @RunWithAndWithoutJic
     fun `build jar with main class`(useJavaIncrementalCompilation: Boolean) = runSlowTest {
@@ -831,8 +829,10 @@ class AmperBuildTest : CliTestBase() {
 
     @RunWithAndWithoutJic
     fun `jvm hello world with highest supported JDK`(compileJavaIncrementally: Boolean) = runSlowTest {
+        val projectDir = testProject("jvm-custom-jdk-highest")
+        (projectDir / "module.yaml").useNewestReadableJdk()
         runCliWithOrWithoutJps(
-            projectDir = testProject("jvm-custom-jdk-highest"),
+            projectDir = projectDir,
             "build",
             compileJavaIncrementally = compileJavaIncrementally,
         )
