@@ -17,9 +17,9 @@ tasks:
       introduction: ${project.rootDir}/CHANGES.txt
       statement: ${taskOutputDir}/CHANGES.txt
 
-  writeBuildPurpose:
-    action: !writeBuildPurpose
-      purposeFile: ${taskOutputDir}/purpose.txt
+  writeNativeBuildSettings:
+    action: !writeNativeBuildSettings
+      settingsFile: ${taskOutputDir}/settings.json
 
   copyKonanParts:
     action: !copyKonanParts
@@ -51,16 +51,22 @@ tasks:
 
   buildNative:
     action: !addNativeCli
-      purposeFile: ${tasks.writeBuildPurpose.action.purposeFile}
+      settingsFile: ${tasks.writeNativeBuildSettings.action.settingsFile}
       jvmDistributionDir: ${tasks.buildUnpacked.action.outputDir}
       compilersDir: ${tasks.buildNativeCompiler.action.compilersDir}
       nativeNoticesDir: ${tasks.collectNativeNotices.action.outputDir}
       configurationDir: ${module.rootDir}/native-image
+      serializerMetadataDir: ${tasks.writeSerializerMetadata.action.metadataDir}
       outputDir: ${taskOutputDir}/dist
+
+  writeSerializerMetadata:
+    action: !writeSerializerMetadata
+      jvmDistributionDir: ${tasks.buildUnpacked.action.outputDir}
+      metadataDir: ${taskOutputDir}/serializers
 
   buildNativeCompiler:
     action: !buildNativeCompiler
-      purposeFile: ${tasks.writeBuildPurpose.action.purposeFile}
+      settingsFile: ${tasks.writeNativeBuildSettings.action.settingsFile}
       classpath: ${pluginSettings.nativeCompiler.classpath}
       configurationDir: ${pluginSettings.nativeCompiler.configurationDir}
       finishedCompilersDir: ${tasks.buildKonanCompiler.action.compilersDir}
@@ -68,7 +74,7 @@ tasks:
 
   buildKonanCompiler:
     action: !buildKonanCompiler
-      purposeFile: ${tasks.writeBuildPurpose.action.purposeFile}
+      settingsFile: ${tasks.writeNativeBuildSettings.action.settingsFile}
       konanPartsDir: ${tasks.copyKonanParts.action.konanPartsDir}
       pluginsClasspath: ${pluginSettings.konanCompiler.classpath}
       configurationDir: ${pluginSettings.konanCompiler.configurationDir}

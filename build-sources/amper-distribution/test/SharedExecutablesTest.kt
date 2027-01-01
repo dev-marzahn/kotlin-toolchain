@@ -56,6 +56,13 @@ class SharedExecutablesTest {
     }
 
     @Test
+    fun `a build with NATIVE_IMAGE_OPTIONS leaves nothing that one without them takes`() {
+        takeOrBuild(graalVmThatBuilds("checked"), optionsOfEnvironment = "--exact-reachability-metadata")
+
+        assertEquals("usual", takeOrBuild(graalVmThatBuilds("usual")))
+    }
+
+    @Test
     fun `a build that ended halfway leaves nothing that another one takes`() {
         assertFailsWith<IllegalStateException> { takeOrBuild(graalVmThatBuilds("half", exitCode = 1)) }
 
@@ -117,10 +124,14 @@ class SharedExecutablesTest {
         assertEquals((versions.drop(1) + "cli").toSet(), stored.toSet())
     }
 
-    private fun takeOrBuild(graalVm: Map<String, String>, name: String = "kotlin-compiler"): String {
+    private fun takeOrBuild(
+        graalVm: Map<String, String>,
+        name: String = "kotlin-compiler",
+        optionsOfEnvironment: String = "",
+    ): String {
         val targetDir = createTempDirectory(tempDir, "worktree")
         NativeImage(
-            purpose = BuildPurpose.Development,
+            settings = NativeBuildSettings(BuildPurpose.Development, optionsOfEnvironment),
             mainClass = "MainKt",
             classpath = [library],
             configurationDir = tempDir / "native-image",

@@ -906,6 +906,13 @@
             "java.lang.String",
             "java.lang.Object[]"
           ]
+        },
+        {
+          "name": "getMessage",
+          "parameterTypes": [
+            "java.lang.String",
+            "java.lang.Object[]"
+          ]
         }
       ]
     },
@@ -922,6 +929,9 @@
       ]
     },
     {
+      "type": "org.jetbrains.kotlin.com.intellij.DynamicBundle$LanguageBundleEP"
+    },
+    {
       "type": "org.jetbrains.kotlin.com.intellij.codeInsight.ContainerProvider"
     },
     {
@@ -929,6 +939,9 @@
     },
     {
       "type": "org.jetbrains.kotlin.com.intellij.codeInsight.multiverse.MultiverseEnabler"
+    },
+    {
+      "type": "org.jetbrains.kotlin.com.intellij.codeInsight.runner.JavaMainMethodProvider"
     },
     {
       "type": "org.jetbrains.kotlin.com.intellij.concurrency.VarHandleWrapperImpl",
@@ -941,6 +954,9 @@
     },
     {
       "type": "org.jetbrains.kotlin.com.intellij.java.syntax.JavaSyntaxBundle"
+    },
+    {
+      "type": "org.jetbrains.kotlin.com.intellij.lang.MetaLanguage"
     },
     {
       "type": "org.jetbrains.kotlin.com.intellij.lang.jvm.facade.JvmElementProvider"
@@ -980,7 +996,13 @@
       ]
     },
     {
+      "type": "org.jetbrains.kotlin.com.intellij.openapi.vfs.VirtualFileManagerListener"
+    },
+    {
       "type": "org.jetbrains.kotlin.com.intellij.psi.PsiElementFinder"
+    },
+    {
+      "type": "org.jetbrains.kotlin.com.intellij.psi.augment.PsiAugmentProvider"
     },
     {
       "type": "org.jetbrains.kotlin.com.intellij.psi.compiled.ClassFileDecompilers",
@@ -995,6 +1017,9 @@
       "type": "org.jetbrains.kotlin.com.intellij.psi.compiled.ClassFileDecompilers$Decompiler"
     },
     {
+      "type": "org.jetbrains.kotlin.com.intellij.psi.impl.compiled.ClsCustomNavigationPolicy"
+    },
+    {
       "type": "org.jetbrains.kotlin.com.intellij.psi.impl.java.stubs.JavaStubElementTypePsiElementMappingRegistry",
       "methods": [
         {
@@ -1005,6 +1030,9 @@
     },
     {
       "type": "org.jetbrains.kotlin.com.intellij.psi.impl.source.JavaFileElementType"
+    },
+    {
+      "type": "org.jetbrains.kotlin.com.intellij.psi.meta.MetaDataContributor"
     },
     {
       "type": "org.jetbrains.kotlin.com.intellij.psi.stubs.StubRegistryExtension"
@@ -2358,6 +2386,30 @@
     },
     {
       "glob": "org/jetbrains/kotlin/scripting/definitions/AutoloadedScriptDefinitions.class"
+    },
+    {
+      "bundle": "messages.CoreBundle"
+    },
+    {
+      "bundle": "messages.CoreDeprecatedMessagesBundle"
+    },
+    {
+      "bundle": "messages.JavaErrorBundle"
+    },
+    {
+      "bundle": "messages.JavaOptionBundle"
+    },
+    {
+      "bundle": "messages.JavaPsiBundle"
+    },
+    {
+      "bundle": "messages.JavaSyntaxBundle"
+    },
+    {
+      "bundle": "messages.SyntaxRuntimeBundle"
+    },
+    {
+      "bundle": "messages.UtilBundle"
     }
   ]
 }

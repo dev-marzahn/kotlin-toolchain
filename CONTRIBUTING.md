@@ -45,7 +45,8 @@ Building them needs:
 - the C toolchain that its `native-image` links with: on macOS the Xcode command line tools (`xcode-select --install`),
   on Ubuntu the packages `build-essential` and `zlib1g-dev`, on other Linux distributions the
   [prerequisites that GraalVM lists](https://www.graalvm.org/latest/reference-manual/native-image/#prerequisites);
-- about 15 GB of free memory. GitHub's Linux runner, which has 16 GB in total, gets 8 GB of swap for it.
+- about 15 GB of free memory, of which one run of `native-image` takes up to 11 GB. The runs follow each other. GitHub's
+  Linux runner, which has 16 GB in total, gets 8 GB of swap for it.
 
 ```bash
 GRAALVM_HOME=/path/to/graalvm ./kotlin do buildNativeDistribution
@@ -70,26 +71,72 @@ while no build runs:
 rm -r ~/Library/Caches/JetBrains/Kotlin/native-executables
 ```
 
+A build adds each executable when it is finished. So if a build is stopped, the next one goes on with the executables that
+are left.
+
 The build of a version neither takes executables from this folder nor adds any.
 
-On a Mac with an M4 Max and 48 GB of memory, which other builds used at the same time, a build for development took:
+On a Mac with an M4 Max and 48 GB of memory, with `BUILD_SLOT_CPUS=5` and other programs running, a build for development
+took the times below. Only the rebuild of all three executables, which mostly follows a new Kotlin version, may take more
+than 5 minutes.
 
 | What changed since the executables in the folder were built | Time |
 | --- | --- |
-| the folder is empty, or both compilers and `kotlin-cli` changed | 7 min 40 s |
-| only `kotlin-cli`, in a worktree that was never built | 4 min 55 s |
+| the folder is empty, or both compilers and `kotlin-cli` changed, in a worktree that was never built | 5 min 30 s |
+| `konan-compiler` and `kotlin-cli`, in a worktree that was never built | 3 min 40 s |
+| only `kotlin-cli`, in a worktree that was never built | 2 min 50 s |
 | nothing but a file that is not code, in a built worktree | 6 s |
 
 To keep cores free for other work, set `BUILD_SLOT_CPUS` to the number of threads that each run of `native-image` may
 use. It limits neither the memory nor the rest of the build, such as compiling Kotlin. Without it, `native-image` chooses
 the number itself and can use every core.
 
-The `native-image` folder of `amper-cli`, `amper-native-compiler` and `amper-konan-compiler` holds the reachability
-metadata of each executable. If that folder contains a `profile.iprof.gz`, the build of a version uses it for
-profile-guided optimization, which only Oracle GraalVM supports. After an update of the bundled Kotlin version or of a
-library in an executable, its metadata must be recorded again, and the profile of `kotlin-compiler` too.
-[Step 7 of a merge](#7-record-the-metadata-of-kotlin-cli) says how to do it for `kotlin-cli`. This file has no
-instructions for the two compilers.
+An executable contains only the code that `native-image` finds from its main class. What the code looks up by name while
+it runs, by reflection, a service loader, JNI or as a resource, must be listed. If it isn't, the lookup fails only when the
+code runs. The list of an executable comes from these places:
+
+| Where | What it lists |
+| --- | --- |
+| the `native-image` folder of `amper-cli`, `amper-native-compiler` and `amper-konan-compiler` | reachability metadata, recorded from runs or written by hand |
+| `serializerMetadata.kt` in `build-sources/amper-distribution/src` | the serializers of the toolchain's own classes in `kotlin-cli`, which each build finds itself |
+| `preservedPackages` in `addNativeCli.kt` and `nativeCompilers.kt`, in the same folder | packages that are kept whole |
+
+Keep a package whole only if its code finds classes by a rule that recorded runs can miss. A whole package makes the
+executable larger and its build slower. The compilers keep these:
+
+- both keep the packages of the PSI, the compiler's model of source files, that contain its services and the interfaces of
+  its listeners;
+- `konan-compiler` also keeps the packages that call native libraries: `clang`, `llvm`, `kotlinx.cinterop` with its
+  subpackages, `org.jetbrains.kotlin.backend.konan.llvm` and `org.jetbrains.kotlin.native.interop.indexer`. It also keeps
+  `org.jetbrains.kotlin.cli.common.arguments`, whose classes hold the compiler's arguments.
+
+When a compiler reads an extension point, it loads the point's class by name, even if no extension is registered for it.
+If such a class is not in a package that is kept, it must be in the metadata. The metadata in
+`sources/amper-native-compiler/native-image/kotlin` applies to both compilers.
+
+After an update of the bundled Kotlin version or of a library in an executable, its metadata must be recorded again, and
+the profile of `kotlin-compiler` too. [Step 7 of a merge](#7-record-the-metadata-of-kotlin-cli) says how to do it for
+`kotlin-cli`. This file has no instructions for recording the two compilers.
+
+To find out what an executable lacks, for example after you add or update a library, build executables that report it:
+
+```bash
+export NATIVE_IMAGE_OPTIONS="--exact-reachability-metadata -R:MissingRegistrationReportingMode=Warn"
+GRAALVM_HOME=/path/to/graalvm ./kotlin do buildNativeDistribution
+unset NATIVE_IMAGE_OPTIONS
+```
+
+Then use this distribution for everything that runs the library's code, error messages included. `kotlin-cli` prints
+each missing entry as a `Missing...RegistrationError` with the place that looked it up. Those of the compilers can also be
+in the `debug.log` of the build, in the project's `build/logs`. An entry that the code can do without needs nothing: for
+example, the JDK looks up `MacOSXFileSystem#isRoutable`, and everything works without it. Add every other one to the
+metadata. Code that no run reached reports nothing, so also search the library for reflection and service loaders.
+
+The next build without `NATIVE_IMAGE_OPTIONS` puts the usual executables back. The folder that the worktrees share never
+mixes up the two.
+
+If the `native-image` folder of an executable contains a `profile.iprof.gz`, the build of a version uses it for
+profile-guided optimization, which only Oracle GraalVM supports.
 
 ### Using a build in another project
 
@@ -809,7 +856,8 @@ cp "$MERGE_DIR/merged/reachability-metadata.json" sources/amper-cli/native-image
 
 Two lists are written by hand: the message bundles in
 `sources/amper-cli/native-image/resources/reachability-metadata.json`, and `preservedPackages` in
-`build-sources/amper-distribution/src/addNativeCli.kt`. Remove the entries whose library is gone.
+`build-sources/amper-distribution/src/addNativeCli.kt`. Remove the entries whose library is gone. For a library that is
+new or was updated, [find out what the executable lacks](#with-the-native-executables).
 
 ### 8. Update the golden files
 
