@@ -22,12 +22,9 @@ internal class OtherBuild private constructor(private val process: Process) : Au
 
     companion object {
         fun startAndPauseHalfwayThrough(keystore: Path): OtherBuild {
-            val process = ProcessBuilder(
-                ProcessHandle.current().info().command().get(),
-                "-cp", System.getProperty("java.class.path"),
-                OtherBuild::class.java.name,
-                keystore.pathString,
-            ).redirectError(ProcessBuilder.Redirect.INHERIT).start()
+            val process = testJvm(OtherBuild::class, [keystore.pathString])
+                .redirectError(ProcessBuilder.Redirect.INHERIT)
+                .start()
             return OtherBuild(process).apply { assertEquals(HALF_WRITTEN, output.readLine()) }
         }
 

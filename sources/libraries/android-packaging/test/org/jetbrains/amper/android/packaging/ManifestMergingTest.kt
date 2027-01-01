@@ -99,18 +99,26 @@ class ManifestMergingTest {
         assertEquals(["com.example.app"], merged.attributesOf("instrumentation", "targetPackage"))
     }
 
-    private fun mergeIntoApp(variantManifest: Path?): Element {
-        val appManifest = manifest(
-            "app.xml",
-            """
-            <uses-permission android:name="android.permission.CAMERA" />
-            <application android:label="App" android:allowBackup="true">
-                <activity android:name=".MainActivity" />
-            </application>
-            """,
-        )
-        return merge(AppManifests(main = appManifest, overlay = variantManifest))
+    @Test
+    fun `merging on a machine with one processor prints nothing`() {
+        val merge = MergeOnOneProcessor.start(appManifest(), directory)
+
+        assertEquals("", merge.errorReader().readText())
+        assertEquals(0, merge.waitFor())
     }
+
+    private fun mergeIntoApp(variantManifest: Path?): Element =
+        merge(AppManifests(main = appManifest(), overlay = variantManifest))
+
+    private fun appManifest(): Path = manifest(
+        "app.xml",
+        """
+        <uses-permission android:name="android.permission.CAMERA" />
+        <application android:label="App" android:allowBackup="true">
+            <activity android:name=".MainActivity" />
+        </application>
+        """,
+    )
 
     private fun mergeIntoDeviceTests(testedApplicationId: String?, moduleManifest: Path?): Element {
         val generated = directory / "generated.xml"
@@ -119,21 +127,7 @@ class ManifestMergingTest {
     }
 
     private fun merge(appManifests: AppManifests): Element {
-        val output = directory / "merged.xml"
-        mergeManifests(
-            app = AndroidAppIdentity(
-                namespace = "com.example",
-                applicationId = "com.example.app",
-                minSdk = 26,
-                targetSdk = 36,
-                debuggable = false,
-            ),
-            version = AndroidAppVersion(code = 1, name = "1.0"),
-            appManifests = appManifests,
-            libraryManifests = [],
-            output = output,
-            originsOfOutput = directory / "origins.txt",
-        )
+        val output = mergeTestApp(appManifests, directory)
         return DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }
             .newDocumentBuilder().parse(output.toFile()).documentElement
     }

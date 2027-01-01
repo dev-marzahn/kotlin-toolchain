@@ -8,12 +8,17 @@ import com.android.manifmerger.ManifestMerger2
 import com.android.manifmerger.ManifestMerger2.Invoker.Feature
 import com.android.manifmerger.ManifestSystemProperty
 import com.android.manifmerger.MergingReport
+import com.android.utils.PositionXmlParser
 import com.android.utils.StdLogger
 import java.nio.file.Path
+import java.util.logging.Level
+import java.util.logging.Logger
 import kotlin.io.path.createParentDirectories
 import kotlin.io.path.writeText
 
 private const val FIRST_SDK_LOADING_NATIVE_LIBRARIES_FROM_APK = 23
+
+private val xmlParserLogger: Logger = Logger.getLogger(PositionXmlParser::class.java.name)
 
 data class AndroidAppIdentity(
     val namespace: String,
@@ -39,6 +44,7 @@ fun mergeManifests(
     output: Path,
     originsOfOutput: Path,
 ) {
+    xmlParserLogger.level = Level.WARNING
     originsOfOutput.createParentDirectories()
     val merger = ManifestMerger2
         .newMerger(appManifests.main.toFile(), StdLogger(StdLogger.Level.ERROR), ManifestMerger2.MergeType.APPLICATION)
