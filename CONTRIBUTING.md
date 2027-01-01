@@ -259,7 +259,7 @@ the option, the check tests all changed modules: run it before you open a pull r
 The check leaves out:
 
 - the [integration tests](#integration-tests) and every test tagged `slow`;
-- the [slow test classes](#slow-test-classes), except for a few of their tests;
+- the [slow test classes](#slow-test-classes);
 - the tests of modules that only depend on a changed one, and after an upgrade in `libs.versions.toml` those of the
   modules that use the library;
 - the native executables, which have [their own command](#checking-the-native-executables);
@@ -271,15 +271,14 @@ includes the package. `bun fork/check.ts --every-test` runs the fast tests of ev
 
 ### Slow test classes
 
-The check leaves out the test classes that `fork/slow-tests.ts` lists, to keep the checks of a pull request under 5
-minutes. Most of the classes download libraries, Android SDK packages or JDKs, or compile small projects.
+The check leaves out the test classes that `fork/slow-tests.ts` lists, even after a change to their module, to keep the
+checks of a pull request under 5 minutes. Most of the classes download libraries, Android SDK packages or JDKs, or
+compile small projects.
 
-If the check tests the module of such a class because a file in it changed, it runs the tests of the class that the same
-file lists as its `keptTests`. A class whose tests are all slow keeps none. `AndroidLintTest` is one of them, and it is
-the only class of `amper-android-lint-test`, so a change to that module runs none of its tests. If you rename or remove
-one of the listed classes or tests, update the file, or the check fails.
+`AndroidLintTest` is the only class of `amper-android-lint-test`, so a change to that module runs none of its tests. If
+you rename or remove one of the listed classes, update the file, or the check fails.
 
-After a change to what one of the classes tests, run the whole class yourself:
+After a change to what one of the classes tests, run the class yourself:
 
 ```bash
 ./kotlin test -m dr --include-classes org.jetbrains.amper.frontend.dr.resolver.DependencyInsightsTest
@@ -303,7 +302,7 @@ executable and publishes nothing:
 
 | Job | What it runs |
 | --- | --- |
-| `Check of every module` | `bun fork/check.ts --every-test`: the build, all tests of the scripts and the fast tests of every module, with the [slow test classes](#slow-test-classes) in full |
+| `Check of every module` | `bun fork/check.ts --every-test`: the build, all tests of the scripts and the fast tests of every module, with the [slow test classes](#slow-test-classes) |
 | `Integration tests of core, compose and dependencies` | the tests of `amper-cli-test` in these packages |
 | `Integration tests of testing and publication` | the tests of `amper-cli-test` in these packages |
 | `Integration tests of android and smoke` | the tests of `amper-cli-test` in these packages |

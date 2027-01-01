@@ -8,7 +8,6 @@ export type CheckPlan = {
   compiledOnly: { modules: string[]; classes: string[] };
   leftOutModules: string[];
   leftOutClasses: string[];
-  keptTests: { modules: string[]; tests: string[] };
 };
 
 const scriptsFolder = "fork/";
@@ -32,7 +31,6 @@ export function planEveryTest(modulePaths: string[]): CheckPlan {
     compiledOnly: { modules: [], classes: [] },
     leftOutModules: [],
     leftOutClasses: [],
-    keptTests: testsToKeep([]),
   };
 }
 
@@ -51,7 +49,6 @@ export function planCheck(
       compiledOnly: { modules: [], classes: [] },
       leftOutModules: [],
       leftOutClasses: [],
-      keptTests: testsToKeep([]),
     };
   }
 
@@ -59,7 +56,7 @@ export function planCheck(
   const furtherModules = changedModules.filter((path) => !isIntegrationTest(path) && !modulesAlwaysTested.includes(path));
   const testedPaths = [...modulesAlwaysTested, ...furtherModules.slice(0, changedModuleLimit)];
   const compiledOnly = dependentsCompiledLast.filter(({ modulePath }) => !testedPaths.includes(modulePath));
-  const classesOf = (paths: string[]) => slowTestClasses.filter(({ modulePath }) => paths.includes(modulePath));
+  const leftOutClasses = slowTestClasses.filter(({ modulePath }) => testedPaths.includes(modulePath));
   return {
     scriptTests: checkedFiles.some((file) => file.startsWith(scriptsFolder)) ? [everyScriptTest] : testsOfTheLists,
     builtModules: moduleNames(modulePaths.filter((path) => !modulesCompiledLast.includes(path))),
@@ -69,16 +66,7 @@ export function planCheck(
       classes: compiledOnly.map(({ everyClass }) => everyClass),
     },
     leftOutModules: moduleNames(changedModules.filter((path) => !testedPaths.includes(path))),
-    leftOutClasses: classesOf(testedPaths).map(({ name }) => name),
-    keptTests: testsToKeep(classesOf(testedPaths.filter((path) => changedModules.includes(path)))),
-  };
-}
-
-function testsToKeep(slowClasses: SlowTestClass[]): CheckPlan["keptTests"] {
-  const classesWithKeptTests = slowClasses.filter(({ keptTests }) => keptTests.length > 0);
-  return {
-    modules: [...new Set(moduleNames(classesWithKeptTests.map(({ modulePath }) => modulePath)))],
-    tests: classesWithKeptTests.flatMap(({ name, keptTests }) => keptTests.map((test) => `${name}.${test}`)),
+    leftOutClasses: leftOutClasses.map(({ name }) => name),
   };
 }
 

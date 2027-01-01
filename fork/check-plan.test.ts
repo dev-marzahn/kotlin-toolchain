@@ -15,12 +15,11 @@ const everyFastModule = ["amper-distribution", "repository-restrictions", "amper
 const everyModule = [...everyFastModule, "amper-backend-test", "amper-cli-test"];
 const testedForEveryChange = ["repository-restrictions", "amper-cli"];
 const slowTestClasses = [
-  { name: "com.example.DownloadTest", modulePath: "sources/downloads", keptTests: ["small file"] },
-  { name: "com.example.MirrorTest", modulePath: "sources/downloads", keptTests: ["first mirror", "no mirror"] },
-  { name: "com.example.UpdateTest", modulePath: "sources/amper-cli", keptTests: ["newest version"] },
+  { name: "com.example.DownloadTest", modulePath: "sources/downloads" },
+  { name: "com.example.MirrorTest", modulePath: "sources/downloads" },
+  { name: "com.example.UpdateTest", modulePath: "sources/amper-cli" },
 ];
 const nothingCompiledOnly = { modules: [], classes: [] };
-const nothingKept = { modules: [], tests: [] };
 
 function plan(...changedFiles: string[]) {
   return planWithLimit(Infinity, changedFiles);
@@ -38,7 +37,6 @@ test("a change to Markdown only checks nothing", () => {
     compiledOnly: nothingCompiledOnly,
     leftOutModules: [],
     leftOutClasses: [],
-    keptTests: nothingKept,
   });
 });
 
@@ -90,7 +88,7 @@ test("a changed module of integration tests is named as left out", () => {
 });
 
 test("above the limit, the modules with the most changed files are tested and the others named as left out", () => {
-  const { builtModules, testedModules, leftOutModules, leftOutClasses, keptTests } = planWithLimit(2, [
+  const { builtModules, testedModules, leftOutModules, leftOutClasses } = planWithLimit(2, [
     "libs.versions.toml",
     "sources/core/core-resources/src/A.kt",
     "sources/core/core-resources/src/B.kt",
@@ -103,12 +101,11 @@ test("above the limit, the modules with the most changed files are tested and th
   expect(testedModules).toEqual([...testedForEveryChange, "core", "core-resources"]);
   expect(leftOutModules).toEqual(["amper-distribution", "downloads", "amper-cli-test"]);
   expect(leftOutClasses).toEqual(["com.example.UpdateTest"]);
-  expect(keptTests).toEqual(nothingKept);
   expect(builtModules).toContain("downloads");
 });
 
 test("the modules tested for every change don't count towards the limit", () => {
-  const { testedModules, leftOutModules, keptTests } = planWithLimit(1, [
+  const { testedModules, leftOutModules } = planWithLimit(1, [
     "repository-restrictions/test/A.kt",
     "sources/amper-cli/src/A.kt",
     "sources/amper-cli/src/B.kt",
@@ -116,7 +113,6 @@ test("the modules tested for every change don't count towards the limit", () => 
   ]);
   expect(testedModules).toEqual([...testedForEveryChange, "core"]);
   expect(leftOutModules).toEqual([]);
-  expect(keptTests.modules).toEqual(["amper-cli"]);
 });
 
 test("a change to a script under fork/ runs all tests of the scripts, any other only those of the plan's own lists", () => {
@@ -124,23 +120,13 @@ test("a change to a script under fork/ runs all tests of the scripts, any other 
   expect(plan("sources/core/src/A.kt").scriptTests).toEqual(["./fork/slow-tests.test.ts", "./fork/last-modules.test.ts"]);
 });
 
-test("a change in the module of slow classes keeps a few of their tests", () => {
-  const { leftOutClasses, keptTests } = plan("sources/downloads/src/A.kt");
-  expect(leftOutClasses).toEqual(["com.example.DownloadTest", "com.example.MirrorTest", "com.example.UpdateTest"]);
-  expect(keptTests).toEqual({
-    modules: ["downloads"],
-    tests: [
-      "com.example.DownloadTest.small file",
-      "com.example.MirrorTest.first mirror",
-      "com.example.MirrorTest.no mirror",
-    ],
-  });
-});
-
-test("the slow classes of a module that every change tests are left out whole when it didn't change", () => {
-  const { leftOutClasses, keptTests } = plan("sources/core/src/A.kt");
-  expect(leftOutClasses).toEqual(["com.example.UpdateTest"]);
-  expect(keptTests).toEqual(nothingKept);
+test("the slow classes of each tested module are left out, also when the module changed", () => {
+  expect(plan("sources/downloads/src/A.kt").leftOutClasses).toEqual([
+    "com.example.DownloadTest",
+    "com.example.MirrorTest",
+    "com.example.UpdateTest",
+  ]);
+  expect(plan("sources/core/src/A.kt").leftOutClasses).toEqual(["com.example.UpdateTest"]);
 });
 
 test("every test means the scripts' tests and those of every module, with no class left out", () => {
@@ -152,6 +138,5 @@ test("every test means the scripts' tests and those of every module, with no cla
     compiledOnly: nothingCompiledOnly,
     leftOutModules: [],
     leftOutClasses: [],
-    keptTests: nothingKept,
   });
 });

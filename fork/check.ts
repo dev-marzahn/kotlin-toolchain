@@ -13,7 +13,6 @@ const usage = `Usage: bun fork/check.ts [--every-test | --changed-modules <n>] [
   --only tests           Run the second part: the Kotlin tests, with the compilation that they need`;
 
 const repositoryRoot = join(import.meta.dir, "..");
-const matchNoWholeClassAndSkipTestsMissingInAModule = "--include-classes=?";
 $.cwd(repositoryRoot);
 
 const { values: options } = parseCommandLine(usage, {
@@ -61,15 +60,6 @@ async function test(): Promise<void> {
       "--exclude-tag=slow",
       ...[...plan.leftOutClasses, ...plan.compiledOnly.classes].map((name) => `--exclude-classes=${name}`),
       ...[...plan.testedModules, ...plan.compiledOnly.modules].map((module) => `--include-module=${module}`),
-    ]);
-  }
-  if (plan.keptTests.tests.length > 0) {
-    await run("The kept tests of the left out classes", [
-      "./kotlin",
-      "test",
-      matchNoWholeClassAndSkipTestsMissingInAModule,
-      ...plan.keptTests.modules.map((module) => `--include-module=${module}`),
-      ...plan.keptTests.tests.map((name) => `--include-test=${name}`),
     ]);
   }
 }
