@@ -19,6 +19,7 @@ import org.jetbrains.amper.test.spans.spansNamed
 import org.junit.jupiter.api.Tag
 import java.nio.file.FileSystems
 import java.nio.file.Path
+import kotlin.io.path.appendText
 import kotlin.io.path.createDirectories
 import kotlin.io.path.div
 import kotlin.io.path.readText
@@ -84,32 +85,43 @@ class UsePublishedPluginTest : CliTestBase() {
 
         val _ = withFileServer(published, testReporter) { url ->
             [versionNotYetInTestCache, versionWithChangedLibrary, versionWithChangedPlugin].forEach {
-                publishPlugins(it, url)
+                publishPlugins(it, url, codeCheckNeedsWording = true)
             }
             changeJar("wording", versionWithChangedLibrary)
             changeJar("report", versionWithChangedPlugin)
 
             project.usePluginsFrom(url, versionWithChangedLibrary)
+            ["app", "lib"].forEach { (project / it / "module.yaml").appendText("\nrepositories:\n  - $url\n") }
             runInUser(project, "do", "report").assertStdoutContains("Report of app")
             (project / "trusted-keys").createDirectories()
                 .resolve("com.example.asc").writeText(signingKey.publicKeyText())
-            runInUser(project, "do", "report", expectedExitCode = 1)
-                .assertReportRefusedOnce("wording-$versionWithChangedLibrary.jar")
+            [["build"], ["do", "report"]].forEach { command ->
+                runInUser(project, *command.toTypedArray(), expectedExitCode = 1)
+                    .assertRefusedOnce("wording-$versionWithChangedLibrary.jar", at = "project.yaml:12:11")
+            }
 
-            project.replaceInProjectFile(versionWithChangedLibrary, versionWithChangedPlugin)
+            project.replaceInProjectFile("report:$versionWithChangedLibrary", "report:$versionNotYetInTestCache")
+            [["build"], ["check"]].forEach { command ->
+                runInUser(project, *command.toTypedArray(), expectedExitCode = 1)
+                    .assertRefusedOnce("wording-$versionWithChangedLibrary.jar", at = "project.yaml:10:11")
+            }
+
+            project.replaceInProjectFile(versionWithChangedLibrary, versionNotYetInTestCache)
+            project.replaceInProjectFile("report:$versionNotYetInTestCache", "report:$versionWithChangedPlugin")
             runInUser(project, "do", "report", expectedExitCode = 1)
-                .assertReportRefusedOnce("report-$versionWithChangedPlugin.jar")
+                .assertRefusedOnce("report-$versionWithChangedPlugin.jar", at = "project.yaml:12:11")
 
             project.replaceInProjectFile(versionWithChangedPlugin, versionNotYetInTestCache)
             runInUser(project, "do", "report").assertStdoutContains("Report of app")
+            val _ = runInUser(project, "check").codeCheckRuns.assertTimes(2)
         }
     }
 
-    private fun AmperCliResult.assertReportRefusedOnce(jar: String) {
+    private fun AmperCliResult.assertRefusedOnce(jar: String, at: String) {
         val refusals = stderr.lines().filter { "was changed after it was signed" in it }
         assertEquals(1, refusals.size, stderr)
         assertContains(refusals.single(), "$jar of com.example:")
-        assertStderrContains("→ project.yaml:12:11")
+        assertStderrContains("→ $at")
         assertStdoutDoesNotContain("Report of app")
     }
 
@@ -143,8 +155,12 @@ class UsePublishedPluginTest : CliTestBase() {
     private val AmperCliResult.codeCheckRuns: FilteredSpans
         get() = readTelemetrySpans().spansNamed("Run task 'check' from plugin 'code-check'")
 
-    private suspend fun publishPlugins(version: String, repositoryUrl: String) {
+    private suspend fun publishPlugins(version: String, repositoryUrl: String, codeCheckNeedsWording: Boolean = false) {
         val project = testProject("extensibility/published-plugins")
+        if (codeCheckNeedsWording) {
+            val pluginYaml = project / "code-check/plugin.yaml"
+            pluginYaml.writeText(pluginYaml.readText().replace($$"$libs.slf4j.simple", "com.example:wording:$version"))
+        }
         val publishing = project / "publishing.module-template.yaml"
         publishing.writeText(
             publishing.readText()
@@ -152,9 +168,8 @@ class UsePublishedPluginTest : CliTestBase() {
                 .replace("url: mavenLocal", "url: $repositoryUrl")
                 .replace("version: 1.2.0", "version: $version"),
         )
-        val _ = runCli(
-            project, "publish", "team",
-            amperJvmArgs = ["-Dmaven.repo.local=\"${tempRoot / ".m2.test"}\""],
+        val _ = runCliWithCustomM2(
+            project, mavenLocalRepository = tempRoot / ".m2.test", "publish", "team",
             configureEnvironment = { put("KOTLIN_TOOLCHAIN_SIGNING_KEY", signingKey.toAsciiArmoredString()) },
             buildOutputRoot = tempRoot / "build-of-$version",
         )
