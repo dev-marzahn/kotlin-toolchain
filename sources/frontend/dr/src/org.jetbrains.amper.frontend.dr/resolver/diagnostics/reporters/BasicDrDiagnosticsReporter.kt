@@ -11,6 +11,7 @@ import org.jetbrains.amper.dependency.resolution.MavenDependencyNode
 import org.jetbrains.amper.dependency.resolution.diagnostics.DependencyResolutionDiagnostics.UnsupportedCapabilities
 import org.jetbrains.amper.dependency.resolution.diagnostics.Message
 import org.jetbrains.amper.dependency.resolution.diagnostics.detailedMessage
+import org.jetbrains.amper.dependency.resolution.distinctBfsSequence
 import org.jetbrains.amper.dependency.resolution.group
 import org.jetbrains.amper.dependency.resolution.kmpLibraryParents
 import org.jetbrains.amper.dependency.resolution.module
@@ -67,8 +68,34 @@ object BasicDrDiagnosticsReporter : DrDiagnosticsReporter {
             reportMessagesAsGlobal(dependencyMessages, problemReporter)
         } else {
             reportMessagesOnParentPsiNodes(node, dependencyMessages, problemReporter, context)
+            reportMessagesAsGlobal(errorsOfImplicitDependencies(node, dependencyMessages, context.graphRoot), problemReporter)
         }
     }
+
+    private fun errorsOfImplicitDependencies(
+        node: DependencyNode,
+        messages: List<Message>,
+        graph: DependencyNode,
+    ): List<Message> {
+        val implicitDependencies = node.fragmentDependencies.filter { it.fileSource() == null }
+        return messages.filter { message ->
+            message.mapSeverityToLevel() == Level.Error
+                    && implicitDependencies.any { message.isReportedFor(node, it) }
+                    && !message.isReportedOnDeclarationIn(graph)
+        }
+    }
+
+    private fun Message.isReportedOnDeclarationIn(graph: DependencyNode): Boolean =
+        graph.distinctBfsSequence()
+            .filter { node -> node.messages.any { it.detailedMessage == detailedMessage } }
+            .any { node -> node.fragmentDependencies.any { it.fileSource() != null && isReportedFor(node, it) } }
+
+    private fun DirectFragmentDependencyNode.fileSource(): FileBuildProblemSource? =
+        notation.coordinates.trace.asFileBuildProblemSourceOrNull()
+
+    private fun Message.isReportedFor(node: DependencyNode, directDependency: DirectFragmentDependencyNode): Boolean =
+        !node.isTransitiveFor(directDependency)
+                || reportTransitive && directDependency.dependencyNode.messages.none { it.id == id }
 
     @OptIn(NonIdealDiagnostic::class)
     private fun reportMessagesAsGlobal(importantMessages: List<Message>, problemReporter: ProblemReporter) {
@@ -93,22 +120,14 @@ object BasicDrDiagnosticsReporter : DrDiagnosticsReporter {
     ) {
         for (directDependency in node.fragmentDependencies) {
             // for every direct module dependency referencing this dependency node
-            val dependencySource = directDependency.notation.coordinates.trace.asFileBuildProblemSourceOrNull()
+            val dependencySource = directDependency.fileSource()
 
             if (dependencySource != null) {
                 val alreadyReported = context.cache.computeIfAbsent(alreadyReportedCacheKey) { mutableSetOf() }
                 if (!alreadyReported.add(AlreadyReportedKey(node, dependencySource))) continue
 
-                val isTransitive = node.isTransitiveFor(directDependency)
-                for (message in importantMessages) {
+                for (message in importantMessages.filter { it.isReportedFor(node, directDependency) }) {
                     val msgLevel = message.mapSeverityToLevel()
-                    if (isTransitive) {
-                        if (!message.reportTransitive) continue
-                        // If the message is already reported on the direct dependency node,
-                        // skip reporting it on the transitive node.
-                        if (directDependency.dependencyNode.messages.any { it.id == message.id }) continue
-                    }
-
                     val buildProblem = DependencyBuildProblem(
                         problematicDependency = node,
                         directFragmentDependency = directDependency,

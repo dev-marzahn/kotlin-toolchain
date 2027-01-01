@@ -25,4 +25,8 @@ data class UnableToDownloadChecksums(
     override val id: String = ID
     override val message: @Nls String = DependencyResolutionBundle.message(id, fileName, coordinates)
     override val shortMessage: @Nls String = DependencyResolutionBundle.message("unable.to.download.checksums.short", fileName)
+    override val details: @Nls String?
+        get() = super.details?.ifEmpty { null }
+            ?: repositoryList(DependencyResolutionBundle.message("not.found.in.repositories"), repositoryUrls)
+    override val cacheable: Boolean get() = false
 }

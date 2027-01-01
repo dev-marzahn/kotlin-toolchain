@@ -671,7 +671,9 @@ open class DependencyFileImpl internal constructor(
 
         val mavenRepositories = repositories.filterIsInstance<MavenRepository>()
         val path = trust.existingMavenLocalPath()
-            ?: downloadUnderFileLock(mavenRepositories, progress, cache, spanBuilderSource, verify, nestedDownloadReporter, fileLockSource)
+            ?: retryWhileRepositoriesFail(nestedDownloadReporter) {
+                downloadUnderFileLock(mavenRepositories, progress, cache, spanBuilderSource, verify, nestedDownloadReporter, fileLockSource)
+            }
         val collectedMessages = nestedDownloadReporter.getMessages()
 
         val trustFailures = collectedMessages.filterNot { it.canBeSuppressed }.distinctBy { it.message }
@@ -1229,7 +1231,6 @@ open class DependencyFileImpl internal constructor(
         val url = getUrl(repository, progress, cache, spanBuilderSource, diagnosticsReporter)
 
         try {
-            // todo (AB) : Use exponential retry here
             return withRetry(
                 retryCount = attempts,
                 retryOnException = { e ->
