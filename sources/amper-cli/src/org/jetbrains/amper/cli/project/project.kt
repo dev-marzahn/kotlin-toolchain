@@ -22,8 +22,6 @@ import org.jetbrains.amper.plugins.preparePlugins
 import org.jetbrains.amper.problems.reporting.CollectingProblemReporter
 import org.jetbrains.amper.problems.reporting.anyErrorsReported
 import org.jetbrains.amper.problems.reporting.plus
-import org.jetbrains.amper.tasks.custom.checkLibrariesNamedByPublishedPlugins
-import org.jetbrains.amper.tasks.custom.resolvePublishedPlugin
 import org.jetbrains.amper.telemetry.spanBuilder
 import org.jetbrains.amper.telemetry.use
 import kotlin.io.path.div
@@ -37,9 +35,6 @@ import kotlin.io.path.pathString
 internal suspend fun ProjectCliContext.preparePluginsAndReadModel(): Model {
     if (projectContext.externalMavenPlugins.isNotEmpty()) requireJvmRuntime("the project uses Maven plugins")
     val fetched = context(problemReporter) { projectContext.fetchPublishedReferences(resolutionSettings) }
-    for (plugin in fetched.plugins) {
-        val _ = context(problemReporter) { mavenResolver.resolvePublishedPlugin(plugin.source) }
-    }
     val pluginData = spanBuilder("Prepare plugins")
         .use { preparePlugins(context = this@preparePluginsAndReadModel) }
     val mavenPluginsWithXmls = spanBuilder("Prepare Maven plugins").use {
@@ -77,7 +72,7 @@ internal suspend fun ProjectCliContext.preparePluginsAndReadModel(): Model {
     }
 
     checkUniqueModuleNames(model.modules)
-    context(problemReporter) { mavenResolver.checkLibrariesNamedByPublishedPlugins(model) }
+    context(problemReporter) { PublishedPluginLibraries(model, mavenResolver).checkAll() }
     return model
 }
 

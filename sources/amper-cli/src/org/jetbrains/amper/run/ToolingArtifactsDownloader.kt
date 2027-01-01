@@ -99,7 +99,7 @@ class ToolingArtifactsDownloader(private val mavenResolver: CliReportingMavenRes
         val scope = ResolutionScope.RUNTIME
         val platform = ResolutionPlatform.JVM
         return mavenResolver.resolveFilesCached(
-            cacheKey = "resolve-$coordinates ($scope, $platform)",
+            cacheKey = "resolve-$coordinates for $resolveSourceMoniker ($scope, $platform)",
             inputValues = mapOf("repositories" to repositories.joinToString(",")),
         ) {
             mavenResolver.resolve(

@@ -22,6 +22,7 @@ import java.nio.file.Path
 import kotlin.io.path.appendText
 import kotlin.io.path.createDirectories
 import kotlin.io.path.div
+import kotlin.io.path.moveTo
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
 import kotlin.test.Test
@@ -90,26 +91,29 @@ class UsePublishedPluginTest : CliTestBase() {
             changeJar("wording", versionWithChangedLibrary)
             changeJar("report", versionWithChangedPlugin)
 
-            project.usePluginsFrom(url, versionWithChangedLibrary)
-            ["app", "lib"].forEach { (project / it / "module.yaml").appendText("\nrepositories:\n  - $url\n") }
+            val changedLibrary = "wording-$versionWithChangedLibrary.jar"
+            project.usePluginsFrom(url, versionNotYetInTestCache)
+            project.replaceInProjectFile("report:$versionNotYetInTestCache", "report:$versionWithChangedLibrary")
             runInUser(project, "do", "report").assertStdoutContains("Report of app")
             (project / "trusted-keys").createDirectories()
                 .resolve("com.example.asc").writeText(signingKey.publicKeyText())
             [["build"], ["do", "report"]].forEach { command ->
                 runInUser(project, *command.toTypedArray(), expectedExitCode = 1)
-                    .assertRefusedOnce("wording-$versionWithChangedLibrary.jar", at = "project.yaml:12:11")
+                    .assertRefusedAt("project.yaml:12:11", jar = changedLibrary)
             }
 
+            project.replaceInProjectFile("code-check:$versionNotYetInTestCache", "code-check:$versionWithChangedLibrary")
+            runInUser(project, "build", expectedExitCode = 1)
+                .assertRefusedAt("project.yaml:10:11", "project.yaml:12:11", jar = changedLibrary)
+
             project.replaceInProjectFile("report:$versionWithChangedLibrary", "report:$versionNotYetInTestCache")
-            [["build"], ["check"]].forEach { command ->
-                runInUser(project, *command.toTypedArray(), expectedExitCode = 1)
-                    .assertRefusedOnce("wording-$versionWithChangedLibrary.jar", at = "project.yaml:10:11")
-            }
+            runInUser(project, "check", expectedExitCode = 1)
+                .assertRefusedAt("project.yaml:10:11", jar = changedLibrary)
 
             project.replaceInProjectFile(versionWithChangedLibrary, versionNotYetInTestCache)
             project.replaceInProjectFile("report:$versionNotYetInTestCache", "report:$versionWithChangedPlugin")
             runInUser(project, "do", "report", expectedExitCode = 1)
-                .assertRefusedOnce("report-$versionWithChangedPlugin.jar", at = "project.yaml:12:11")
+                .assertRefusedAt("project.yaml:12:11", jar = "report-$versionWithChangedPlugin.jar")
 
             project.replaceInProjectFile(versionWithChangedPlugin, versionNotYetInTestCache)
             runInUser(project, "do", "report").assertStdoutContains("Report of app")
@@ -117,11 +121,28 @@ class UsePublishedPluginTest : CliTestBase() {
         }
     }
 
-    private fun AmperCliResult.assertRefusedOnce(jar: String, at: String) {
+    @Test
+    fun `a library of a published plugin can come from a repository of a module`() = runSlowTest {
+        val project = testProject("extensibility/published-plugins-user")
+        val librariesOfModule = (tempRoot / "libraries/com/example").createDirectories()
+
+        val _ = withFileServer(published, testReporter) { url ->
+            publishPlugins(versionNotYetInTestCache, url)
+            val _ = (published / "com/example/wording").moveTo(librariesOfModule / "wording")
+            project.usePluginsFrom(url, versionNotYetInTestCache)
+
+            val _ = withFileServer(tempRoot / "libraries", testReporter) { urlOfModule ->
+                (project / "app/module.yaml").appendText("\nrepositories:\n  - $urlOfModule\n")
+                runInUser(project, "do", "report").assertStdoutContains("Report of app")
+            }
+        }
+    }
+
+    private fun AmperCliResult.assertRefusedAt(vararg places: String, jar: String) {
         val refusals = stderr.lines().filter { "was changed after it was signed" in it }
-        assertEquals(1, refusals.size, stderr)
-        assertContains(refusals.single(), "$jar of com.example:")
-        assertStderrContains("→ $at")
+        assertEquals(places.size, refusals.size, stderr)
+        refusals.forEach { assertContains(it, "$jar of com.example:") }
+        places.forEach { assertStderrContains("→ $it") }
         assertStdoutDoesNotContain("Report of app")
     }
 

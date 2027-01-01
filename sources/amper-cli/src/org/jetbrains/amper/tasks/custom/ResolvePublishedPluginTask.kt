@@ -1,7 +1,7 @@
 package org.jetbrains.amper.tasks.custom
 
-import org.jetbrains.amper.CliReportingMavenResolver
 import org.jetbrains.amper.cli.lazyload.ExtraClasspath
+import org.jetbrains.amper.cli.project.PublishedPluginLibraries
 import org.jetbrains.amper.engine.ExecutionPool
 import org.jetbrains.amper.engine.ProjectTaskName
 import org.jetbrains.amper.engine.Task
@@ -14,14 +14,14 @@ import java.nio.file.Path
 internal class ResolvePublishedPluginTask(
     override val taskName: Name,
     private val plugin: PublishedPluginJar,
-    private val mavenResolver: CliReportingMavenResolver,
+    private val libraries: PublishedPluginLibraries,
 ) : Task<ResolvePublishedPluginTask.Result> {
     override val executionPool: ExecutionPool
         get() = ExecutionPool.IoIntensive
 
     context(_: TaskGraphExecutionContext)
     override suspend fun run(): Result =
-        Result(ExtraClasspath.EXTENSIBILITY_API.findJarsInDistribution() + mavenResolver.resolvePublishedPlugin(plugin))
+        Result(ExtraClasspath.EXTENSIBILITY_API.findJarsInDistribution() + libraries.resolve(plugin))
 
     class Result(override val jvmRuntimeClasspath: List<Path>) : JvmRuntimeClasspath
 
