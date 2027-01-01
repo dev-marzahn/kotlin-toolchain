@@ -10,6 +10,7 @@ dependencies:
   - io.github.java-diff-utils:java-diff-utils:4.12: exported
   - $kotlin.serialization.json
   - $libs.junit.jupiter.api: exported
+  - $libs.junit.platform.engine: compile-only
   - //sources/libraries/command-line-quoting # for proper command line quoting/escaping to launch Amper CLI
   - $libs.kotlinx.coroutines.core: exported
   - $libs.kotlinx.coroutines.test: exported

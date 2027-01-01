@@ -287,7 +287,8 @@ It compares your work, uncommitted files included, with the commit where your br
 `BASE_SHA` to compare with another commit. Then it runs:
 
 - the tests of the scripts: all of them if a file under `fork/` changed, otherwise only those that check the lists in
-  `fork/slow-tests.ts` and `fork/check-plan.ts` against the modules;
+  `fork/slow-tests.ts`, `fork/check-plan.ts`, `fork/integration/costly-tests.ts` and `fork/integration/affected-tests.ts`
+  against the modules and tests;
 - `./kotlin build` for every module but `amper-cli` and `amper-backend-test`, which depends on it;
 - the fast tests of each module with a changed file, of `repository-restrictions`, which hold the repository's own
   rules, and of `amper-cli`. A change to `libs.versions.toml` also runs those of `amper-distribution`, which read it.
@@ -490,11 +491,69 @@ export GRAALVM_HOME=/path/to/graalvm KOTLIN_TOOLCHAIN_TEST_EXECUTABLES=true
 On Ubuntu, the tests of `amper-cli-test` also need the package `libcurl4-openssl-dev`: `CinteropTest` compiles against its
 headers.
 
-A pull request runs none of them, and [the nightly](#what-github-runs) only some. Run the others yourself:
+#### Before you merge
 
-- those of `amper-backend-test`;
-- those that need the native executables, with the command above;
-- on a Mac, those that need macOS, which include all of `amper-mobile-test`. Some also need the native executables.
+A pull request runs no integration test, and [the nightly](#what-github-runs) only those that run on Linux, on the JVM,
+without `amper-backend-test`. Two commands run them on a Mac. They need [Bun](https://bun.sh), and `GRAALVM_HOME` as above:
+
+```bash
+bun fork/integration-tests.ts cheap
+bun fork/integration-tests.ts affected
+```
+
+| Command | What it runs | What it leaves out |
+| --- | --- | --- |
+| `cheap` | every integration test that `fork/integration/costly-tests.ts` doesn't list, in less than 5 minutes | the listed tests, each of which takes more than 5 seconds |
+| `affected` | the integration tests that your change can affect, costly ones included | the test classes that it can't affect |
+
+Both print what they leave out. The times are those with 5 cores, filled caches and built native executables. After a change
+to the CLI, [build the executables](#with-the-native-executables) first.
+
+`affected` compares your work with the same commit as [the check](#checking-a-change), and `BASE_SHA` changes it here too.
+If the tests need more than 5 minutes, it runs none of them. It splits them into parts of less than 5 minutes and prints
+the command for each:
+
+```bash
+bun fork/integration-tests.ts affected --part 1
+```
+
+It chooses the tests by the changed files:
+
+- A test class runs when its own file changed. A change to another file in the tests runs the classes in its folder, or
+  those of the whole module if the folder has none.
+- A test project runs the classes that name it. A change in `examples` also runs the class that builds every example.
+- `features` in `fork/integration/affected-tests.ts` lists the sources of single features, such as Android or publishing.
+  A change to one of them runs each class that mentions the feature in its own file or in the settings of its test
+  projects. It also runs the classes that name no test project, such as those that create one with `init`.
+- These run no test: Markdown files, unit tests with their data, and what `sourcesOfNoTest` lists in the same file, such
+  as `docs`, `fork` and the build plugins that only check or document code.
+- Every other file runs all tests.
+
+A new test needs no entry in `costly-tests.ts`: `cheap` runs it, and so does `affected` if the change can affect it. Add
+it, with the seconds of each of its cases, if it takes more than 5 seconds. The check fails when the listed tests no longer
+exist, or when the others together no longer fit into 5 minutes. It also fails when `affected-tests.ts` names a source that
+is gone: after moving one, update its entry.
+
+This runs every integration test, in about an hour on a Mac:
+
+```bash
+./kotlin test -m amper-cli-test -m amper-wrapper-test -m amper-backend-test -m amper-mobile-test
+```
+
+#### Cores and caches
+
+The tests of `amper-cli-test` run next to each other, as many at once as the machine has cores. To give them fewer, set
+`BUILD_SLOT_CPUS` to the number of cores. Each JVM that they start sees two processors and uses only the JVM's fast
+compiler, C1, so that the tests together use about that many cores. The native executables have no such limit, so a run with
+many Kotlin/Native compilations can use more.
+
+All worktrees share what the tests download, in the folder `integration test caches` of the toolchain's cache. Several
+worktrees can run tests at the same time. A test that needs an empty cache has its own. To empty the folder on a Mac, delete
+it while no test runs:
+
+```bash
+rm -r ~/Library/Caches/JetBrains/Kotlin/"integration test caches"
+```
 
 ## Comparing and measuring builds
 

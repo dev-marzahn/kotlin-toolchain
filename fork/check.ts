@@ -1,6 +1,7 @@
 import { $ } from "bun";
 import { join } from "node:path";
 import { modules } from "../project.yaml";
+import { readChangedFiles } from "./changed-files";
 import { planCheck, planEveryTest } from "./check-plan";
 import { exitWith, parseCommandLine, positiveNumber } from "./commandLine";
 import { slowTestClasses } from "./slow-tests";
@@ -26,7 +27,7 @@ const partsToRun = selectParts(options.only);
 const changedModuleLimit = limit === undefined ? Infinity : positiveNumber("--changed-modules", limit);
 const plan = options["every-test"]
   ? planEveryTest(modules)
-  : planCheck(await filesChangedSince(await baseCommit()), modules, slowTestClasses, changedModuleLimit);
+  : planCheck(await readChangedFiles(), modules, slowTestClasses, changedModuleLimit);
 for (const runPart of partsToRun) await runPart();
 console.log("Check passed");
 
@@ -62,18 +63,6 @@ async function test(): Promise<void> {
       ...[...plan.testedModules, ...plan.compiledOnly.modules].map((module) => `--include-module=${module}`),
     ]);
   }
-}
-
-async function baseCommit(): Promise<string> {
-  return process.env.BASE_SHA || (await $`git merge-base HEAD origin/no-gradle`.text()).trim();
-}
-
-async function filesChangedSince(base: string): Promise<string[]> {
-  const [tracked, untracked] = await Promise.all([
-    $`git diff --name-only --no-renames -z ${base} --`.text(),
-    $`git ls-files --others --exclude-standard -z`.text(),
-  ]);
-  return (tracked + untracked).split("\0").filter((file) => file !== "");
 }
 
 async function run(step: string, command: string[]): Promise<void> {

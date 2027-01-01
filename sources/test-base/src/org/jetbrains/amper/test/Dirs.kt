@@ -11,8 +11,11 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.format
 import kotlinx.datetime.minus
 import kotlinx.datetime.todayIn
+import org.jetbrains.amper.core.AmperUserCacheInitializationFailure
+import org.jetbrains.amper.core.AmperUserCacheRoot
 import org.jetbrains.amper.dependency.resolution.LocalM2RepositoryFinder
 import org.jetbrains.amper.test.Dirs.persistentCaches
+import org.jetbrains.amper.test.android.AndroidToolsInstaller
 import java.io.IOException
 import java.nio.file.Path
 import kotlin.io.path.Path
@@ -65,7 +68,6 @@ object Dirs {
     /**
      * Path to the root directory of a cache that is reused across test runs, and across CI builds.
      *
-     * * on dev machines: some place in the working copy, assuming it won't be cleared after every test run
      * * on TeamCity: a shared place on the build agent, reused between builds but potentially fully deleted if
      *   TeamCity lacks space on that agent
      */
@@ -74,10 +76,15 @@ object Dirs {
         val dir = if (TeamCityHelper.isUnderTeamCity) {
             teamCityWeeklyCacheDir()
         } else {
-            amperBuildOutputRoot / "shared test caches"
+            cacheSharedByWorktrees()
         }
 
         dir.createDirectories()
+    }
+
+    private fun cacheSharedByWorktrees(): Path = when (val userCache = AmperUserCacheRoot.fromCurrentUserResult()) {
+        is AmperUserCacheRoot -> userCache.path / "integration test caches"
+        is AmperUserCacheInitializationFailure -> error(userCache.defaultMessage)
     }
 
     /**
@@ -181,15 +188,18 @@ object Dirs {
      * Path to the root directory of a cache that is reused across test runs on dev machines, but not reused across CI
      * builds.
      *
-     * * on dev machines: some place in the working copy, assuming it won't be cleared after every test run
      * * on TeamCity: some place that is removed after the build
      */
     val userCacheRoot: Path by lazy { semiPersistentCaches / "amper-cache" }
+
+    val testedCliRepository: Path = amperBuildOutputRoot / "tested cli/repository"
+
+    val testedCliBootstrapCache: Path = amperBuildOutputRoot / "tested cli/bootstrap cache"
 
     /**
      * A root directory to store Android SDK data and setup caches, reused between test runs and between CI builds.
      *
      * **Note:** consumers should generally prefer [org.jetbrains.amper.test.android.AndroidTools.prepareForTests].
      */
-    internal val androidTestCache: Path by lazy { persistentCaches / "android" }
+    internal val androidTestCache: Path by lazy { persistentCaches / "android" / AndroidToolsInstaller.cacheFolderName }
 }
