@@ -108,8 +108,7 @@ plugins:
 ```
 
 !!! info
-    Currently, only dependencies on **local** plugin modules are supported here (the Kotlin Toolchain doesn't support publishing 
-    plugins yet).
+    Only plugin modules of the project go here. [`publishedPlugins`](#publishedplugins) lists those from a Maven repository.
     Entries use the same notation as [module dependencies](../user-guide/dependencies.md#module-dependencies).
 
 To enable and configure a plugin for a specific module, use the `plugins` block in that module:
@@ -122,3 +121,17 @@ plugins:
 ```
 
 Learn more about the [plugin structure](../user-guide/plugins/topics/structure.md).
+
+## `publishedPlugins`
+
+The `publishedPlugins` section lists plugins from Maven repositories, which modules enable like those in
+[`plugins`](#plugins). Read more about [published plugins](../user-guide/plugins/topics/publishing.md).
+
+Each element has the attributes `from`, the coordinates of the plugin, and `repository`, the Maven repository that
+contains it. Both take the same values as those of a [catalog](#catalogs).
+
+```yaml
+publishedPlugins:
+  - from: com.example:code-check:1.2.0
+    repository: https://repo.example.com/maven
+```
