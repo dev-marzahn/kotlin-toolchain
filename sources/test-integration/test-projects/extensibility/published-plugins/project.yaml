@@ -7,3 +7,4 @@ modules:
 
 plugins:
   - ./code-check
+  - ./version-plugin
