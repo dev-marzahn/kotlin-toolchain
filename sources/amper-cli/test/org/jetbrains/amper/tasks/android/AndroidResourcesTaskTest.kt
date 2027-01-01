@@ -21,10 +21,14 @@ import org.jetbrains.amper.test.processes.checkExitCodeIsZero
 import org.jetbrains.amper.test.runTestWithMdc
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 import kotlin.io.path.deleteExisting
 import kotlin.io.path.deleteRecursively
 import kotlin.io.path.div
+import kotlin.io.path.exists
 import kotlin.io.path.getLastModifiedTime
+import kotlin.io.path.outputStream
 import kotlin.io.path.pathString
 import kotlin.io.path.readLines
 import kotlin.io.path.readText
@@ -78,16 +82,52 @@ class AndroidResourcesTaskTest {
     }
 
     @Test
+    fun `an app is prepared again with the application ID of its variant after the ending changed`() =
+        runTestWithMdc(timeout = 10.minutes) {
+            writeProject()
+            writeManifest(
+                "src",
+                $$"""
+                <activity android:name=".First" android:exported="true">$$LAUNCHER_FILTER</activity>
+                <provider android:name=".Files" android:authorities="${applicationId}.files" />
+                """,
+            )
+            writeGoogleServices(
+                mapOf("com.example.smoke" to "1:23:android:1", "com.example.smoke.internal" to "1:23:android:2"),
+            )
+            val withoutSuffix = PreparedApp(
+                manifestPackage = "com.example.smoke",
+                providerOfApp = "com.example.smoke.files",
+                permissionOfLibrary = "com.example.smoke.LIBRARY",
+                launcherActivity = "com.example.app.First",
+                googleAppId = "1:23:android:1",
+            )
+            val withSuffix = PreparedApp(
+                manifestPackage = "com.example.smoke.internal",
+                providerOfApp = "com.example.smoke.internal.files",
+                permissionOfLibrary = "com.example.smoke.internal.LIBRARY",
+                launcherActivity = "com.example.app.First",
+                googleAppId = "1:23:android:2",
+            )
+
+            assertEquals(withoutSuffix, prepareSmokeWithLibrary())
+            writeApp(applicationId = "com.example.smoke", suffix = ".internal")
+            assertEquals(withSuffix, prepareSmokeWithLibrary())
+            writeApp(applicationId = "com.example.smoke")
+            assertEquals(withoutSuffix, prepareSmokeWithLibrary())
+        }
+
+    @Test
     fun `device tests without a manifest of their own see the tested app also after its application ID changed`() =
         runTestWithMdc(timeout = 10.minutes) {
             writeProject()
             writeDeviceTests()
             val before = prepare(":walk:prepareAndroidSmoke").mergedManifest.readText()
-            writeApp(applicationId = "com.example.renamed")
+            writeApp(applicationId = "com.example.renamed", suffix = ".internal")
             val after = prepare(":walk:prepareAndroidSmoke").mergedManifest.readText()
 
             assertContains(before, """<package android:name="com.example.smoke" />""")
-            assertContains(after, """<package android:name="com.example.renamed" />""")
+            assertContains(after, """<package android:name="com.example.renamed.internal" />""")
             assertContains(after, """android:targetPackage="com.example.walk"""")
         }
 
@@ -99,7 +139,7 @@ class AndroidResourcesTaskTest {
             assertEquals([], googleServicesStringsForLint(prepareSmoke()))
             assertEquals([], googleServicesStringsForLint(prepareSmokeFromCache()))
 
-            writeGoogleServices(appId = "1:23:android:45")
+            writeGoogleServices(mapOf("com.example.smoke" to "1:23:android:45"))
             val strings = [
                 """<string name="google_app_id" translatable="false">1:23:android:45</string>""",
                 """<string name="gcm_defaultSenderId" translatable="false">23</string>""",
@@ -220,28 +260,65 @@ class AndroidResourcesTaskTest {
             .filter { it.startsWith("<string ") }
     }
 
-    private fun writeGoogleServices(appId: String) = AndroidTestProject(tempDir).write(
-        "app/google-services.json",
-        """
-        {
-          "project_info": { "project_number": "23" },
-          "client": [
+    private fun writeGoogleServices(googleAppIdsByApplicationId: Map<String, String>) {
+        val clients = googleAppIdsByApplicationId.entries.joinToString { [applicationId, googleAppId] ->
+            """
             {
               "client_info": {
-                "mobilesdk_app_id": "$appId",
-                "android_client_info": { "package_name": "com.example.smoke" }
+                "mobilesdk_app_id": "$googleAppId",
+                "android_client_info": { "package_name": "$applicationId" }
               }
             }
-          ]
+            """
         }
-        """,
+        AndroidTestProject(tempDir).write(
+            "app/google-services.json",
+            """{ "project_info": { "project_number": "23" }, "client": [ $clients ] }""",
+        )
+    }
+
+    private data class PreparedApp(
+        val manifestPackage: String,
+        val providerOfApp: String,
+        val permissionOfLibrary: String,
+        val launcherActivity: String?,
+        val googleAppId: String,
     )
+
+    private suspend fun prepareSmokeWithLibrary(): PreparedApp {
+        val library = tempDir / "library.aar"
+        if (!library.exists()) writeLibraryWithPermission(library)
+        val prepared = prepare(":app:prepareAndroidSmoke", libraries = [library])
+        val manifest = prepared.mergedManifest.readText()
+        return PreparedApp(
+            manifestPackage = manifest.firstValueOf("package"),
+            providerOfApp = manifest.firstValueOf("android:authorities"),
+            permissionOfLibrary = manifest.substringAfter("<permission").firstValueOf("android:name"),
+            launcherActivity = findMainLauncherActivity(prepared.mergedManifest),
+            googleAppId = googleServicesStringsForLint(prepared).first().substringAfter('>').substringBefore('<'),
+        )
+    }
+
+    private fun String.firstValueOf(attribute: String): String =
+        substringAfter("$attribute=\"").substringBefore('"')
+
+    private fun writeLibraryWithPermission(library: Path) = ZipOutputStream(library.outputStream()).use { zip ->
+        zip.putNextEntry(ZipEntry("AndroidManifest.xml"))
+        zip.write(
+            $$"""
+            <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.example.library">
+                <permission android:name="${applicationId}.LIBRARY" />
+            </manifest>
+            """.trimIndent().toByteArray()
+        )
+    }
 
     private suspend fun prepareSmoke(): AndroidResourcesTask.Result = prepare(":app:prepareAndroidSmoke")
 
     private suspend fun prepare(
         taskName: String,
         pluginData: List<PluginData> = [],
+        libraries: List<Path> = [],
     ): AndroidResourcesTask.Result {
         val project = AndroidTestProject(tempDir)
         val task = project.backend(pluginData).taskGraph.tasks
@@ -272,7 +349,7 @@ class AndroidResourcesTaskTest {
             )
             val _ = provide(
                 ResolveExternalDependenciesTask.Name(compilation),
-                ResolveExternalDependenciesTask.Result([], [], PublicationCoordinatesOverrides()),
+                ResolveExternalDependenciesTask.Result([], libraries, PublicationCoordinatesOverrides()),
             )
         }
         return with(testExecutionContext(dependencies.results)) { task.run() }
@@ -323,7 +400,7 @@ class AndroidResourcesTaskTest {
         )
     }
 
-    private fun writeApp(applicationId: String) = AndroidTestProject(tempDir).write(
+    private fun writeApp(applicationId: String, suffix: String = "") = AndroidTestProject(tempDir).write(
         "app/module.yaml",
         """
         product: android/app
@@ -334,6 +411,7 @@ class AndroidResourcesTaskTest {
         variants:
           smoke:
             basedOn: debug
+            applicationIdSuffix: "$suffix"
         """,
     )
 

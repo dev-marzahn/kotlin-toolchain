@@ -4,10 +4,10 @@ import org.jetbrains.amper.engine.MaybeBuildTypeAware
 import org.jetbrains.amper.engine.ModuleAware
 import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.frontend.schema.ProductType
+import org.jetbrains.amper.tasks.android.androidBuildVariants
+import org.jetbrains.amper.tasks.android.apkVariants
 import org.jetbrains.amper.util.BuildType
 import org.jetbrains.amper.util.BuildVariant
-import org.jetbrains.amper.util.androidBuildVariants
-import org.jetbrains.amper.util.apkVariants
 import org.jetbrains.amper.util.buildVariant
 import org.slf4j.LoggerFactory
 

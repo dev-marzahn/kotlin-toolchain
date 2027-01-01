@@ -52,6 +52,11 @@ class AndroidDeviceTestDiagnosticsTest :
     }
 
     @Test
+    fun `a test APK cannot have the application ID of any variant of the tested app`() {
+        diagnosticsTest("same-application-id-as-variant/module", additionalFiles = ["app-with-suffixes/module.yaml"])
+    }
+
+    @Test
     fun `neither a module nor a variant depends on a module of device tests`() {
         diagnosticsTest("depended-on/module", additionalFiles = ["walk/module.yaml"])
     }

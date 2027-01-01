@@ -69,4 +69,9 @@ class AndroidVariantDiagnosticsTest :
     fun `a missing or incomplete keystore is reported at the variant that names it`() {
         diagnosticsTest("keystore")
     }
+
+    @Test
+    fun `an ending of the application ID is empty or made of valid parts that each start with a dot`() {
+        diagnosticsTest("application-id-suffix")
+    }
 }

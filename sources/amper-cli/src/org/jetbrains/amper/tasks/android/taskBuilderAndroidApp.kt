@@ -23,7 +23,6 @@ import org.jetbrains.amper.tasks.jvm.JvmCompileTask
 import org.jetbrains.amper.tasks.modulesInScope
 import org.jetbrains.amper.util.BuildType
 import org.jetbrains.amper.util.BuildVariant
-import org.jetbrains.amper.util.apkVariants
 
 internal fun ProjectTasksBuilder.setupAndroidAppTasks() {
     allModules().alsoPlatforms(Platform.ANDROID)

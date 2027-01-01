@@ -5,6 +5,8 @@ It is not made or endorsed by JetBrains or the Kotlin Foundation.
 
 What was changed:
 - It builds Android apps without Gradle, also in variants of the app's own.
+  A variant can add an ending to the application ID, so that a device can have
+  it installed beside the others.
 - It checks Android apps with Android Lint.
 - It runs tests on an Android device or emulator, of an app or of a library.
 - It packages desktop apps as a DMG for macOS.

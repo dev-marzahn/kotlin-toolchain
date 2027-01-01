@@ -80,6 +80,25 @@ internal class AndroidVariantsTest : FrontendTestCaseBase(Path("testResources") 
     }
 
     @Test
+    fun `a variant adds its own ending to the application ID, or else that of the nearest variant it goes back to`() {
+        val app = readVariantsProject().module("app")
+
+        assertEquals(
+            mapOf(
+                "debug" to "com.example.app.debug",
+                "release" to "com.example.app",
+                "smoke" to "com.example.app.smoke",
+                "smokeOnDevice" to "com.example.app.on_device.v2",
+                "store" to "com.example.app.store",
+                "beta" to "com.example.app.store",
+                "unsigned" to "com.example.app.store",
+                "staging" to "com.example.app",
+            ),
+            app.androidVariants.associate { it.name to it.applicationId },
+        )
+    }
+
+    @Test
     fun `naming environment variables turns signing on unless it is disabled`() {
         val release = AndroidSigning.Environment(
             storeFile = "STORE_FILE",

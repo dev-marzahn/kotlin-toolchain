@@ -1,0 +1,14 @@
+product: android/app
+
+settings:
+  android:
+    applicationId: com.example.app
+
+variants:
+  debug:
+    applicationIdSuffix: .test
+  smoke:
+    basedOn: debug
+  nightly:
+    basedOn: release
+    applicationIdSuffix: .nightly

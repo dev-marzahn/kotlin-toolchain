@@ -1,0 +1,7 @@
+product: android/test
+testedApp: ../app-with-suffixes
+
+settings:
+  android:
+    applicationId: <![Error] The test APK would have the application ID `com.example.app.test`, which the tested app has in these variants: `debug`, `smoke`. A device cannot have both installed. Set `settings.android.applicationId` to another ID, for example `com.example.app.test.test`.!>com.example.app.test<!>
+    namespace: com.example.walk

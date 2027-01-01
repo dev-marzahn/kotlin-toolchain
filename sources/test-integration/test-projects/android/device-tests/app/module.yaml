@@ -8,6 +8,8 @@ settings:
     applicationId: com.example.greeter
 
 variants:
+  debug:
+    applicationIdSuffix: .debug
   smoke:
     basedOn: release
     signing: debug

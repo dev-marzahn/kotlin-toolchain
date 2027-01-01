@@ -1028,8 +1028,8 @@ testedApp: ../app
 
 ## `variants`
 
-The `variants` section adds variants to an `android/app` module, or changes the signing and the dependencies of `debug`
-and `release`, which always exist. Other product types and templates can't have this section.
+The `variants` section adds variants to an `android/app` module, or changes the application ID, the signing and the
+dependencies of `debug` and `release`, which always exist. Other product types and templates can't have this section.
 Read more in the [Android application](../user-guide/product-types/android-app.md#variants) guide.
 
 Each key is the name of a variant. A name:
@@ -1041,7 +1041,8 @@ Each key is the name of a variant. A name:
 
 | Attribute                   | Default                                  | Description |
 |-----------------------------|------------------------------------------|-------------|
-| `basedOn: string`           | (required for added variants)            | The variant whose build type and signing this one takes over: `debug`, `release` or another added variant. `debug` and `release` can't have it, and variants can't be based on each other in a circle. |
+| `basedOn: string`           | (required for added variants)            | The variant whose build type, signing and ending of the application ID this one takes over: `debug`, `release` or another added variant. `debug` and `release` can't have it, and variants can't be based on each other in a circle. |
+| `applicationIdSuffix: string` | (taken from the variant in `basedOn`, otherwise `""`) | The ending that this variant adds to `settings.android.applicationId`, exactly as written: a dot, a letter, and then any letters `a` to `z`, lowercase or uppercase, digits or underscores, once or more, for example `.debug` or `.internal.debug`. A variant's own ending replaces its base's. `""` gives it the application ID of the module. Read more in [Application ID of one variant](../user-guide/product-types/android-app.md#application-id-of-one-variant). |
 | `signing: object \| string` | (taken from the variant in `basedOn`)    | `debug` (short for `key: debug`) signs with the debug key of the machine. To sign with a keystore, use the attributes of [`settings.android.signing`](#settingsandroidsigning) instead. A variant's own `signing` replaces all of its base's: without `debug`, `environment` or `enabled: true`, the variant is unsigned, even if it sets `propertiesFile`. By default, `debug` is signed with the debug key and `release` as `settings.android.signing` says. |
 | `dependencies: list`        | (empty)                                  | The modules and libraries that only this variant depends on, with the notation, attributes and scopes of the module's [`dependencies`](#dependencies-and-test-dependencies). Read more in [Dependencies of one variant](../user-guide/product-types/android-app.md#dependencies-of-one-variant). |
 | `forbiddenDependencies: list` | (empty)                                | The modules and libraries that this variant must not contain. Read more in [Keeping a dependency out of a variant](../user-guide/product-types/android-app.md#keeping-a-dependency-out-of-a-variant). |
@@ -1052,6 +1053,8 @@ Example:
 
 ```yaml
 variants:
+  debug:
+    applicationIdSuffix: .debug
   release:
     forbiddenDependencies:
       - //demo

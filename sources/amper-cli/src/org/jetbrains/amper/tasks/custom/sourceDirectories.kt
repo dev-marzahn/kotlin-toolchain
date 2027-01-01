@@ -4,8 +4,8 @@ import org.jetbrains.amper.frontend.plugins.RequestedCompilation
 import org.jetbrains.amper.frontend.plugins.generated.ShadowPlatform
 import org.jetbrains.amper.frontend.plugins.generated.ShadowSourcesKind
 import org.jetbrains.amper.tasks.android.AndroidModuleFolders
+import org.jetbrains.amper.tasks.android.androidBuildVariants
 import org.jetbrains.amper.tasks.android.foldersOfVariant
-import org.jetbrains.amper.util.androidBuildVariants
 import java.nio.file.Path
 
 internal fun RequestedCompilation.sourceDirectories(kind: ShadowSourcesKind): List<Path> =
