@@ -14,6 +14,7 @@ import org.jetbrains.amper.cli.test.utils.getTaskOutputPath
 import org.jetbrains.amper.cli.test.utils.nativePlatformName
 import org.jetbrains.amper.cli.test.utils.readTelemetrySpans
 import org.jetbrains.amper.cli.test.utils.runSlowTest
+import org.jetbrains.amper.cli.test.utils.useNewestReadableJdk
 import org.jetbrains.amper.frontend.schema.MinVersions
 import org.jetbrains.amper.processes.ProcessInput
 import org.jetbrains.amper.system.info.Arch
@@ -32,6 +33,7 @@ import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
+import kotlin.io.path.div
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
 import kotlin.test.Test
@@ -76,7 +78,9 @@ class RunCommandTest : CliTestBase() {
 
     @Test
     fun `jvm hello world with highest supported JDK`() = runSlowTest {
-        val result = runCli(projectDir = testProject("jvm-custom-jdk-highest"), "run")
+        val projectDir = testProject("jvm-custom-jdk-highest")
+        (projectDir / "module.yaml").useNewestReadableJdk()
+        val result = runCli(projectDir = projectDir, "run")
         result.assertStdoutContains("Hello")
     }
 

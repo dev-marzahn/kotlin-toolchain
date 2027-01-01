@@ -3,32 +3,34 @@ import type { SlowTestClass } from "./slow-tests";
 
 export type CheckPlan = {
   scriptTests: string[];
+  builtModules: string[];
   testedModules: string[];
+  compiledOnly: { modules: string[]; classes: string[] };
+  leftOutModules: string[];
   leftOutClasses: string[];
-  keptTests: { modules: string[]; tests: string[] };
 };
 
-const rulesModule = "repository-restrictions";
 const scriptsFolder = "fork/";
 const everyScriptTest = "./fork";
-const slowClassesTest = "./fork/slow-tests.test.ts";
+const testsOfTheLists = ["./fork/slow-tests.test.ts", "./fork/last-modules.test.ts"];
 const integrationTestsFolder = "sources/test-integration/";
-const foldersOnlyTheRulesRead = [
-  ".github/",
-  ".idea/",
-  "ai-evals/",
-  "docs/",
-  "examples/",
-  scriptsFolder,
-  integrationTestsFolder,
+const rulesModule = "repository-restrictions";
+const cliModule = "sources/amper-cli";
+const modulesAlwaysTested = [rulesModule, cliModule];
+export const dependentsCompiledLast = [
+  { modulePath: `${integrationTestsFolder}amper-backend-test`, everyClass: "org.jetbrains.amper.backend.test.*" },
 ];
+export const modulesCompiledLast = [cliModule, ...dependentsCompiledLast.map(({ modulePath }) => modulePath)];
+const readersOfRootFiles = new Map([["libs.versions.toml", "build-sources/amper-distribution"]]);
 
 export function planEveryTest(modulePaths: string[]): CheckPlan {
   return {
     scriptTests: [everyScriptTest],
-    testedModules: moduleNames(fastModules(modulePaths)),
+    builtModules: moduleNames(modulePaths),
+    testedModules: moduleNames(modulePaths.filter((path) => !isIntegrationTest(path))),
+    compiledOnly: { modules: [], classes: [] },
+    leftOutModules: [],
     leftOutClasses: [],
-    keptTests: testsToKeep([]),
   };
 }
 
@@ -36,41 +38,54 @@ export function planCheck(
   changedFiles: string[],
   modulePaths: string[],
   slowTestClasses: SlowTestClass[],
+  changedModuleLimit: number,
 ): CheckPlan {
   const checkedFiles = changedFiles.filter((file) => !file.endsWith(".md"));
   if (checkedFiles.length === 0) {
-    return { scriptTests: [], testedModules: [], leftOutClasses: [], keptTests: testsToKeep([]) };
+    return {
+      scriptTests: [],
+      builtModules: [],
+      testedModules: [],
+      compiledOnly: { modules: [], classes: [] },
+      leftOutModules: [],
+      leftOutClasses: [],
+    };
   }
 
-  const hasChangeIn = (folder: string) => checkedFiles.some((file) => file.startsWith(folder));
-  const fastModulePaths = fastModules(modulePaths);
-  const affectedPaths = new Set(checkedFiles.flatMap((file) => modulesAffectedBy(file, fastModulePaths)));
+  const changedModules = modulesByChangedFiles(checkedFiles, modulePaths);
+  const furtherModules = changedModules.filter((path) => !isIntegrationTest(path) && !modulesAlwaysTested.includes(path));
+  const testedPaths = [...modulesAlwaysTested, ...furtherModules.slice(0, changedModuleLimit)];
+  const compiledOnly = dependentsCompiledLast.filter(({ modulePath }) => !testedPaths.includes(modulePath));
+  const leftOutClasses = slowTestClasses.filter(({ modulePath }) => testedPaths.includes(modulePath));
   return {
-    scriptTests: [hasChangeIn(scriptsFolder) ? everyScriptTest : slowClassesTest],
-    testedModules: moduleNames([rulesModule, ...affectedPaths]),
-    leftOutClasses: slowTestClasses.filter(({ modulePath }) => affectedPaths.has(modulePath)).map(({ name }) => name),
-    keptTests: testsToKeep(slowTestClasses.filter(({ modulePath }) => hasChangeIn(`${modulePath}/`))),
-  };
-}
-
-function testsToKeep(changedClasses: SlowTestClass[]): CheckPlan["keptTests"] {
-  return {
-    modules: moduleNames(changedClasses.map(({ modulePath }) => modulePath)),
-    tests: changedClasses.flatMap(({ name, keptTests }) => keptTests.map((test) => `${name}.${test}`)),
+    scriptTests: checkedFiles.some((file) => file.startsWith(scriptsFolder)) ? [everyScriptTest] : testsOfTheLists,
+    builtModules: moduleNames(modulePaths.filter((path) => !modulesCompiledLast.includes(path))),
+    testedModules: moduleNames(testedPaths),
+    compiledOnly: {
+      modules: moduleNames(compiledOnly.map(({ modulePath }) => modulePath)),
+      classes: compiledOnly.map(({ everyClass }) => everyClass),
+    },
+    leftOutModules: moduleNames(changedModules.filter((path) => !testedPaths.includes(path))),
+    leftOutClasses: leftOutClasses.map(({ name }) => name),
   };
 }
 
 function moduleNames(modulePaths: string[]): string[] {
-  return [...new Set(modulePaths.map((path) => basename(path)))];
+  return modulePaths.map((path) => basename(path));
 }
 
-function fastModules(modulePaths: string[]): string[] {
-  return modulePaths.filter((path) => !path.startsWith(integrationTestsFolder));
+function isIntegrationTest(modulePath: string): boolean {
+  return modulePath.startsWith(integrationTestsFolder);
 }
 
-function modulesAffectedBy(file: string, modulePaths: string[]): string[] {
-  if (foldersOnlyTheRulesRead.some((folder) => file.startsWith(folder))) return [];
+function modulesByChangedFiles(changedFiles: string[], modulePaths: string[]): string[] {
+  const holders = changedFiles.flatMap((file) => moduleOf(file, modulePaths) ?? []);
+  const filesPerModule = [...Map.groupBy(holders, (path) => path)];
+  return filesPerModule.sort(([, a], [, b]) => b.length - a.length).map(([path]) => path);
+}
+
+function moduleOf(file: string, modulePaths: string[]): string | undefined {
   const holders = modulePaths.filter((path) => file.startsWith(`${path}/`));
   const innermost = holders.sort((a, b) => b.length - a.length).at(0);
-  return innermost ? [innermost] : modulePaths;
+  return innermost ?? readersOfRootFiles.get(file);
 }

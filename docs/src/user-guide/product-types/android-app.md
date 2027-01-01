@@ -271,7 +271,8 @@ variants:
     signing: debug
 ```
 
-A variant takes over the build type and the signing of the variant it is based on:
+A variant takes over the build type, the signing and the
+[ending of the application ID](#application-id-of-one-variant) of the variant it is based on:
 
 | Based on  | Debuggable | [Code shrinking](#code-shrinking) | Signed with, unless the variant, or one it is based on, has its own `signing` |
 |-----------|------------|-----------------------------------|-------------------------------------------------------------------------------|
@@ -280,8 +281,6 @@ A variant takes over the build type and the signing of the variant it is based o
 
 It takes over nothing else: [dependencies](#dependencies-of-one-variant), [folders](#folders-of-one-variant) and
 [forbidden dependencies](#keeping-a-dependency-out-of-a-variant) belong only to the variant that has them.
-
-All variants have the module's application ID, so a device can have only one of them installed at a time.
 
 To sign a variant with a keystore of its own, give it a properties file of its own, with the same property names as
 `keystore.properties` (`storeFile`, `storePassword`, `keyAlias` and `keyPassword`):
@@ -310,6 +309,42 @@ Only `release` and the variants that go back to it can be packaged as an AAB.
 
 See the [`variants` reference](../../reference/module.md#variants) for the rules for names, and
 [Choosing a variant](../../cli/index.md#choosing-a-variant) for what `-v` does in the other modules of the project.
+
+### Application ID of one variant
+
+A device can have several variants installed at a time if each has its own application ID. Give a variant an ending, which
+is added to the application ID of the module:
+
+```yaml title="android-app/module.yaml"
+settings:
+  android:
+    applicationId: com.example.myapp
+
+variants:
+  debug:
+    applicationIdSuffix: .debug # com.example.myapp.debug
+  staging:
+    basedOn: debug              # com.example.myapp.debug
+  demo:
+    basedOn: debug
+    applicationIdSuffix: .demo  # com.example.myapp.demo
+  plain:
+    basedOn: debug
+    applicationIdSuffix: ""     # com.example.myapp
+```
+
+A variant without an ending of its own takes over that of the variant it is based on. Its own ending replaces the one it
+would take over. The ending is added exactly as written, so start it with a dot.
+
+The [namespace](../../reference/module.md#settingsandroid) is the same in every variant, also if it defaults to the
+`applicationId`. In `AndroidManifest.xml`, `${applicationId}` stands for the application ID of the variant. Use it for
+names that only one installed application can have, such as the authority of a provider:
+
+```xml
+<provider android:name=".NotesProvider" android:authorities="${applicationId}.notes" />
+```
+
+If the module has a `google-services.json`, it needs a [client for each application ID](#google-services-and-firebase).
 
 ### Dependencies of one variant
 
@@ -578,3 +613,7 @@ product, next to `module.yaml`.
 ```
 
 This file will be found and consumed automatically.
+
+It needs a client for the application ID of every variant that you build. If a variant has an
+[application ID of its own](#application-id-of-one-variant), add an Android app with that ID to your Firebase project and
+download the file again. Without a matching client, the build of the variant fails and names the missing ID.

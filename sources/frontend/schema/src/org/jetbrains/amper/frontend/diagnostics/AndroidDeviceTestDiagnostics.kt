@@ -5,7 +5,6 @@ import org.jetbrains.amper.frontend.LocalModuleDependency
 import org.jetbrains.amper.frontend.aomBuilder.dependenciesInAnyAndroidVariant
 import org.jetbrains.amper.frontend.asBuildProblemSource
 import org.jetbrains.amper.frontend.reportBundleError
-import org.jetbrains.amper.frontend.schema.AndroidSettings
 import org.jetbrains.amper.frontend.schema.ProductType
 import org.jetbrains.amper.frontend.schema.testApplicationId
 import org.jetbrains.amper.frontend.types.generated.*
@@ -32,21 +31,21 @@ object AndroidTestedAppInDependenciesFactory : AomSingleModuleDiagnosticFactory 
 
 object AndroidTestApplicationIdFactory : AomSingleModuleDiagnosticFactory {
     override fun analyze(module: AmperModule, problemReporter: ProblemReporter) {
-        val testedApplicationId = module.testedApp?.androidSettings?.applicationId ?: return
-        val settings = module.androidSettings
-        if (settings.testApplicationId(module) != testedApplicationId) return
+        val testedApp = module.testedApp ?: return
+        val settings = module.fragments.first { !it.isTest }.settings.android
+        val testApplicationId = settings.testApplicationId(module)
+        val variantsWithSameId = testedApp.androidVariants.filter { it.applicationId == testApplicationId }
+        if (variantsWithSameId.isEmpty()) return
 
         val origin = if (settings.applicationId == null) settings.namespaceDelegate else settings.applicationIdDelegate
         problemReporter.reportBundleError(
             source = origin.asBuildProblemSource(),
             diagnosticId = FrontendDiagnosticId.AndroidTestApplicationIdOfTestedApp,
             messageKey = "android.test.application.id.of.tested.app",
-            testedApplicationId,
+            testApplicationId,
+            variantsWithSameId.joinToString { "`${it.name}`" },
         )
     }
-
-    private val AmperModule.androidSettings: AndroidSettings
-        get() = fragments.first { !it.isTest }.settings.android
 }
 
 object AndroidTestSourcesInTestFolderFactory : AomSingleModuleDiagnosticFactory {

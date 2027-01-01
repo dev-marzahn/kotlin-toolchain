@@ -5,7 +5,6 @@ import org.jetbrains.amper.engine.TaskDependencyBuilder
 import org.jetbrains.amper.frontend.Platform
 import org.jetbrains.amper.frontend.schema.ProductType
 import org.jetbrains.amper.tasks.ProjectTasksBuilder
-import org.jetbrains.amper.util.apkVariants
 
 internal fun ProjectTasksBuilder.setupAndroidDeviceTestTasks() {
     val oneRunAtATime = Mutex()
@@ -13,20 +12,17 @@ internal fun ProjectTasksBuilder.setupAndroidDeviceTestTasks() {
         .filterModuleType { it == ProductType.ANDROID_TEST }
         .withEach {
             module.apkVariants.forEach { variant ->
-                val testedApp = module.testedApp?.let { tested ->
-                    AndroidApp(tested, tested.apkVariants.single { it.name == variant.name })
-                }
-                registerDeviceTestTask(AndroidApp(module, variant), testedApp, oneRunAtATime)
+                registerDeviceTestTask(AndroidApp(module, variant), oneRunAtATime)
             }
         }
 }
 
-private fun ProjectTasksBuilder.registerDeviceTestTask(testApp: AndroidApp, testedApp: AndroidApp?, oneRunAtATime: Mutex) {
+private fun ProjectTasksBuilder.registerDeviceTestTask(testApp: AndroidApp, oneRunAtATime: Mutex) {
     tasks.registerTask {
         AndroidDeviceTestTask(
             taskName = AndroidDeviceTestTask.Name(testApp.compilation),
             testApp = builtApp(testApp),
-            testedApp = testedApp?.let { builtApp(it) },
+            testedApp = testApp.testedApp?.let { builtApp(it) },
             runSettings = runSettings,
             buildOutputRoot = context.buildOutputRoot,
             oneRunAtATime = oneRunAtATime,

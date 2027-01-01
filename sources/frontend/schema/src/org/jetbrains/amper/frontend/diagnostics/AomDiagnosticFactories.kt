@@ -19,6 +19,7 @@ val AomSingleModuleDiagnosticFactories: List<AomSingleModuleDiagnosticFactory> =
     AndroidTestApplicationIdFactory,
     AndroidTestSourcesInTestFolderFactory,
     AndroidTestedAppInDependenciesFactory,
+    AndroidVariantApplicationIdSuffixFactory,
     AndroidVariantBaseFactory,
     AndroidVariantNameFactory,
     AndroidVariantSigningFactory,

@@ -17,7 +17,7 @@ import kotlin.test.assertEquals
 class AndroidVariantsTest : CliTestBase() {
 
     @Test
-    fun `each variant has its own key, code, manifest and resources, and a demo module only where it names one`() = runSlowTest {
+    fun `each variant has its own application ID, key, code, manifest and resources, and a demo module only where it names one`() = runSlowTest {
         val projectDir = testProject("android/variants")
         createReleaseKey(projectDir / "app")
 
@@ -31,6 +31,7 @@ class AndroidVariantsTest : CliTestBase() {
         assertEquals(
             mapOf(
                 "Debug" to BuiltApk(
+                    applicationId = "com.example.variants.debug",
                     isDebuggable = true,
                     isShrunk = false,
                     signer = "Android Debug",
@@ -40,6 +41,7 @@ class AndroidVariantsTest : CliTestBase() {
                     hasDemoData = true,
                 ),
                 "Release" to BuiltApk(
+                    applicationId = "com.example.variants",
                     isDebuggable = false,
                     isShrunk = true,
                     signer = "Release",
@@ -49,6 +51,7 @@ class AndroidVariantsTest : CliTestBase() {
                     hasDemoData = false,
                 ),
                 "Smoke" to BuiltApk(
+                    applicationId = "com.example.variants",
                     isDebuggable = false,
                     isShrunk = true,
                     signer = "Android Debug",
@@ -63,6 +66,7 @@ class AndroidVariantsTest : CliTestBase() {
     }
 
     private data class BuiltApk(
+        val applicationId: String,
         val isDebuggable: Boolean,
         val isShrunk: Boolean,
         val signer: String,
@@ -76,6 +80,7 @@ class AndroidVariantsTest : CliTestBase() {
         val description = describeApk(apk)
         val dexFiles = dexFilesOf(apk)
         return BuiltApk(
+            applicationId = description.valuesOf("package: name='").single().substringBefore('\''),
             isDebuggable = "application-debuggable" in description,
             isShrunk = dexFiles.none { dex -> dex.classes.any { it.type == "Lcom/example/variants/Unused;" } },
             signer = signerOf(apk),

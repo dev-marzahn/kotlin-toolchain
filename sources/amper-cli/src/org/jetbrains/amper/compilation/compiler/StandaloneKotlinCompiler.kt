@@ -50,6 +50,7 @@ internal class StandaloneKotlinCompiler(
     private val home: Path,
     private val sourceExtensions: Set<String>,
     private val supportedPlugins: SupportedCompilerPlugins,
+    private val readableJdks: ReadableJdks,
     val generatesAbi: Boolean,
 ) {
     val compilesIncrementally: Boolean
@@ -67,6 +68,7 @@ internal class StandaloneKotlinCompiler(
         arguments: List<String>,
         incrementalState: KotlinIncrementalState?,
     ) {
+        readableJdks.requireReadable(jdk, moduleName)
         val outputListener = ProblemReportingCompilerOutputListener(
             reporter = problemReporter,
             moduleName = moduleName,
@@ -132,6 +134,7 @@ internal class StandaloneKotlinCompiler(
                 home = home,
                 sourceExtensions = ["kt"],
                 supportedPlugins = SupportedCompilerPlugins(standalonePluginIds),
+                readableJdks = ReadableJdks.OfReleasedCompiler,
                 generatesAbi = false,
             )
         }

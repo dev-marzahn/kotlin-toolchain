@@ -21,6 +21,7 @@ import org.jetbrains.amper.tasks.ResolveExternalDependenciesTask
 import org.jetbrains.amper.tasks.TaskResult
 import org.jetbrains.amper.tasks.android.GetAndroidPlatformJarTask
 import org.jetbrains.amper.tasks.android.TransformAarExternalDependenciesTask
+import org.jetbrains.amper.tasks.android.androidBuildVariants
 import org.jetbrains.amper.tasks.compilationTaskNameFor
 import org.jetbrains.amper.tasks.dependencyCompileTaskNameFor
 import org.jetbrains.amper.tasks.jvm.JvmCompileTask
@@ -29,7 +30,6 @@ import org.jetbrains.amper.tasks.jvm.ProvideJdkTask
 import org.jetbrains.amper.tasks.modulesInScope
 import org.jetbrains.amper.tasks.native.ProvideKotlinNativeCompilerTask
 import org.jetbrains.amper.util.BuildVariant
-import org.jetbrains.amper.util.androidBuildVariants
 
 fun ProjectTasksBuilder.setupKspTasks() {
     val kspCompilations = allModules()
