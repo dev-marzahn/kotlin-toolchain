@@ -26,6 +26,7 @@ dependencies:
   - //sources/libraries/concurrency
   - //sources/libraries/stdlib-extended
   - //sources/libraries/system-info
+  - $kotlin.serialization.json
   - $libs.apacheCommons.compress
   - $libs.bouncycastle.bcpg
   - $libs.ktor.client.java: runtime-only
@@ -34,3 +35,7 @@ dependencies:
 test-dependencies:
   - //sources/test-base
   - $libs.junit.jupiter.params
+
+settings:
+  kotlin:
+    serialization: enabled

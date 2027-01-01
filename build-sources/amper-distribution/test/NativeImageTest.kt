@@ -76,7 +76,7 @@ class NativeImageTest {
     }
 
     private fun nativeImage(purpose: BuildPurpose = BuildPurpose.Version) = NativeImage(
-        purpose = purpose,
+        settings = NativeBuildSettings(purpose),
         mainClass = "MainKt",
         classpath = [tempDir / "main.jar"],
         configurationDir = (tempDir / "native-image").createDirectories(),

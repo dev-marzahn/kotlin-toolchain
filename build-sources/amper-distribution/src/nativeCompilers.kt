@@ -10,10 +10,16 @@ import kotlin.io.path.div
 internal const val kotlinCompilerName = "kotlin-compiler"
 internal const val konanCompilerName = "konan-compiler"
 
-private val preservedPsiPackages = listOf(
-    "org.jetbrains.kotlin.com.intellij.lang.*",
-    "org.jetbrains.kotlin.com.intellij.psi.*",
-)
+private val packagesOfPsiServicesAndListeners = [
+    "org.jetbrains.kotlin.com.intellij.psi",
+    "org.jetbrains.kotlin.com.intellij.psi.codeStyle",
+    "org.jetbrains.kotlin.com.intellij.psi.compiled",
+    "org.jetbrains.kotlin.com.intellij.psi.controlFlow",
+    "org.jetbrains.kotlin.com.intellij.psi.impl",
+    "org.jetbrains.kotlin.com.intellij.psi.impl.java.stubs",
+    "org.jetbrains.kotlin.com.intellij.psi.impl.smartPointers",
+    "org.jetbrains.kotlin.com.intellij.psi.util",
+]
 
 private val preservedInteropPackages = listOf(
     "clang",
@@ -38,7 +44,7 @@ private val compilerOptions = listOf(
 
 @TaskAction
 fun buildNativeCompiler(
-    @Input purposeFile: Path,
+    @Input settingsFile: Path,
     @Input classpath: Classpath,
     @Input configurationDir: Path,
     @Input finishedCompilersDir: Path,
@@ -48,11 +54,11 @@ fun buildNativeCompiler(
     finishedCompilersDir.copyToRecursively(target = compilersDir, followLinks = false, overwrite = false)
 
     NativeImage(
-        purpose = readBuildPurpose(purposeFile),
+        settings = readNativeBuildSettings(settingsFile),
         mainClass = "org.jetbrains.amper.nativecompiler.MainKt",
         classpath = classpath.resolvedFiles,
         configurationDir = configurationDir,
-        preservedPackages = preservedPsiPackages,
+        preservedPackages = packagesOfPsiServicesAndListeners,
         classesInitializedAtBuildTime = classesInitializedAtBuildTime,
         options = compilerOptions + listOf(
             "--add-modules=jdk.compiler",
@@ -64,7 +70,7 @@ fun buildNativeCompiler(
 
 @TaskAction
 fun buildKonanCompiler(
-    @Input purposeFile: Path,
+    @Input settingsFile: Path,
     @Input konanPartsDir: Path,
     @Input pluginsClasspath: Classpath,
     @Input configurationDir: Path,
@@ -74,19 +80,19 @@ fun buildKonanCompiler(
     compilersDir.clean()
 
     NativeImage(
-        purpose = readBuildPurpose(purposeFile),
+        settings = readNativeBuildSettings(settingsFile),
         mainClass = "org.jetbrains.kotlin.cli.utilities.MainKt",
         classpath = listOf(KonanParts(konanPartsDir).compilerJar) + pluginsClasspath.resolvedFiles,
         configurationDir = configurationDir,
         sharedMetadataDirs = listOf(sharedMetadataDir),
-        preservedPackages = preservedPsiPackages + preservedInteropPackages +
+        preservedPackages = packagesOfPsiServicesAndListeners + preservedInteropPackages +
                 "org.jetbrains.kotlin.cli.common.arguments",
         classesInitializedAtBuildTime = classesInitializedAtBuildTime,
         options = compilerOptions,
     ).addCompilerTo(compilersDir, konanCompilerName)
 }
 
-private fun NativeImage.addCompilerTo(compilersDir: Path, name: String) = when (purpose) {
+private fun NativeImage.addCompilerTo(compilersDir: Path, name: String) = when (settings.purpose) {
     BuildPurpose.Development -> takeFromSharedFolderOrBuild(name, targetDir = compilersDir / name)
     BuildPurpose.Version -> takeFromLastVersionOrBuild(name, compilersDir)
 }
