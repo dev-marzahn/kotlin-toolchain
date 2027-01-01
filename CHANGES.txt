@@ -16,6 +16,8 @@ What was changed:
   catalog or from the project's own.
 - It checks the signatures of dependencies with the public keys that a project
   keeps in its trusted-keys folder, and refuses files that don't match.
+- It stops a build before compiling, and says why, when a library that it adds
+  itself, such as the Kotlin standard library, can't be downloaded.
 - It can ship the CLI and the Kotlin, Java and Kotlin/Native compilers as
   native executables. The CLI hands over to the JVM for the work that needs one,
   such as Maven plugins.

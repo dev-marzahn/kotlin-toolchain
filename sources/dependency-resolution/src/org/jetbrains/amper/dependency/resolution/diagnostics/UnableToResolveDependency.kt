@@ -29,10 +29,11 @@ class UnableToResolveDependency(
     override val severity: Severity =
         if (resolutionLevel == ResolutionLevel.NETWORK) Severity.ERROR else Severity.WARNING
 
-    override val details: @Nls String
-        get() = buildString {
-            super.details?.let(::appendLine)
-            appendLine(DependencyResolutionBundle.message("unable.to.resolve.dependency.repositories.header"))
-            append(repositoryUrls.joinToString(separator = "\n") { "  - $it" })
-        }
+    override val details: @Nls String?
+        get() = listOfNotNull(
+            super.details,
+            repositoryList(DependencyResolutionBundle.message("unable.to.resolve.dependency.repositories.header"), repositoryUrls),
+        ).joinToString("\n").ifEmpty { null }
+
+    override val cacheable: Boolean get() = false
 }
