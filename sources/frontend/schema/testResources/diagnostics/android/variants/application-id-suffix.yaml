@@ -1,0 +1,29 @@
+product: android/app
+
+settings:
+  android:
+    applicationId: com.example.app
+
+variants:
+  debug:
+    applicationIdSuffix: <![Error] The build adds the ending to the application ID exactly as written, without the dot that Gradle adds by itself. Write `.debug`.!>debug<!>
+  release:
+    applicationIdSuffix: ""
+  twoParts:
+    basedOn: release
+    applicationIdSuffix: .internal.Debug_2
+  missingDot:
+    basedOn: release
+    applicationIdSuffix: <![Error] The build adds the ending to the application ID exactly as written, without the dot that Gradle adds by itself. Write `.internal.debug`.!>internal.debug<!>
+  digitFirst:
+    basedOn: release
+    applicationIdSuffix: <![Error] An application ID cannot end with `.2nd`. Write a dot, a letter and then any letters from a to z, lowercase or uppercase, digits or underscores, once or more, for example `.debug` or `.internal.debug`.!>.2nd<!>
+  hyphen:
+    basedOn: release
+    applicationIdSuffix: <![Error] An application ID cannot end with `.pre-release`. Write a dot, a letter and then any letters from a to z, lowercase or uppercase, digits or underscores, once or more, for example `.debug` or `.internal.debug`.!>.pre-release<!>
+  emptyPart:
+    basedOn: release
+    applicationIdSuffix: <![Error] An application ID cannot end with `.internal.`. Write a dot, a letter and then any letters from a to z, lowercase or uppercase, digits or underscores, once or more, for example `.debug` or `.internal.debug`.!>.internal.<!>
+  blank:
+    basedOn: release
+    applicationIdSuffix: <![Error] An application ID cannot end with ` `. Write a dot, a letter and then any letters from a to z, lowercase or uppercase, digits or underscores, once or more, for example `.debug` or `.internal.debug`.!>" "<!>

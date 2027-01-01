@@ -39,6 +39,7 @@ internal fun DefaultModule.buildAndroidVariants(resolveDependency: (Dependency) 
     val builder = AndroidVariantBuilder(
         described = commonModuleNode.describedAndroidVariants,
         moduleDir = source.moduleDir,
+        moduleApplicationId = appFragment.settings.android.applicationId,
         releaseSigning = appFragment.settings.android.signing,
         resolveDependency = resolveDependency,
     )
@@ -48,6 +49,7 @@ internal fun DefaultModule.buildAndroidVariants(resolveDependency: (Dependency) 
 private class AndroidVariantBuilder(
     private val described: Map<String, AndroidVariantSettings>,
     private val moduleDir: Path,
+    private val moduleApplicationId: String?,
     private val releaseSigning: AndroidSigningSettings,
     private val resolveDependency: (Dependency) -> Notation?,
 ) {
@@ -60,6 +62,7 @@ private class AndroidVariantBuilder(
         return AndroidVariant(
             name = name,
             buildType = buildType,
+            applicationId = moduleApplicationId?.plus(applicationIdSuffix(lineage)),
             dependencies = settings?.dependencies.orEmpty().mapNotNull(resolveDependency),
             forbiddenDependencies = settings?.forbiddenDependencies.orEmpty().mapNotNull(resolveDependency),
             signing = lineage.firstNotNullOfOrNull { described[it]?.signing }?.toVariantSigning()
@@ -72,6 +75,9 @@ private class AndroidVariantBuilder(
         val base = described.baseOf(variant)
         return if (base == null || base in lineage) lineage else lineage(base, lineage)
     }
+
+    private fun applicationIdSuffix(lineage: List<String>): String =
+        lineage.firstNotNullOfOrNull { described[it]?.applicationIdSuffix }.orEmpty()
 
     private fun defaultSigning(buildType: BuildType): AndroidSigning = when (buildType) {
         BuildType.Debug -> AndroidSigning.DebugKey

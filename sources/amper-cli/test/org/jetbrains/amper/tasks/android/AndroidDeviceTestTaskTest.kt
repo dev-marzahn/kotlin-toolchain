@@ -11,7 +11,6 @@ import org.jetbrains.amper.events.sink.OperationEventSink
 import org.jetbrains.amper.tasks.AllRunSettings
 import org.jetbrains.amper.testevents.TestFinished
 import org.jetbrains.amper.testevents.TestStarted
-import org.jetbrains.amper.util.apkVariants
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.condition.EnabledOnOs
 import org.junit.jupiter.api.condition.OS

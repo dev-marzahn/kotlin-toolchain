@@ -24,6 +24,7 @@ enum class FrontendDiagnosticId : DiagnosticId {
     AndroidTestedAppInDependencies,
     AndroidTestedAppIsNoApp,
     AndroidTestedAppMissing,
+    AndroidVariantApplicationIdSuffixInvalid,
     AndroidVariantBaseLoop,
     AndroidVariantBaseMissing,
     AndroidVariantBaseNotAllowed,

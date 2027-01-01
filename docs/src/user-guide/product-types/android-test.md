@@ -54,6 +54,10 @@ class WalkTest {
 }
 ```
 
+Open the application by the ID of the variant that you test. If that variant has an
+[ending of its own](android-app.md#application-id-of-one-variant), such as `.debug`, the ID here is
+`com.example.greeter.debug`.
+
 The tests run in a process of their own and can't use the application's classes, so the application can't be in
 `dependencies` too.
 
@@ -77,8 +81,8 @@ settings:
 ## Contents of the test APK
 
 The module is built into an APK of its own, which is debuggable, signed with the debug key of your machine and not shrunk.
-Its application ID is `settings.android.applicationId` or, without one, the namespace. It must differ from the tested
-application's.
+Its application ID is `settings.android.applicationId` or, without one, the namespace. It must differ from
+the application ID of every variant of the tested application.
 
 | From                     | In the APK                                                                                                      |
 |--------------------------|-----------------------------------------------------------------------------------------------------------------|

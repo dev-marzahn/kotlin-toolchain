@@ -141,6 +141,33 @@ object AndroidVariantBaseFactory : AomSingleModuleDiagnosticFactory {
     }
 }
 
+object AndroidVariantApplicationIdSuffixFactory : AomSingleModuleDiagnosticFactory {
+    private val validSuffix = Regex("""(\.[a-zA-Z][a-zA-Z0-9_]*)*""")
+
+    override fun analyze(module: AmperModule, problemReporter: ProblemReporter) {
+        if (module.type != ProductType.ANDROID_APP) return
+
+        module.commonModuleNode.variants.orEmpty().values.forEach { problemReporter.checkSuffix(it) }
+    }
+
+    private fun ProblemReporter.checkSuffix(settings: AndroidVariantSettings) {
+        val suffix = settings.applicationIdSuffix ?: return
+        if (validSuffix.matches(suffix)) return
+
+        val lacksOnlyTheDot = validSuffix.matches(".$suffix")
+        reportBundleError(
+            source = settings.applicationIdSuffixDelegate.asBuildProblemSource(),
+            diagnosticId = FrontendDiagnosticId.AndroidVariantApplicationIdSuffixInvalid,
+            messageKey = if (lacksOnlyTheDot) {
+                "android.variant.application.id.suffix.without.dot"
+            } else {
+                "android.variant.application.id.suffix.invalid"
+            },
+            suffix,
+        )
+    }
+}
+
 object AndroidVariantSigningFactory : AomSingleModuleDiagnosticFactory {
     override fun analyze(module: AmperModule, problemReporter: ProblemReporter) {
         if (module.type != ProductType.ANDROID_APP) return

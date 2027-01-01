@@ -33,7 +33,7 @@ class AndroidDeviceTestsTest : CliTestBase() {
                 signer = "Android Debug",
                 testedProcess = "com.example.walk",
                 permissions = setOf("android.permission.INTERNET"),
-                visibleApps = setOf("com.example.greeter"),
+                visibleApps = setOf("com.example.greeter.debug"),
                 classes = setOf(WALK_TEST),
             ),
             inspectApk(result.apkOf("walk", "Debug")),

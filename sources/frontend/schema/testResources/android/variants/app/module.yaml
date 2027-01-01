@@ -9,6 +9,7 @@ settings:
 
 variants:
   debug:
+    applicationIdSuffix: .debug
     dependencies:
       - ../demo
       - com.example:inspector:1.0: runtime-only
@@ -19,14 +20,17 @@ variants:
       - $libs.leaks
   smoke:
     basedOn: release
+    applicationIdSuffix: .smoke
     signing: debug
     dependencies:
       - ../demo
       - $libs.leaks
   smokeOnDevice:
     basedOn: smoke
+    applicationIdSuffix: .on_device.v2
   store:
     basedOn: release
+    applicationIdSuffix: .store
   beta:
     basedOn: store
     signing:
@@ -38,3 +42,4 @@ variants:
       enabled: false
   staging:
     basedOn: debug
+    applicationIdSuffix: ""
