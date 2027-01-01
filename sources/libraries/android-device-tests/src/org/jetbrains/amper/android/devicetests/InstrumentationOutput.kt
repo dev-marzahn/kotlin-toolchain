@@ -12,7 +12,10 @@ private const val END_CODE = "INSTRUMENTATION_CODE: "
 private const val ENDED_NORMALLY = "-1"
 private const val RUNNER_SUMMARY = "stream"
 
-internal class InstrumentationOutput(private val onEvent: (TestEvent) -> Unit) : ProcessOutputListener {
+internal class InstrumentationOutput(
+    private val firstTest: TestId? = null,
+    private val onEvent: (TestEvent) -> Unit = {},
+) : ProcessOutputListener {
 
     private val values = mutableMapOf<String, String>()
     private var lastKey: String? = null
@@ -105,7 +108,7 @@ internal class InstrumentationOutput(private val onEvent: (TestEvent) -> Unit) :
         if (interruption != null && interruptedTest != null) {
             finish(interruptedTest.test, TestStatus.Error(interruption.message))
         }
-        return TestRun(results.toList(), interruption ?: verdict())
+        return TestRun(results.toList(), interruption ?: results.verdict())
     }
 
     private fun interruption(serialNumber: String, deviceIsLost: Boolean): RunFailure? = when {
@@ -129,6 +132,7 @@ internal class InstrumentationOutput(private val onEvent: (TestEvent) -> Unit) :
         val interruptedTest = running?.test ?: results.lastOrNull { it.status is TestStatus.Error }?.test
         return when {
             interruptedTest != null -> "while $interruptedTest was running"
+            results.isEmpty() && firstTest != null -> "before $firstTest started"
             results.isEmpty() -> "before the first test"
             else -> "after ${results.last().test}"
         }
@@ -140,22 +144,6 @@ internal class InstrumentationOutput(private val onEvent: (TestEvent) -> Unit) :
             .filter { it.isNotEmpty() }
             .distinct()
             .joinToString("") { "\n$it" }
-
-    private fun verdict(): RunFailure? {
-        val failed = results.filter { it.status is TestStatus.Failed }
-        return when {
-            failed.isNotEmpty() -> RunFailure(
-                Reason.TestsFailed,
-                "${failed.size} of ${results.size} tests failed:\n${failed.joinToString("\n") { "- ${it.test}" }}",
-            )
-            results.isEmpty() -> RunFailure(Reason.NoTestRan, "No test ran: there is none, or none matches the selection.")
-            results.all { it.status is TestStatus.Skipped } -> RunFailure(
-                Reason.NoTestRan,
-                "No test ran: every selected test was skipped by an assumption or @Ignore.",
-            )
-            else -> null
-        }
-    }
 }
 
 private class RunningTest(val test: TestId, val startedAt: TimeMark)

@@ -22,6 +22,7 @@ import kotlin.io.path.createDirectories
 import kotlin.io.path.div
 import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.name
+import kotlin.io.path.readLines
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
 import kotlin.test.Test
@@ -103,12 +104,27 @@ class AndroidDeviceTestTaskTest {
         assertEquals([], reports.listDirectoryEntries())
     }
 
+    @Test
+    fun `the settings of the module decide on the runner and on a process per test`() = runBlocking {
+        assertThrows<UserReadableError> {
+            runDeviceTests(
+                devices = "phone\tdevice",
+                deviceTestSettings = "{ runner: com.example.walk.OwnRunner, processPerTest: true }",
+            )
+        }
+
+        val [listing, run] = (tempDir / "platform-tools/calls").readLines().filter { "am instrument" in it }
+        assertContains(listing, "-e log 'true' 'com.example.walk/com.example.walk.OwnRunner'")
+        assertContains(run, "-e class 'com.example.walk.WalkTest'")
+    }
+
     private suspend fun runDeviceTests(
         devices: String,
         instrumentation: String = ONE_FAILED_TEST,
         eventSink: OperationEventSink = NoopEventSink,
+        deviceTestSettings: String = "{}",
     ) {
-        val walk = walkModule()
+        val walk = walkModule(deviceTestSettings)
         val testApp = AndroidApp(walk, walk.apkVariants.single())
         val dependencies = ProvidedDependencies()
         val task = AndroidDeviceTestTask(
@@ -132,7 +148,7 @@ class AndroidDeviceTestTaskTest {
         val _ = context(testExecutionContext(dependencies.results, eventSink)) { task.run() }
     }
 
-    private suspend fun walkModule() = AndroidTestProject(tempDir).run {
+    private suspend fun walkModule(deviceTestSettings: String) = AndroidTestProject(tempDir).run {
         write("project.yaml", "modules: [ walk ]")
         write(
             "walk/module.yaml",
@@ -141,6 +157,7 @@ class AndroidDeviceTestTaskTest {
             settings:
               android:
                 namespace: com.example.walk
+                deviceTests: $deviceTestSettings
             """,
         )
         modules().single()
@@ -154,6 +171,7 @@ class AndroidDeviceTestTaskTest {
         adb.writeText(
             """
             |#!/bin/sh
+            |echo "$*" >> '$platformTools/calls'
             |case "$*" in
             |  devices) cat '$platformTools/devices' ;;
             |  *"am instrument"*) cat '$platformTools/instrumentation' ;;

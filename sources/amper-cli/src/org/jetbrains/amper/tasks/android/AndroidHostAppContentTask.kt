@@ -36,7 +36,10 @@ internal class AndroidHostAppContentTask(
                         "'${hostApp.module.userReadableName}', which already has these files:\n" +
                         duplicates.sorted().joinToString("\n") { "  - $it" } +
                         "\nRename or remove them in the tests. To leave out Java resources of a library, add them to " +
-                        "'settings.android.resourcePackaging.excludes' of the tests."
+                        "'settings.android.resourcePackaging.excludes' of the tests. If a native library or an asset comes " +
+                        "from a library that only the tests use, add that library to 'variants.debug.dependencies' of " +
+                        "'${hostApp.module.userReadableName}', so that only the app packages it. If the build then reports " +
+                        "different native libraries for one path, choose versions of the libraries that contain the same one."
             )
         }
         return EmptyTaskResult

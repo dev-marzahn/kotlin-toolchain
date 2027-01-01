@@ -10,6 +10,7 @@ import org.jetbrains.amper.android.devicetests.Adb
 import org.jetbrains.amper.android.devicetests.AndroidDeviceTestsException
 import org.jetbrains.amper.android.devicetests.InstallableApp
 import org.jetbrains.amper.android.devicetests.TestRun
+import org.jetbrains.amper.android.devicetests.TestSetup
 import org.jetbrains.amper.android.devicetests.writeJUnitReport
 import org.jetbrains.amper.cli.context.AmperBuildOutputRoot
 import org.jetbrains.amper.cli.logging.infoNoConsole
@@ -24,6 +25,7 @@ import org.jetbrains.amper.engine.TestTask
 import org.jetbrains.amper.engine.result
 import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.frontend.Platform
+import org.jetbrains.amper.frontend.schema.AndroidDeviceTestSettings
 import org.jetbrains.amper.stdlib.io.path.clean
 import org.jetbrains.amper.system.info.OsFamily
 import org.jetbrains.amper.tasks.AndroidDeviceTestRunSettings
@@ -82,6 +84,7 @@ internal class AndroidDeviceTestTask(
                 testApp = testApp.toInstallableApp(),
                 testedApp = testedApp?.toInstallableApp(),
                 selection = runSettings.testFilters.toDeviceTestSelection(),
+                setup = testApp.app.settings.deviceTests.toTestSetup(),
                 onEvent = reporter::report,
             )
         }
@@ -101,3 +104,6 @@ internal class AndroidDeviceTestTask(
         operationMoniker = "testing",
     )
 }
+
+private fun AndroidDeviceTestSettings.toTestSetup() =
+    TestSetup(runner = runner, insideTestedApp = insideApp, processPerTest = processPerTest)

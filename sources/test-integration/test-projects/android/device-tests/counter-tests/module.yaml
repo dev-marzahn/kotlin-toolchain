@@ -12,3 +12,4 @@ settings:
     deviceTests:
       insideApp: true
       runner: com.example.counter.tests.CounterTestRunner
+      processPerTest: true
