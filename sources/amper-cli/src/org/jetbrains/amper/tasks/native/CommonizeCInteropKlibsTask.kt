@@ -4,13 +4,13 @@
 
 package org.jetbrains.amper.tasks.native
 
+import org.jetbrains.amper.CliReportingMavenResolver
 import org.jetbrains.amper.ProcessRunner
 import org.jetbrains.amper.cli.context.AmperBuildOutputRoot
 import org.jetbrains.amper.cli.context.AmperProjectTempRoot
 import org.jetbrains.amper.cli.userReadableError
 import org.jetbrains.amper.compilation.KotlinArtifactsDownloader
 import org.jetbrains.amper.compilation.KotlinNativeCompiler
-import org.jetbrains.amper.core.AmperUserCacheRoot
 import org.jetbrains.amper.engine.ExecutionPool
 import org.jetbrains.amper.engine.GenerateKlibsForIdeTask
 import org.jetbrains.amper.engine.ModuleTaskName
@@ -68,7 +68,7 @@ import kotlin.io.path.isDirectory
  */
 internal class CommonizeCInteropKlibsTask(
     buildOutputRoot: AmperBuildOutputRoot,
-    private val userCacheRoot: AmperUserCacheRoot,
+    mavenResolver: CliReportingMavenResolver,
     private val tempRoot: AmperProjectTempRoot,
     private val incrementalCache: IncrementalCache,
     private val processRunner: ProcessRunner,
@@ -87,7 +87,7 @@ internal class CommonizeCInteropKlibsTask(
      */
     private val taskOutputRoot = module.commonizedCinteropLibrariesRoot(buildOutputRoot.path)
 
-    private val kotlinDownloader = KotlinArtifactsDownloader(userCacheRoot, incrementalCache)
+    private val kotlinDownloader = KotlinArtifactsDownloader(mavenResolver)
     private val kotlinVersion = module.fragments.first().settings.kotlin.version
 
     val cinteropKlibs by ArtifactSelector(

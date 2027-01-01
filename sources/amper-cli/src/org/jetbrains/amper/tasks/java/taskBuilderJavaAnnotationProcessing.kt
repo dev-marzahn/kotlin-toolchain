@@ -26,8 +26,7 @@ fun ProjectTasksBuilder.setupJavaAnnotationProcessingTasks() {
                     taskName = processorDRTaskName,
                     module = module,
                     fragments = fragments,
-                    userCacheRoot = context.userCacheRoot,
-                    incrementalCache = context.incrementalCache,
+                    mavenResolver = context.mavenResolver,
                 )
             }
 

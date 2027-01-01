@@ -347,11 +347,13 @@ dependencies:
 
 The first command that reads the modules of the project, such as `./kotlin build`, downloads the catalog to the
 [shared cache](../cli/provisioning.md#shared-cache-location). Later commands read it from there and need no network for
-it, until you change its version or delete the shared cache.
+it, until you change its version or delete the shared cache. If you [add a trusted key](#adding-a-trusted-key) for the
+group of the catalog later, the next command downloads the catalog's signature once.
 
 The download is compared with a checksum from the same repository: SHA-512, SHA-256, SHA-1 or MD5, the first of them that
 the repository has. If the checksum doesn't match, or if there is none, the build fails. This detects a damaged download.
-It doesn't detect that someone replaced both the catalog and its checksum in the repository.
+To detect that someone replaced both the catalog and its checksum in the repository, add the key of its publisher to the
+project. See [Checking signatures](#checking-signatures).
 
 With `repository: mavenLocal`, the catalog is read from your local Maven repository, without a download or a checksum. If
 the shared cache has a more recent file with the same coordinates, downloaded from another repository, that file is used
@@ -519,6 +521,116 @@ my.username=joffrey.bion
 my.password=YouWishYouKnewIt
 ```
 </div>
+
+## Checking signatures
+
+The files in a Maven repository are often signed with a PGP key of their publisher. A project can list the keys that it
+trusts for a Maven group. Every file of that group then has to be signed with one of these keys, or the build fails.
+This detects a file that someone replaced in the repository together with its checksum.
+
+### Adding a trusted key
+
+Put the public keys in a folder named `trusted-keys` in the project root. Each file in it is named after a group, followed
+by `.asc`:
+
+```shell
+my-project/
+├─ app/
+│  ╰─ module.yaml
+├─ trusted-keys/
+│  ├─ com.example.asc #(1)!
+│  ╰─ com.example.internal.asc
+├─ kotlin
+├─ kotlin.bat
+╰─ project.yaml
+```
+
+1. The keys for the group `com.example`. They don't apply to other groups that start with it, such as
+   `com.example.internal`.
+
+To add a key:
+
+1. Get the public key from the publisher, and compare its fingerprint with one that the publisher shows somewhere other
+   than in the Maven repository.
+2. If the key is in your GnuPG keyring, export it as text. Use the fingerprint of the key and the name of the group:
+   ```shell
+   mkdir -p trusted-keys
+   gpg --armor --export 0123456789ABCDEF0123456789ABCDEF01234567 > trusted-keys/com.example.asc
+   ```
+3. Check which keys the file contains:
+   ```shell
+   gpg --show-keys trusted-keys/com.example.asc
+   ```
+4. Commit the folder, so that every checkout of the project uses the same keys.
+
+If a group is signed with several keys, pass all their fingerprints to `gpg --export`. The file then contains all of them,
+and each file of the group has to be signed with one of them.
+
+Any other file in the folder is an error, except those with a name that starts with a dot, such as `.DS_Store`. An error in
+the folder stops the build before it downloads a dependency.
+
+### What is checked
+
+For the groups that have a file in `trusted-keys`, the signature is checked for:
+
+* libraries and their metadata, such as POM files, also if they are dependencies of another library
+* [imported catalogs](#imported-catalogs)
+* dependencies of the [plugins](plugins/overview.md) in the project
+* compiler plugins, annotation processors, Maven plugins and other tools that the Kotlin Toolchain gets from a Maven
+  repository as dependencies
+
+This applies to downloaded files, to those in the [shared cache](../cli/provisioning.md#shared-cache-location) and to
+those in your local Maven repository.
+
+These are not checked:
+
+* groups without a file in `trusted-keys`
+* the JUnit console, the Kotlin/Native compiler, JDKs, the Android SDK, and other tools that are downloaded as a
+  distribution
+* the Kotlin Toolchain itself
+* files that a Maven plugin downloads while it runs
+* checksums and `maven-metadata.xml` files, because they are published without a signature
+* Swift packages
+
+If the dependencies, repositories and keys are the same as in the last build, the signatures of the libraries aren't read
+again. The build then only looks at the size and the modification time of each library file. A change that keeps both isn't
+detected, nor is a change to the metadata of a library in the shared cache.
+
+### Messages
+
+| Message                                                    | What to do                                                                                                                                                                                                                   |
+|------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `… was changed after it was signed`                        | Don't use the file. Ask the publisher for the right one, or use another version. If the message ends with `refused file:` and a path in the shared cache, delete the folder that contains the file. The next build downloads it again and checks it. |
+| `… is signed with another key than this project expects`   | Don't use the file until the publisher confirms the key under `Found:` somewhere other than in the repository. Then [add the key](#replacing-a-key).                                                                         |
+| `… has no signature`                                       | Use a version that is signed, or ask the publisher to add the signature. If the group isn't signed at all, delete its file from `trusted-keys`.                                                                              |
+| `… has a signature that can't be read`                     | Ask the publisher for a valid signature, or use another version.                                                                                                                                                             |
+| `Unable to download the signature of file …`               | Check the network connection and the repository, then build again.                                                                                                                                                            |
+| `The signature of file … is not in the cache`              | Run `./kotlin build` with access to the repository. It downloads the signature.                                                                                                                                              |
+| `trusted-keys/… is not a public key`                       | Export the key again, with `--armor` and without `--export-secret-keys`.                                                                                                                                                     |
+| `trusted-keys/… is not named <group>.asc`                  | Rename the file to the name of the group followed by `.asc`, or remove it from the folder.                                                                                                                                   |
+| `trusted-keys/… is not a file`                             | Replace it with a file that contains the public keys of the group, or remove it from the folder.                                                                                                                             |
+| `trusted-keys is not a folder`                             | Rename or delete the file `trusted-keys`, then create the folder and [add the keys](#adding-a-trusted-key).                                                                                                                  |
+| `trusted-keys can't be read`, `trusted-keys/… can't be read` | Check that your user may read the folder and the files in it. The message ends with the cause.                                                                                                                             |
+
+Files in the local Maven repository need a signature too: `<file name>.asc` in the same folder. `./kotlin publish mavenLocal`
+[doesn't sign](publishing/libraries.md#passing-credentials) the files that it publishes, so a build that takes a library of
+a checked group from there fails with `has no signature`. To test such a library, move the file of the group out of
+`trusted-keys` until you are done.
+
+### Replacing a key
+
+When a publisher changes to a new key, keep the old one as long as you use versions that are signed with it:
+
+1. Get the new key and compare its fingerprint, as for the first one.
+2. Export both keys to the file of the group:
+   ```shell
+   gpg --armor --export <old fingerprint> <new fingerprint> > trusted-keys/com.example.asc
+   ```
+3. When no version that you use is signed with the old key, export only the new one.
+
+If the old key was stolen, export only the new one. The build then refuses every version that is signed with the old key.
+
+The next build checks the files again whenever a key was added, replaced or removed.
 
 ## Using a Maven BOM
 

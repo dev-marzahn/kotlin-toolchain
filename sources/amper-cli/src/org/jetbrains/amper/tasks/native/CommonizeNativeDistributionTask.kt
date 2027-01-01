@@ -6,13 +6,13 @@ package org.jetbrains.amper.tasks.native
 
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import org.jetbrains.amper.CliReportingMavenResolver
 import org.jetbrains.amper.ProcessRunner
 import org.jetbrains.amper.cli.context.AmperProjectTempRoot
 import org.jetbrains.amper.cli.logging.infoNoConsole
 import org.jetbrains.amper.cli.userReadableError
 import org.jetbrains.amper.compilation.KotlinArtifactsDownloader
 import org.jetbrains.amper.compilation.KotlinNativeCompiler
-import org.jetbrains.amper.core.AmperUserCacheRoot
 import org.jetbrains.amper.engine.ExecutionPool
 import org.jetbrains.amper.engine.ProjectTaskName
 import org.jetbrains.amper.engine.Task
@@ -43,7 +43,7 @@ import kotlin.io.path.absolutePathString
  */
 internal class CommonizeNativeDistributionTask(
     private val model: Model,
-    private val userCacheRoot: AmperUserCacheRoot,
+    mavenResolver: CliReportingMavenResolver,
     private val tempRoot: AmperProjectTempRoot,
     private val incrementalCache: IncrementalCache,
     private val processRunner: ProcessRunner,
@@ -55,7 +55,7 @@ internal class CommonizeNativeDistributionTask(
     override val executionPool: ExecutionPool
         get() = ExecutionPool.CpuIntensive
 
-    private val kotlinDownloader = KotlinArtifactsDownloader(userCacheRoot, incrementalCache)
+    private val kotlinDownloader = KotlinArtifactsDownloader(mavenResolver)
 
     context(executionContext: TaskGraphExecutionContext)
     override suspend fun run(): EmptyTaskResult {

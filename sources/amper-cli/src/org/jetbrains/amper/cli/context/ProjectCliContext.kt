@@ -11,6 +11,7 @@ import org.jetbrains.amper.ProcessRunner
 import org.jetbrains.amper.cli.AmperVersion
 import org.jetbrains.amper.compose.reload.HotReloadProjectContext
 import org.jetbrains.amper.core.AmperUserCacheRoot
+import org.jetbrains.amper.dependency.resolution.trust.TrustCheck
 import org.jetbrains.amper.frontend.project.AmperProjectContext
 import org.jetbrains.amper.incrementalcache.IncrementalCache
 import org.jetbrains.amper.problems.reporting.ProblemReporter
@@ -110,6 +111,8 @@ private class ProjectCliContextImpl(
     override val problemReporter: ProblemReporter,
     override val projectContext: AmperProjectContext,
 ) : CliContextBase(), ProjectCliContext {
+
+    override val trustCheck: TrustCheck? by lazy { projectContext.readTrustCheck() }
 
     override val projectRoot: AmperProjectRoot = AmperProjectRoot(projectContext.projectRoot.path)
 

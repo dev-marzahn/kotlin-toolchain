@@ -1,6 +1,6 @@
 product: jvm/lib
 
-description: Signing of files using the PGP standard.
+description: Signing of files and checking of signatures using the PGP standard.
 
 apply:
   - //sources/common.module-template.yaml

@@ -71,10 +71,10 @@ object KotlinArchiveExtraction {
      * @throws org.jetbrains.kotlin.archive.InvalidKotlinArchiveException if [karXz] isn't a valid xz file
      */
     @OptIn(DelicateConcurrentApi::class)
-    suspend fun decompressedArchive(karXz: Path): Path {
+    suspend fun decompressedArchive(karXz: Path, directory: Path = karXz.parent): Path {
         val karName = karXz.name.removeSuffix(".${KotlinArchiveLayout.COMPRESSED_EXTENSION}") +
                 ".${KotlinArchiveLayout.DECOMPRESSED_EXTENSION}"
-        val kar = karXz.parent.resolve(karName)
+        val kar = directory.createDirectories().resolve(karName)
         val karInfo = kar.resolveSibling("${kar.name}.info")
         return FileMutexGroup.Default.getOrComputeWithDoubleLock(
             lockFile = kar.resolveSibling("${kar.name}.lock"),

@@ -4,8 +4,6 @@
 
 package org.jetbrains.amper.frontend.dr.resolver
 
-import io.opentelemetry.api.GlobalOpenTelemetry
-import org.jetbrains.amper.core.AmperUserCacheRoot
 import org.jetbrains.amper.dependency.resolution.Context
 import org.jetbrains.amper.dependency.resolution.DependencyNode
 import org.jetbrains.amper.dependency.resolution.JavaVersion
@@ -17,9 +15,7 @@ import org.jetbrains.amper.dependency.resolution.ResolutionScope
 import org.jetbrains.amper.dependency.resolution.ResolvedGraph
 import org.jetbrains.amper.dependency.resolution.Resolver
 import org.jetbrains.amper.dependency.resolution.RootDependencyNodeWithContext
-import org.jetbrains.amper.dependency.resolution.dependencyPaths
 import org.jetbrains.amper.frontend.dr.resolver.diagnostics.collectBuildProblems
-import org.jetbrains.amper.incrementalcache.IncrementalCache
 import org.jetbrains.amper.problems.reporting.BuildProblem
 import org.jetbrains.amper.problems.reporting.CollectingProblemReporter
 import org.jetbrains.amper.problems.reporting.Level
@@ -34,8 +30,7 @@ import kotlin.io.path.pathString
  * configures its context and span properly, before performing actual resolve.
  */
 open class MavenResolver(
-    private val userCacheRoot: AmperUserCacheRoot,
-    private val incrementalCache: IncrementalCache,
+    val resolutionSettings: AmperResolutionSettings,
 ) {
     /**
      * Perform resolution over a set of maven coordinates.
@@ -69,7 +64,7 @@ open class MavenResolver(
         transitive: Boolean = true,
     ): ResolvedGraph = spanBuilder("mavenResolve")
         .setAttribute("repositories", repositories.joinToString(" "))
-        .setAttribute("user-cache-root", userCacheRoot.path.pathString)
+        .setAttribute("user-cache-root", resolutionSettings.userCacheRoot.path.pathString)
         .setAttribute("scope", scope.name)
         .setAttribute("platform", platform.name)
         .setAttribute("resolutionDepth", resolutionDepth.name)
@@ -77,13 +72,10 @@ open class MavenResolver(
         .apply { setAttribute("nativeTarget", platform.nativeTarget ?: return@apply) }
         .apply { setAttribute("wasmTarget", platform.wasmTarget ?: return@apply) }
         .use {
-            val context = Context {
-                this.cache = getAmperFileCacheBuilder(userCacheRoot)
+            val context = resolutionSettings.createContext {
                 this.repositories = repositories
                 this.scope = scope
                 this.platforms = setOf(platform)
-                this.openTelemetry = GlobalOpenTelemetry.get()
-                this.incrementalCache = this@MavenResolver.incrementalCache
                 this.jdkVersion = jvmRelease
             }
             val root = RootDependencyNodeWithContext(
@@ -122,12 +114,14 @@ open class MavenResolver(
         resolveSourceMoniker: String = "module ${moduleDependencies.module.userReadableName}",
         leafPlatformsOnly: Boolean = true,
         resolutionDepth: ResolutionDepth = ResolutionDepth.GRAPH_FULL,
+        filter: ModuleResolutionFilter =
+            ModuleResolutionFilter(resolutionType = if(isTest) ResolutionType.TEST else ResolutionType.MAIN),
     ): ResolvedGraph = resolveAndReport(resolveSourceMoniker) {
         ModuleDependencies.resolveModuleDependencies(
             moduleDependenciesList = listOf(moduleDependencies),
             resolutionRunSettings = ResolutionRunSettings(resolutionDepth = resolutionDepth),
             leafPlatformsOnly = leafPlatformsOnly,
-            filter = ModuleResolutionFilter(resolutionType = if(isTest) ResolutionType.TEST else ResolutionType.MAIN),
+            filter = filter,
         )
     }
 
@@ -137,9 +131,6 @@ open class MavenResolver(
     protected open fun handleProblems(buildProblems: List<BuildProblem>, resolveSourceMoniker: String) =
         Unit
 }
-
-fun ResolvedGraph.toIncrementalCacheResult() =
-    IncrementalCache.ExecutionResult(outputFiles = root.dependencyPaths(), expirationTime = expirationTime)
 
 fun DependencyNode.getExternalDependencies(directOnly: Boolean = false): List<MavenCoordinates> {
     val uniqueDependencies = buildSet { fillExternalDependencies(this, visitedNodes = mutableSetOf(), directOnly) }

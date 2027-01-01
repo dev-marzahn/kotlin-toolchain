@@ -65,6 +65,7 @@ internal abstract class WasmJsBuildTaskBase(
     private val tempRoot: AmperProjectTempRoot,
     private val incrementalCache: IncrementalCache,
     private val userCacheRoot: AmperUserCacheRoot,
+    private val mavenResolver: CliReportingMavenResolver,
     private val moduleDependencies: ModuleDependencies,
     private val externalDependencies: TaskDependency<ResolveExternalDependenciesTask.Result>,
     private val linkedExecutable: TaskDependency<WebLinkTask.Result>,
@@ -91,10 +92,6 @@ internal abstract class WasmJsBuildTaskBase(
         isTest = false,
         quantifier = Quantifier.AnyOrNone,
     )
-
-    private val mavenResolver by lazy {
-        CliReportingMavenResolver(userCacheRoot, incrementalCache)
-    }
 
     abstract val nodeModulesPrefix: String
 

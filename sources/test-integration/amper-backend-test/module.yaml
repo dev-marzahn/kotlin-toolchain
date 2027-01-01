@@ -7,6 +7,7 @@ test-dependencies:
   - //sources/amper-compose-hot-reload
   - //sources/amper-telemetry
   - //sources/core
+  - //sources/dependency-resolution
   - //sources/frontend-api
   - //sources/frontend/schema
   - //sources/libraries/telemetry

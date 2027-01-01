@@ -30,7 +30,6 @@ import org.jetbrains.amper.frontend.MAVEN_CENTRAL_REPOSITORY_ID
 import org.jetbrains.amper.frontend.Model
 import org.jetbrains.amper.frontend.Platform
 import org.jetbrains.amper.frontend.aomBuilder.defaultMavenRepositories
-import org.jetbrains.amper.frontend.dr.resolver.AmperResolutionSettings
 import org.jetbrains.amper.frontend.dr.resolver.ModuleDependencies.Companion.moduleDependencies
 import org.jetbrains.amper.frontend.isPublishingEnabled
 import org.jetbrains.amper.frontend.publishingSettings
@@ -276,7 +275,7 @@ private fun Collection<AmperModule>.transitiveClosure(): List<AmperModule> =
 context(cliContext: ProjectCliContext)
 private fun AmperModule.transitiveClosure(): Sequence<AmperModule> = sequence {
     yield(this@transitiveClosure)
-    val moduleDependencies = with(cliContext) { moduleDependencies(AmperResolutionSettings(userCacheRoot, incrementalCache, openTelemetry)) }
+    val moduleDependencies = moduleDependencies(cliContext.resolutionSettings)
     leafPlatforms.forEach { platform ->
         yieldAll(moduleDependencies.getModuleDependencies(isTest = false, platform = platform, dependencyReason = ResolutionScope.COMPILE))
         yieldAll(moduleDependencies.getModuleDependencies(isTest = false, platform = platform, dependencyReason = ResolutionScope.RUNTIME))

@@ -482,6 +482,31 @@ The `repositories { ... }` block maps to the `repositories:` list. Maven Central
 configured by default, so most projects don't need this section at all.
 See [Managing Maven repositories](../user-guide/dependencies.md#managing-maven-repositories).
 
+If you use Gradle's [dependency verification](https://docs.gradle.org/current/userguide/dependency_verification.html),
+the Kotlin Toolchain doesn't read `gradle/verification-metadata.xml` or the keyring next to it. Its parts map as follows:
+
+| Gradle                                                    | The Kotlin Toolchain                                                                  |
+|-----------------------------------------------------------|---------------------------------------------------------------------------------------|
+| `<trusted-key>` with a `group`                            | The public key in `trusted-keys/<group>.asc`                                          |
+| `<trusted-key>` with a `group` and `regex="true"`         | One file for each group that the expression matches                                   |
+| `<trusted-key>` limited to a `name`, `version` or `file`  | No equivalent. A key applies to all files of its group.                               |
+| `<pgp>` in a `<component>`                                | The public key in `trusted-keys/<group>.asc`. It applies to all files of the group.   |
+| `<sha256>` and other checksums                            | No equivalent. Groups without a file in `trusted-keys` aren't checked.                |
+
+If the keyring is exported as text, `gradle/verification-keyring.keys`, you can take a public key from it. Use the
+fingerprint in the `id` of the `<trusted-key>` and the name of the group:
+
+```shell
+mkdir -p trusted-keys
+gpg --import gradle/verification-keyring.keys
+gpg --armor --export 0123456789ABCDEF0123456789ABCDEF01234567 > trusted-keys/com.example.asc
+```
+
+`gpg --import` adds all keys of the file to your own GnuPG keyring.
+
+See [Checking signatures](../user-guide/dependencies.md#checking-signatures) for more about the folder. When Gradle no
+longer builds the project, delete `gradle/verification-metadata.xml` and the keyring.
+
 ### JDK provisioning
 
 Gradle can provision JDKs through [Java toolchains](https://docs.gradle.org/current/userguide/toolchains.html), which

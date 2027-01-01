@@ -1,0 +1,7 @@
+product: jvm/amper-plugin
+
+repositories:
+  - REPOSITORY_URL
+
+dependencies:
+  - $company.plugin.support

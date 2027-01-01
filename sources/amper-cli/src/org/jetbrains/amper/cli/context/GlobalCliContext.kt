@@ -9,6 +9,7 @@ import org.jetbrains.amper.ProcessRunner
 import org.jetbrains.amper.cli.AmperVersion
 import org.jetbrains.amper.cli.telemetry.TelemetryEnvironment
 import org.jetbrains.amper.core.AmperUserCacheRoot
+import org.jetbrains.amper.dependency.resolution.trust.TrustCheck
 import org.jetbrains.amper.incrementalcache.IncrementalCache
 import org.jetbrains.amper.problems.reporting.ProblemReporter
 import kotlin.io.path.div
@@ -19,6 +20,8 @@ class GlobalCliContext(
     override val terminal: Terminal,
     override val problemReporter: ProblemReporter,
 ) : CliContextBase() {
+
+    override val trustCheck: TrustCheck? = null
 
     override val processRunner: ProcessRunner by lazy {
         ProcessRunner(telemetryDir = TelemetryEnvironment.userLevelTracesDir(userCacheRoot))

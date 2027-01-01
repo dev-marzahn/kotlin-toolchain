@@ -27,6 +27,7 @@ dependencies:
   - //sources/amper-teamcity-events
   - //sources/amper-telemetry
   - //sources/amper-test-events
+  - //sources/amper-trusted-keys
   - //sources/amper-wrapper
   - //sources/core
   - //sources/libraries/command-line-quoting

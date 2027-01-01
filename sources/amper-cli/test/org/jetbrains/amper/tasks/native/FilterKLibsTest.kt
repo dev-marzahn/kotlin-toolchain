@@ -11,6 +11,7 @@ import org.jetbrains.amper.dependency.resolution.MavenRepository
 import org.jetbrains.amper.dependency.resolution.ResolutionPlatform
 import org.jetbrains.amper.dependency.resolution.ResolutionScope
 import org.jetbrains.amper.dependency.resolution.dependencyPaths
+import org.jetbrains.amper.frontend.dr.resolver.AmperResolutionSettings
 import org.jetbrains.amper.frontend.messages.renderMessage
 import org.jetbrains.amper.incrementalcache.IncrementalCache
 import org.jetbrains.amper.problems.reporting.CollectingProblemReporter
@@ -132,10 +133,13 @@ class FilterKLibsTest {
      */
     private suspend fun ktorJsClasspath(): List<Path> {
         val resolver = CliReportingMavenResolver(
-            AmperUserCacheRoot(Dirs.userCacheRoot),
-            IncrementalCache(
-                stateRoot = Dirs.userCacheRoot.resolve("incremental.state"),
-                codeVersion = AmperVersion.codeIdentifier,
+            AmperResolutionSettings(
+                AmperUserCacheRoot(Dirs.userCacheRoot),
+                trustCheck = null,
+                IncrementalCache(
+                    stateRoot = Dirs.userCacheRoot.resolve("incremental.state"),
+                    codeVersion = AmperVersion.codeIdentifier,
+                ),
             ),
         )
         val reporter = CollectingProblemReporter()

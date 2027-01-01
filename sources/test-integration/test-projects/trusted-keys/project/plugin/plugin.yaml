@@ -1,0 +1,9 @@
+tasks:
+  generateSupport:
+    action: !com.example.plugin.generateSupport
+      directory: ${taskOutputDir}
+
+generated:
+  sources:
+    - language: kotlin
+      directory: ${tasks.generateSupport.action.directory}

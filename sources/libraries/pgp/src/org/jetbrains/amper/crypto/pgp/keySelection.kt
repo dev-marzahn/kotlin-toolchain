@@ -116,7 +116,9 @@ private fun List<OpenPGPSecretKey>.selectOnlyUsableKey(): OpenPGPSecretKey {
 private fun List<OpenPGPSecretKey>.usableKeyIds() = filter { it.hasSecretMaterial }.map { it.id }
 
 private val OpenPGPSecretKey.id: PgpKeyId
-    get() = PgpKeyId(this.keyIdentifier.fingerprint.toHexString())
+    get() = keyIdentifier.toPgpKeyId()
+
+internal fun KeyIdentifier.toPgpKeyId(): PgpKeyId = PgpKeyId(fingerprint?.toHexString() ?: keyId.toHexString())
 
 /**
  * Whether this key actually holds the private key material, as opposed to being a mere stub for a key that is kept

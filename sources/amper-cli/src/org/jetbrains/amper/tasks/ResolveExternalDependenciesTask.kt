@@ -11,7 +11,6 @@ import org.jetbrains.amper.CliReportingMavenResolver
 import org.jetbrains.amper.cli.logging.withoutConsoleLogging
 import org.jetbrains.amper.cli.telemetry.setAmperModule
 import org.jetbrains.amper.cli.telemetry.setFragments
-import org.jetbrains.amper.core.AmperUserCacheRoot
 import org.jetbrains.amper.dependency.resolution.DependencyNode
 import org.jetbrains.amper.dependency.resolution.ResolutionPlatform
 import org.jetbrains.amper.dependency.resolution.ResolutionScope
@@ -27,13 +26,13 @@ import org.jetbrains.amper.frontend.DefaultScopedNotation
 import org.jetbrains.amper.frontend.Platform
 import org.jetbrains.amper.frontend.dr.resolver.DirectFragmentDependencyNode
 import org.jetbrains.amper.frontend.dr.resolver.ModuleDependencies
+import org.jetbrains.amper.frontend.dr.resolver.cacheInputs
 import org.jetbrains.amper.frontend.dr.resolver.flow.toPlatform
 import org.jetbrains.amper.frontend.dr.resolver.flow.toResolutionPlatform
 import org.jetbrains.amper.frontend.dr.resolver.getExternalDependencies
 import org.jetbrains.amper.frontend.fragmentsTargeting
 import org.jetbrains.amper.frontend.internalSettings
 import org.jetbrains.amper.frontend.testInternalSettings
-import org.jetbrains.amper.incrementalcache.IncrementalCache
 import org.jetbrains.amper.incrementalcache.ResultWithSerializable
 import org.jetbrains.amper.incrementalcache.execute
 import org.jetbrains.amper.maven.publish.PublicationCoordinatesOverride
@@ -94,8 +93,7 @@ internal suspend fun CliReportingMavenResolver.doResolveExternalDependencies(
 
 class ResolveExternalDependenciesTask(
     private val module: AmperModule,
-    private val userCacheRoot: AmperUserCacheRoot,
-    private val incrementalCache: IncrementalCache,
+    private val mavenResolver: CliReportingMavenResolver,
     private val platform: Platform,
     private val isTest: Boolean,
     private val moduleDependencies: ModuleDependencies,
@@ -103,10 +101,6 @@ class ResolveExternalDependenciesTask(
 ) : Task<ResolveExternalDependenciesTask.Result> {
     override val executionPool: ExecutionPool
         get() = ExecutionPool.IoIntensive
-
-    private val mavenResolver by lazy {
-        CliReportingMavenResolver(userCacheRoot, incrementalCache)
-    }
 
     /**
      * An empty result that is returned when some error in
@@ -139,8 +133,6 @@ class ResolveExternalDependenciesTask(
 
         return resolveModuleDependencies(
             resolutionPlatform,
-            userCacheRoot,
-            incrementalCache,
             isTest,
             moduleDependencies,
             mavenResolver
@@ -170,8 +162,6 @@ class ResolveExternalDependenciesTask(
         context(_: ProblemReporter)
         internal suspend fun resolveModuleDependencies(
             resolutionPlatform: ResolutionPlatform,
-            userCacheRoot: AmperUserCacheRoot,
-            incrementalCache: IncrementalCache,
             isTest: Boolean,
             moduleDependencies: ModuleDependencies,
             mavenResolver: CliReportingMavenResolver
@@ -218,10 +208,9 @@ class ResolveExternalDependenciesTask(
                     val result = try {
                         val moduleDependenciesRoot = moduleDependencies.allLeafPlatformsGraph(isTest)
                         val internalSettings = if (isTest) module.testInternalSettings else module.internalSettings
-                        incrementalCache.execute(
+                        mavenResolver.incrementalCache.execute(
                             key = cacheEntryKey,
-                            inputValues = mapOf(
-                                "userCacheRoot" to userCacheRoot.path.pathString,
+                            inputValues = mavenResolver.resolutionSettings.cacheInputs + mapOf(
                                 "dependencies" to moduleDependenciesRoot.children.flatMap { it.getExternalDependencies() }
                                     .joinToString("|"),
                                 // FIXME this is not completely correct, we also need to account for exclusions in transitive module dependencies
@@ -306,7 +295,7 @@ class ResolveExternalDependenciesTask(
                                 "${repositories.joinToString(" ")} resolved to:\n${
                                     result.outputValue.compileClasspath.joinToString("\n") {
                                         "  " + it.relativeToOrSelf(
-                                            userCacheRoot.path
+                                            mavenResolver.resolutionSettings.userCacheRoot.path
                                         ).pathString
                                     }
                                 }"

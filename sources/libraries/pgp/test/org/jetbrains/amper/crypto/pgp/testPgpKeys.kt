@@ -10,6 +10,7 @@ import org.bouncycastle.bcpg.SecretKeyPacket
 import org.bouncycastle.bcpg.SymmetricKeyAlgorithmTags
 import org.bouncycastle.openpgp.PGPSecretKey
 import org.bouncycastle.openpgp.PGPSecretKeyRing
+import org.bouncycastle.openpgp.api.KeyPairGeneratorCallback
 import org.bouncycastle.openpgp.api.OpenPGPCertificate.OpenPGPComponentKey
 import org.bouncycastle.openpgp.api.OpenPGPKey
 import org.bouncycastle.openpgp.api.OpenPGPKeyGenerator
@@ -58,6 +59,12 @@ internal fun generateSigningKeyWithSigningSubKey(version: PgpKeyVersion): OpenPG
  */
 internal fun generateEncryptionOnlyKey(version: PgpKeyVersion): OpenPGPKey =
     version.keyGenerator().withPrimaryKey().addEncryptionSubkey().addUserId(TEST_USER_ID).build()
+
+internal fun generateEcdsaKey(): OpenPGPKey =
+    PgpKeyVersion.V4.keyGenerator()
+        .withPrimaryKey(KeyPairGeneratorCallback { it.generateNistP256ECDSAKeyPair() })
+        .addUserId(TEST_USER_ID)
+        .build()
 
 /**
  * Returns a copy of this key in which the primary key's secret material is replaced by a GNU-dummy stub.

@@ -7,7 +7,6 @@ package org.jetbrains.amper.frontend.dr.resolver
 import io.opentelemetry.api.OpenTelemetry
 import io.opentelemetry.api.trace.SpanBuilder
 import org.jetbrains.amper.core.AmperUserCacheRoot
-import org.jetbrains.amper.dependency.resolution.Context
 import org.jetbrains.amper.dependency.resolution.DependencyNode
 import org.jetbrains.amper.dependency.resolution.FileCacheBuilder
 import org.jetbrains.amper.dependency.resolution.MavenCoordinates
@@ -15,7 +14,6 @@ import org.jetbrains.amper.dependency.resolution.MavenDependencyNode
 import org.jetbrains.amper.dependency.resolution.getDefaultFileCacheBuilder
 import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.frontend.MavenDependencyBase
-import org.jetbrains.amper.incrementalcache.IncrementalCache
 import org.jetbrains.amper.problems.reporting.MessageBundle
 import kotlin.io.path.absolutePathString
 
@@ -64,24 +62,6 @@ fun MavenDependencyNode.mavenCoordinates(suffix: String? = null): MavenCoordinat
 
 fun getAmperFileCacheBuilder(userCacheRoot: AmperUserCacheRoot): FileCacheBuilder.() -> Unit =
     getDefaultFileCacheBuilder(userCacheRoot.path)
-
-/**
- * Creates empty DR Context.
- * It might be used for initializing supplementary node holders in a resolution graph only.
- */
-fun emptyContext(userCacheRoot: AmperUserCacheRoot, openTelemetry: OpenTelemetry?, incrementalCache: IncrementalCache?): Context =
-    emptyContext(getAmperFileCacheBuilder(userCacheRoot),  openTelemetry, incrementalCache)
-
-/**
- * Creates empty DR Context.
- * It might be used for initializing supplementary node holders in a resolution graph only.
- */
-fun emptyContext(fileCacheBuilder: FileCacheBuilder.() -> Unit, openTelemetry: OpenTelemetry?, incrementalCache: IncrementalCache?): Context =
-    Context {
-        cache = fileCacheBuilder
-        openTelemetry?.let { this.openTelemetry = it }
-        incrementalCache?.let { this.incrementalCache = it }
-    }
 
 fun AmperModule.uniqueModuleKey(): String = source.moduleDir.absolutePathString()
 

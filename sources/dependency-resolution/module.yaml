@@ -31,6 +31,8 @@ dependencies:
   - $libs.slf4j.api
 
 test-dependencies:
+  - $libs.junit.jupiter.params
+  - $libs.xz
   - //sources/test-base
   - //sources/libraries/stdlib-extended
   - $libs.opentelemetry.sdkTesting
@@ -43,6 +45,10 @@ settings:
     release: 11
   kotlin:
     serialization: enabled
+
+test-settings:
+  kotlin:
+    optIns: [ org.jetbrains.amper.dependency.resolution.trust.MustSetTrustCheck ]
 
 plugins:
   generate-build-properties:

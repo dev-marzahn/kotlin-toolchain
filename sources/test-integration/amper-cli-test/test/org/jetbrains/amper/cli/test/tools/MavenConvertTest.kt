@@ -757,7 +757,10 @@ class MavenConvertTest : CliTestBase() {
         ).checkExitCodeIsZero()
         runProcess(
             workingDir = dir,
-            command = ["git", "-c", "user.name=test", "-c", "user.email=test@test.com", "commit", "-m", "initial"],
+            command = [
+                "git", "-c", "user.name=test", "-c", "user.email=test@test.com", "-c", "core.hooksPath=.git/hooks",
+                "commit", "-m", "initial",
+            ],
             outputMode = ProcessOutputMode.Discard,
         ).checkExitCodeIsZero()
 

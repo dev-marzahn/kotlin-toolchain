@@ -45,8 +45,7 @@ fun ProjectTasksBuilder.setupKspTasks() {
                     taskName = processorDRTaskName,
                     module = module,
                     fragments = fragments,
-                    userCacheRoot = context.userCacheRoot,
-                    incrementalCache = context.incrementalCache,
+                    mavenResolver = context.mavenResolver,
                 )
             }
 
@@ -122,7 +121,7 @@ fun ProjectTasksBuilder.setupKspTasks() {
                     platform = platform,
                     androidVariant = androidVariant,
                     buildOutputRoot = context.buildOutputRoot,
-                    userCacheRoot = context.userCacheRoot,
+                    mavenResolver = context.mavenResolver,
                     taskOutputRoot = context.getTaskOutputPath(kspTaskName),
                     taskName = kspTaskName,
                     incrementalCache = context.incrementalCache,

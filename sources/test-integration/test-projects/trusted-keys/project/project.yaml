@@ -1,0 +1,12 @@
+modules:
+  - app
+  - core
+  - plugin
+
+plugins:
+  - ./plugin
+
+catalogs:
+  company:
+    from: com.example.company:company-catalog:CATALOG_VERSION
+    repository: REPOSITORY_URL

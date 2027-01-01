@@ -1,7 +1,6 @@
 package org.jetbrains.amper.cli.project
 
 import org.jetbrains.amper.cli.userReadableError
-import org.jetbrains.amper.core.AmperUserCacheRoot
 import org.jetbrains.amper.frontend.FileContentProvider
 import org.jetbrains.amper.frontend.ResolutionRepository
 import org.jetbrains.amper.frontend.VersionCatalog
@@ -9,6 +8,7 @@ import org.jetbrains.amper.frontend.aomBuilder.readCredentials
 import org.jetbrains.amper.frontend.api.Traceable
 import org.jetbrains.amper.frontend.asBuildProblemSource
 import org.jetbrains.amper.frontend.catalogs.readFetchedFile
+import org.jetbrains.amper.frontend.dr.resolver.AmperResolutionSettings
 import org.jetbrains.amper.frontend.dr.resolver.ModuleDependencies
 import org.jetbrains.amper.frontend.dr.resolver.isInsecureRepositoryUrl
 import org.jetbrains.amper.frontend.dr.resolver.toDrMavenCoordinates
@@ -32,7 +32,7 @@ private val logger = LoggerFactory.getLogger("fetchImportedCatalogs")
 
 context(problemReporter: ProblemReporter)
 internal suspend fun AmperProjectContext.fetchImportedCatalogs(
-    userCacheRoot: AmperUserCacheRoot,
+    resolutionSettings: AmperResolutionSettings,
 ): List<VersionCatalog> {
     if (importedCatalogs.isEmpty()) return []
     warnAboutInsecureRepositories()
@@ -41,7 +41,7 @@ internal suspend fun AmperProjectContext.fetchImportedCatalogs(
     val catalogs = spanBuilder("Fetch imported catalogs").use {
         context(collecting + problemReporter) {
             importedCatalogs.mapConcurrentlyPreservingProblemOrder { catalog, catalogReporter ->
-                context(catalogReporter, contentProvider) { catalog.fetch(userCacheRoot) }
+                context(catalogReporter, contentProvider) { catalog.fetch(resolutionSettings) }
             }
         }
     }
@@ -59,14 +59,15 @@ private fun AmperProjectContext.warnAboutInsecureRepositories() {
 }
 
 context(_: ProblemReporter, _: FileContentProvider)
-private suspend fun ImportedCatalog.fetch(userCacheRoot: AmperUserCacheRoot): VersionCatalog? {
+private suspend fun ImportedCatalog.fetch(resolutionSettings: AmperResolutionSettings): VersionCatalog? {
     val credentials = repository.credentials?.let { it.readCredentials() ?: return null }
     val resolutionRepository = ResolutionRepository(repository.id, repository.url, credentials)
     val result = fetchPublishedFile(
         coordinates = coordinates.toDrMavenCoordinates(),
         extension = "toml",
         repository = with(ModuleDependencies) { resolutionRepository.toRepository() },
-        userCacheRoot = userCacheRoot,
+        userCacheRoot = resolutionSettings.userCacheRoot,
+        trustCheck = resolutionSettings.trustCheck,
     )
     return when (result) {
         is PublishedFileResult.Fetched -> readFetchedFile(result.path)
@@ -94,6 +95,8 @@ private fun ImportedCatalog.reportFailure(failure: PublishedFileResult.Failure) 
                 ProjectDiagnosticId.CatalogChecksumNotConfirmed,
                 "imported.catalog.checksum.not.confirmed",
             )
+        is PublishedFileResult.Refused ->
+            Triple(coordinates, ProjectDiagnosticId.CatalogRefused, "imported.catalog.refused")
     }
     reportBundleError(
         source = mistake.asBuildProblemSource(),

@@ -264,6 +264,7 @@ class Resolver internal constructor(
                     components = rootCacheEntryKey.components + listOfNotNull(
                         ResolutionConfigPlain(root.context.settings),
                         root.context.settings.mavenLocalDirectory(),
+                        root.context.settings.trustCheck?.keysFingerprint,
                         downloadSources,
                         transitive,
                         resolutionLevel
@@ -906,6 +907,7 @@ fun DependencyNodeWithContext.getParentAwareCacheEntryKey(): CacheEntryKey {
                     (it is DependencyNodeWithContext)
                             && ResolutionConfigPlain(node.context.settings) == ResolutionConfigPlain(it.context.settings)
                             && node.context.settings.dependenciesBlocklist == it.context.settings.dependenciesBlocklist
+                            && node.context.settings.trustCheck?.keysFingerprint == it.context.settings.trustCheck?.keysFingerprint
                 }
                 if (skipContext)
                     cacheEntryKey
@@ -915,6 +917,7 @@ fun DependencyNodeWithContext.getParentAwareCacheEntryKey(): CacheEntryKey {
                             ResolutionConfigPlain(node.context.settings),
                             node.context.settings.dependenciesBlocklist.takeIf { it.isNotEmpty() },
                             node.context.settings.mavenLocalDirectory(),
+                            node.context.settings.trustCheck?.keysFingerprint,
                         )
                     )
             }

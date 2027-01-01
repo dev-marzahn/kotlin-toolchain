@@ -46,6 +46,8 @@ import org.jetbrains.amper.dependency.resolution.files.produceResultWithTempFile
 import org.jetbrains.amper.dependency.resolution.files.readTextWithRetry
 import org.jetbrains.amper.dependency.resolution.metadata.xml.parseMetadata
 import org.jetbrains.amper.dependency.resolution.telemetry.debugSpanBuilder
+import org.jetbrains.amper.dependency.resolution.trust.FileTrust
+import org.jetbrains.amper.dependency.resolution.trust.SignatureDownloader
 import org.jetbrains.amper.filechannels.writeFrom
 import org.jetbrains.amper.incrementalcache.getDynamicInputs
 import org.jetbrains.amper.telemetry.use
@@ -67,6 +69,7 @@ import java.nio.channels.FileChannel
 import java.nio.file.AccessDeniedException
 import java.nio.file.FileAlreadyExistsException
 import java.nio.file.Files
+import java.nio.file.NoSuchFileException
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 import java.time.Duration
@@ -317,6 +320,8 @@ open class DependencyFileImpl internal constructor(
 
     internal val fileName = "$nameWithoutExtension.$extension"
 
+    internal val trust = FileTrust(this)
+
     private fun getCacheDirectory(): LocalRepository = fileCache.localRepository
 
     private suspend fun getMavenLocalPath(): Path? {
@@ -353,7 +358,9 @@ open class DependencyFileImpl internal constructor(
         return readOnlyExternalCacheDirectory
     }
 
-    override val resolvedPath: Path?
+    override val resolvedPath: Path? get() = locatedPath?.takeIf { trust.isTrusted(it) }
+
+    private val locatedPath: Path?
         get() =
             downloadedFilePath
             // a verified location in mavenLocal was detected and set => reuse it
@@ -370,10 +377,13 @@ open class DependencyFileImpl internal constructor(
     @Volatile
     internal var mavenLocalPath: Path? = null
 
-    internal suspend fun getOrResolvePath(): Path? = resolvedPath
+    internal suspend fun getOrResolvePath(diagnosticsReporter: DiagnosticReporter? = null): Path? =
+        locatePath()?.takeIf { trust.isMissingOrTrusted(it, diagnosticsReporter) }
+
+    protected suspend fun locatePath(): Path? = locatedPath
         ?: withContext(Dispatchers.IO) { resolvePath() }
 
-    private suspend fun resolvePath(): Path? = resolvedPath
+    private suspend fun resolvePath(): Path? = locatedPath
         ?: run {
             // resolve the file from mavenLocal if possible
             // (if mavenLocal is among a repository list + a file exists,
@@ -405,7 +415,7 @@ open class DependencyFileImpl internal constructor(
                 // skipping verification of artifacts resolved from mavenLocal (it was verified already)
                 true
             } else {
-                getOrResolvePath()?.let {
+                locatePath()?.let {
                     hasMatchingChecksumLocally(
                         diagnosticsReporter, settings, it, level
                     )
@@ -438,12 +448,18 @@ open class DependencyFileImpl internal constructor(
     }
 
     private suspend fun hasMatchingChecksum(expectedHash: Hash): Boolean {
-        val path = getOrResolvePath() ?: return false
+        val path = locatePath() ?: return false
         return path.hasMatchingChecksum(expectedHash)
     }
 
     suspend fun readText(): String = getOrResolvePath()?.takeIf { it.exists() }?.readTextWithRetry()
         ?: throw AmperDependencyResolutionException("Path doesn't exist, download the file first")
+
+    private suspend fun readTextUnlessDeleted(): String? = try {
+        getOrResolvePath()?.readTextWithRetry()
+    } catch (_: NoSuchFileException) {
+        null
+    }
 
     internal suspend fun download(context: Context, diagnosticsReporter: DiagnosticReporter): Boolean =
         download(
@@ -475,7 +491,7 @@ open class DependencyFileImpl internal constructor(
                 fileLockSource,
                 getAlreadyProducedResult = {
                     if (verify) {
-                        getOrResolvePath().takeIf {
+                        locatePath().takeIf {
                             isDownloadedWithVerification {
                                 expectedHashBeforeLocking
                                     ?: getExpectedHash(diagnosticsReporter,ResolutionLevel.NETWORK)
@@ -493,7 +509,7 @@ open class DependencyFileImpl internal constructor(
                         ?: return@produceResultWithDoubleLock null
                     expectedHashResolved.also {
                         if (isDownloadedWithVerification(expectedHashResolved)) {
-                            return@produceResultWithDoubleLock getOrResolvePath()
+                            return@produceResultWithDoubleLock locatePath()
                         }
                     }
                 } else null
@@ -505,7 +521,7 @@ open class DependencyFileImpl internal constructor(
                             tempFilePath,
                             fileChannel,
                             expectedHash,
-                            cache,
+                            SignatureDownloader(this, repositories, progress, cache, spanBuilderSource),
                             diagnosticsReporter,
                         )
                     }
@@ -552,6 +568,7 @@ open class DependencyFileImpl internal constructor(
                     }
 
                 tempFilePath.deleteIfExists()
+                if (artifactPath == null && trust.isChecked) deleteCachedChecksums()
 
                 artifactPath
             }
@@ -578,7 +595,7 @@ open class DependencyFileImpl internal constructor(
      */
     private suspend fun resolveFromExternalLocalRepository(
         temp: Path, tempFileChannel: FileChannel, expectedHash: Hash,
-        cache: Cache, diagnosticsReporter: DiagnosticReporter,
+        signatures: SignatureDownloader, diagnosticsReporter: DiagnosticReporter,
     ): Path? =
         this@DependencyFileImpl.getReadOnlyCacheDirectory()
             ?.guessPath(dependency, fileName)
@@ -588,16 +605,20 @@ open class DependencyFileImpl internal constructor(
                 resolveSafeOrNull { tempFileChannel.writeFrom(externalRepositoryPath) }
                     ?.let {
                         // Move a file to the target location on successful copying
-                        storeToTargetLocation(temp, expectedHash, null, diagnosticsReporter) {
+                        storeToTargetLocation(temp, expectedHash, null, signatures, diagnosticsReporter) {
                             expectedHash.takeIf { it.algorithm.name == "sha1" }?.hash
                                 ?: computeHash(externalRepositoryPath, getSha1Algorithm()).hash
                         }
                     }
             }
 
+    private fun deleteCachedChecksums() = hashAlgorithms
+        .mapNotNull { getCacheDirectory().guessPath(dependency, "$fileName.${it.name}") }
+        .forEach { it.deleteIfExistsWithLogging("Deleted the checksum of a file that was not stored") }
+
     internal fun getTempDir(): Path = getCacheDirectory().getTempDir(dependency)
 
-    protected open suspend fun isDownloaded(): Boolean = getOrResolvePath()?.exists() == true
+    protected open suspend fun isDownloaded(): Boolean = locatePath()?.exists() == true
 
     /**
      * This method checks that the file is downloaded and presented in the local storage.
@@ -611,7 +632,11 @@ open class DependencyFileImpl internal constructor(
     ): Boolean = isDownloaded() && when {
         isChecksum() -> readText().sanitize() != null
         else -> hasMatchingChecksumLocally(diagnosticsReporter, settings, level)
+                && isTrustedOffline(diagnosticsReporter.takeIf { level != ResolutionLevel.NETWORK })
     }
+
+    private suspend fun isTrustedOffline(diagnosticsReporter: DiagnosticReporter?): Boolean =
+        locatePath()?.let { trust.isTrustedOffline(it, diagnosticsReporter) } == true
 
     /**
      * This method is a part of low-level API that verifies the artifact's checksum matches provided [expectedHash].
@@ -644,10 +669,15 @@ open class DependencyFileImpl internal constructor(
     ): Boolean {
         val nestedDownloadReporter = CollectingDiagnosticReporter()
 
-        val path = downloadUnderFileLock(repositories.filterIsInstance<MavenRepository>(), progress, cache, spanBuilderSource, verify, nestedDownloadReporter, fileLockSource)
+        val mavenRepositories = repositories.filterIsInstance<MavenRepository>()
+        val path = trust.existingMavenLocalPath()
+            ?: downloadUnderFileLock(mavenRepositories, progress, cache, spanBuilderSource, verify, nestedDownloadReporter, fileLockSource)
         val collectedMessages = nestedDownloadReporter.getMessages()
 
+        val trustFailures = collectedMessages.filterNot { it.canBeSuppressed }.distinctBy { it.message }
         val messages = when {
+            path == null && trustFailures.isNotEmpty() -> trustFailures
+
             path != null -> collectedMessages.takeIf { messages -> messages.all { it.severity <= Severity.INFO } }
                 ?: emptyList()
 
@@ -672,7 +702,8 @@ open class DependencyFileImpl internal constructor(
 
         diagnosticsReporter.addMessages(messages)
 
-        return path != null
+        val signatures = SignatureDownloader(this, mavenRepositories, progress, cache, spanBuilderSource)
+        return path != null && trust.isTrustedOnline(path, signatures, diagnosticsReporter)
     }
 
     private inline fun <reified T:Repository> List<T>.ensureFirst(repository: Repository?) =
@@ -721,6 +752,8 @@ open class DependencyFileImpl internal constructor(
         expectedHash: Hash?,      // this should be passed for all files being downloaded, except when hash files are downloaded itself
         diagnosticsReporter: DiagnosticReporter,
     ): Path? {
+        val signatures = SignatureDownloader(this, listOf(repository), progress, cache, spanBuilderSource)
+        channel.truncate(0)
         for (attempt in 1..3) { // up to 3 attempts
             val hasher = expectedHash?.let { Hasher(it.algorithm) }
             val sha1Hasher = hasher?.takeIf { it.algorithm.name == "sha1" } ?: Hasher(getSha1Algorithm())
@@ -739,7 +772,7 @@ open class DependencyFileImpl internal constructor(
                 val result = checkHash(hasher, expectedHash, diagnosticsReporter)
                 if (result == VerificationResult.PASSED) {
                     // Hash verification passed. Exit the loop and proceed to the store.
-                    return storeToTargetLocation(temp, hasher, repository, diagnosticsReporter) { sha1Hasher.hash }
+                    return storeToTargetLocation(temp, hasher, repository, signatures, diagnosticsReporter) { sha1Hasher.hash }
                 } else {
                     // Hash verification failed. Truncate and retry if there are remaining attempts.
                     channel.truncate(0)
@@ -749,7 +782,7 @@ open class DependencyFileImpl internal constructor(
                 }
             } else {
                 // No expected hash, so no verification. Consider it successful.
-                return storeToTargetLocation(temp, hasher, repository, diagnosticsReporter) { sha1Hasher.hash }
+                return storeToTargetLocation(temp, hasher, repository, signatures, diagnosticsReporter) { sha1Hasher.hash }
             }
         }
         return null // All 3 attempts failed
@@ -760,9 +793,11 @@ open class DependencyFileImpl internal constructor(
         temp: Path,
         actualHash: Hash?,
         repository: MavenRepository?,
+        signatures: SignatureDownloader,
         diagnosticsReporter: DiagnosticReporter,
         sha1: suspend () -> String,
     ): Path? {
+        val verdict = trust.askBeforeStoring(temp, signatures, diagnosticsReporter) ?: return null
         val target = getCacheDirectory().getPath(dependency, fileName, sha1)
 
         target.parent.createDirectories()
@@ -806,6 +841,7 @@ open class DependencyFileImpl internal constructor(
         )
 
         onFileDownloaded(target, repository)
+        trust.markTrusted(target, verdict)
 
         diagnosticsReporter.suppress { suppressedMessages ->
             if (repository != null) {
@@ -1058,7 +1094,7 @@ open class DependencyFileImpl internal constructor(
 
     private suspend fun getHashFromGradleCacheDirectory(algorithm: HashAlgorithm) =
         if (getCacheDirectory() is GradleLocalRepository && algorithm.name == "sha1") {
-            getOrResolvePath()?.parent?.name?.fixOldGradleHash(SHA1_HASH_LENGTH)
+            locatePath()?.parent?.name?.fixOldGradleHash(SHA1_HASH_LENGTH)
         } else {
             null
         }
@@ -1251,7 +1287,7 @@ open class DependencyFileImpl internal constructor(
      * Checks whether the given [repository] has this file.
      * Returns `null` if it is unknown: the request failed, or the repository doesn't support HEAD requests.
      */
-    private suspend fun head(
+    internal suspend fun head(
         repository: MavenRepository,
         progress: Progress,
         cache: Cache,
@@ -1310,7 +1346,7 @@ open class DependencyFileImpl internal constructor(
                 artifact.getHashFromGradleCacheDirectory(algorithm)
                     ?: artifact.getHashDependencyFile(algorithm)
                         .takeIf { it.isDownloaded() }
-                        ?.readText()
+                        ?.readTextUnlessDeleted()
                         ?.sanitize()
         },
         MetadataInfo {
@@ -1521,7 +1557,7 @@ class SnapshotDependencyFileImpl internal constructor(
     }
 
     private suspend fun isSnapshotDownloaded(): Boolean {
-        val path = getOrResolvePath()
+        val path = locatePath()
         if (path?.exists() != true) {
             return false
         }

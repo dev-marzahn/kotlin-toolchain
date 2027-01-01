@@ -8,6 +8,7 @@ import org.jetbrains.amper.dependency.resolution.diagnostics.Message
 import org.jetbrains.amper.dependency.resolution.diagnostics.Severity
 import org.jetbrains.amper.dependency.resolution.diagnostics.WithChildMessages
 import org.jetbrains.amper.dependency.resolution.diagnostics.detailedMessage
+import org.jetbrains.amper.dependency.resolution.trust.TrustDiagnostics
 import java.net.http.HttpResponse.BodyHandlers
 import java.nio.file.Path
 
@@ -21,6 +22,7 @@ sealed interface SingleFileDownload {
     data class NotPublished(override val reason: String) : Failure
     data class RepositoryUnavailable(override val reason: String) : Failure
     data class ChecksumNotConfirmed(override val reason: String) : Failure
+    data class Refused(override val reason: String) : Failure
 }
 
 suspend fun Context.downloadSingleFile(coordinates: MavenCoordinates, extension: String): SingleFileDownload {
@@ -37,7 +39,10 @@ suspend fun Context.downloadSingleFile(coordinates: MavenCoordinates, extension:
         return SingleFileDownload.Downloaded(path)
     }
 
-    val downloadFailure = diagnostics.getMessages().filterIsInstance<WithChildMessages>().single()
+    val messages = diagnostics.getMessages()
+    messages.find(TrustDiagnostics::isRefusal)?.let { return SingleFileDownload.Refused(it.message) }
+
+    val downloadFailure = messages.filterIsInstance<WithChildMessages>().single { it.severity == Severity.ERROR }
     return downloadFailure.childMessages.toReportedFailure() ?: explainUnreportedFailure(file, downloadFailure)
 }
 

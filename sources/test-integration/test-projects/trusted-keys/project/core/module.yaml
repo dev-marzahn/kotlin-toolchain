@@ -1,0 +1,7 @@
+product: jvm/lib
+
+repositories:
+  - REPOSITORY_URL
+
+dependencies:
+  - $company.greeting

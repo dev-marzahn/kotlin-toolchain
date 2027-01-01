@@ -12,6 +12,10 @@ import org.jetbrains.amper.dependency.resolution.MavenCoordinates
 import org.jetbrains.amper.dependency.resolution.MavenLocal
 import org.jetbrains.amper.dependency.resolution.MavenRepository
 import org.jetbrains.amper.dependency.resolution.Repository
+import org.jetbrains.amper.dependency.resolution.trust.FileToCheck
+import org.jetbrains.amper.dependency.resolution.trust.TrustCheck
+import org.jetbrains.amper.dependency.resolution.trust.TrustDecision
+import org.jetbrains.amper.published.files.PublishedFileResult.Refused
 import org.jetbrains.amper.stdlib.hashing.sha256String
 import org.jetbrains.amper.test.runTestWithMdc
 import org.jetbrains.amper.test.server.withFileServer
@@ -191,8 +195,58 @@ class FetchPublishedFileTest(private val testReporter: TestReporter) {
         assertEquals("The repository has no file absent-1.0.0.toml", absent.reason)
     }
 
-    private suspend fun fetch(coordinates: MavenCoordinates, extension: String, repository: Repository) =
-        fetchPublishedFile(coordinates, extension, repository, userCacheRoot)
+    @Test
+    fun `a refused file is told apart, also once it is in the cache`() = runTestWithMdc {
+        publish(catalog, "toml", "[versions]")
+
+        val _ = withFileServer(published, testReporter) { url ->
+            val repository = MavenRepository(url)
+            assertEquals(Refused(catalog, repository, "$url refused"), fetch(catalog, "toml", repository, OnlySigned))
+
+            val cachedFile = assertIs<PublishedFileResult.Fetched>(fetch(catalog, "toml", repository)).path
+            assertEquals(
+                Refused(catalog, repository, "$url refused (refused file: $cachedFile)"),
+                fetch(catalog, "toml", repository, OnlySigned),
+            )
+        }
+    }
+
+    @Test
+    fun `a refused file of the local Maven repository is told apart`() = runTestWithMdc {
+        val unsigned = example("unsigned")
+        val file = localMavenRepository / unsigned.pathOf("toml")
+        file.createParentDirectories().writeText("[versions]")
+
+        assertEquals(
+            Refused(unsigned, MavenLocal, "mavenLocal refused (refused file: $file)"),
+            fetch(unsigned, "toml", MavenLocal, OnlySigned),
+        )
+    }
+
+    @Test
+    fun `a signature that the repository fails to serve is not taken for a refused file`() = runTestWithMdc {
+        publish(catalog, "toml", "[versions]")
+
+        withServer(answering(503) { it.requestURI.path.endsWith(".asc") }) { repository ->
+            val result = fetch(catalog, "toml", repository, OnlySigned)
+            assertContains(assertIs<PublishedFileResult.RepositoryUnavailable>(result).reason, "503")
+        }
+    }
+
+    private object OnlySigned : TrustCheck {
+        override val keysFingerprint = "only signed"
+        override fun checksGroup(groupId: String) = groupId == "com.example"
+        override suspend fun check(file: FileToCheck) =
+            if (file.armoredSignature != null) TrustDecision.Trusted
+            else TrustDecision.Refused("${file.repository} refused")
+    }
+
+    private suspend fun fetch(
+        coordinates: MavenCoordinates,
+        extension: String,
+        repository: Repository,
+        trustCheck: TrustCheck? = null,
+    ) = fetchPublishedFile(coordinates, extension, repository, userCacheRoot, trustCheck)
 
     private suspend fun fetchText(coordinates: MavenCoordinates, extension: String, repository: Repository) =
         assertIs<PublishedFileResult.Fetched>(fetch(coordinates, extension, repository)).path.readText()

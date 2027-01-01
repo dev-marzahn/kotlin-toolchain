@@ -13,6 +13,7 @@ import org.apache.maven.project.MavenProject
 import org.jetbrains.amper.core.AmperUserCacheRoot
 import org.jetbrains.amper.dependency.resolution.MavenCoordinates
 import org.jetbrains.amper.dependency.resolution.withJarEntry
+import org.jetbrains.amper.frontend.dr.resolver.AmperResolutionSettings
 import org.jetbrains.amper.frontend.dr.resolver.MavenResolver
 import org.jetbrains.amper.incrementalcache.IncrementalCache
 import org.jetbrains.amper.maven.contributor.filterJarProjects
@@ -58,13 +59,15 @@ internal suspend fun Set<MavenProject>.extractUnknownPluginXmls(
 
         if (unknownPlugins.isEmpty()) return@coroutineScope emptyList()
 
+        val openTelemetry = GlobalOpenTelemetry.get()
         val incrementalCache = IncrementalCache(
             stateRoot = userCacheRoot.path / "maven-converter" / "plugins.cache",
             codeVersion = codeVersion,
-            openTelemetry = GlobalOpenTelemetry.get(),
+            openTelemetry = openTelemetry,
         )
 
-        val mavenResolver = MavenResolver(userCacheRoot, incrementalCache)
+        val mavenResolver =
+            MavenResolver(AmperResolutionSettings(userCacheRoot, trustCheck = null, incrementalCache, openTelemetry))
 
         unknownPlugins
             .distinctBy { "${it.second.groupId}:${it.second.artifactId}" }

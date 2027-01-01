@@ -20,6 +20,7 @@ import org.jetbrains.amper.frontend.dr.resolver.DependenciesFlowType
 import org.jetbrains.amper.frontend.dr.resolver.DirectFragmentDependencyNodeHolderWithContext
 import org.jetbrains.amper.frontend.dr.resolver.ModuleDependencies
 import org.jetbrains.amper.frontend.dr.resolver.ModuleDependencyNodeWithModuleAndContext
+import org.jetbrains.amper.frontend.dr.resolver.createContext
 import org.jetbrains.amper.frontend.dr.resolver.toDrMavenCoordinates
 import org.jetbrains.amper.frontend.jdkSettings
 import org.slf4j.LoggerFactory
@@ -91,13 +92,10 @@ internal abstract class AbstractDependenciesFlow<T: DependenciesFlowType>(
                 repositories.toSet()
             )
         ) { key ->
-            Context(sharedResolutionCache) {
+            resolutionSettings.createContext(sharedResolutionCache) {
                 this.scope = key.scope
                 this.platforms = key.platforms
                 this.repositories = repositories
-                this.cache = resolutionSettings.fileCacheBuilder
-                this.openTelemetry = resolutionSettings.openTelemetry
-                this.incrementalCache = resolutionSettings.incrementalCache
                 // todo (AB): [AMPER-4905] It should be taken from the module being resolved, not the nested one from the module classpath
                 this.jdkVersion = JavaVersion(jdkSettings.version)
                 fragments.firstOrNull()?.let { rootFragment ->
