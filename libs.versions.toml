@@ -160,4 +160,3 @@ tinylog-slf4j = { module = "org.tinylog:slf4j-tinylog", version.ref = "tinylog" 
 tomlj = { module = "org.tomlj:tomlj", version.ref = "tomlj" }
 xmlutil-serialization = { module = "io.github.pdvrieze.xmlutil:serialization", version.ref = "xmlutil-serialization" }
 xz = { module = "org.tukaani:xz", version.ref = "xz" }
-

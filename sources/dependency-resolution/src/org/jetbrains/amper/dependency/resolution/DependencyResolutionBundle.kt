@@ -16,4 +16,3 @@ object DependencyResolutionBundle {
     fun message(messageKey: String, vararg arguments: Any?): @Nls String =
         MessageFormat(resourceBundle.getString(messageKey)).format(arguments)
 }
-
