@@ -76,6 +76,21 @@ public abstract interface annotation class org/jetbrains/amper/plugins/Input : j
 	public abstract fun inferTaskDependency ()Z
 }
 
+public abstract interface class org/jetbrains/amper/plugins/MergedManifest {
+	public abstract fun getFile ()Ljava/nio/file/Path;
+	public abstract fun getVariant ()Ljava/lang/String;
+}
+
+public abstract interface class org/jetbrains/amper/plugins/MergedManifests {
+	public abstract fun getFrom ()Lorg/jetbrains/amper/plugins/Dependency$Local;
+	public abstract fun getManifests ()Ljava/util/List;
+	public fun getVariants ()Ljava/util/List;
+}
+
+public final class org/jetbrains/amper/plugins/MergedManifests$DefaultImpls {
+	public static fun getVariants (Lorg/jetbrains/amper/plugins/MergedManifests;)Ljava/util/List;
+}
+
 public abstract interface class org/jetbrains/amper/plugins/ModuleSources {
 	public abstract fun getFrom ()Lorg/jetbrains/amper/plugins/Dependency$Local;
 	public fun getIncludeGenerated ()Z

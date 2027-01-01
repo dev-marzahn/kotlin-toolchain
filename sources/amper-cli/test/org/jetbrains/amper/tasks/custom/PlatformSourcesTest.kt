@@ -221,6 +221,7 @@ class PlatformSourcesTest {
         requestedPlatformSources = platformSources,
         requestedClasspaths = [],
         requestedPlatformClasspaths = [],
+        requestedMergedManifests = [],
         requestedCompilationArtifacts = [],
         outputs = [],
         appVersionFile = null,

@@ -287,9 +287,11 @@ The build deletes the file each time before it runs the task, so a run that does
 in the app. So that a task can update a file of the project in place, the build keeps a file that is an `@Input` path of the
 task, or is in a directory that is one. It always deletes a version file in the project's `build` directory.
 
-The code of an Android app is compiled against its `R` classes, which the build generates together with the version. The build
-therefore reports a loop if a task that sets the version requests one of these from the same Android app:
+The merged manifest of an Android app contains the version, and the code of the app is compiled against its `R` classes, which
+the build generates together with that manifest. The build therefore reports a loop if a task that sets the version requests
+one of these from the same Android app:
 
+- the [merged manifest](#requesting-the-merged-manifests-of-an-android-app);
 - the compiled code;
 - the compile classpath;
 - the sources of the tests, or of every compilation, with [`PlatformSources`](#requesting-the-sources-of-every-platform) and
@@ -343,6 +345,9 @@ Other types cover more. This is what a plugin can request for each platform, for
 | Compile classpath without the project's own modules, with [`Classpath`](#requesting-classpathad-hoc-dependency-resolution) and `scope: compile` | main          | no            | no              |
 | Runtime classpath, with [`Classpath`](#requesting-classpathad-hoc-dependency-resolution)                                                        | main          | no            | no              |
 | JAR or classes, with [`CompilationArtifact`](#requesting-a-module-compilation-result)                                                           | main          | no            | no              |
+
+For each variant of an `android/app` module, a plugin can also request the
+[merged manifest](#requesting-the-merged-manifests-of-an-android-app).
 
 In a module without a JVM target, such as one for only Android and iOS, `ModuleSources` has no source directories, not even
 `src`, and the build warns about it when the requesting task runs. If a plugin requests the JAR, the classes or a `Classpath`
@@ -545,6 +550,85 @@ For Android, the whole classpath is that of the `debug` variant, libraries inclu
 all variants, so sources in a folder of another variant, such as `src@release`, may need classes that the classpath lacks.
 
 If `platforms` names a platform that the module has no compile classpath for, the task fails.
+
+### Requesting the merged manifests of an Android app
+
+The manifest in an APK is merged from the manifest of the app, that of its [variant](../../product-types/android-app.md#variants)
+and those of the [AAR dependencies](../../product-types/android-app.md#module-layout) of the app and of its library modules,
+so it can have a permission that only a library declares. To get the merged manifest of an `android/app` module, use the
+built‑in `org.jetbrains.amper.plugins.MergedManifests` configurable. With only `from` set, it covers every variant of the app,
+also those that `module.yaml` adds under `variants`.
+
+!!! example
+
+    This [check](checks.md#create-checks) fails if a variant has a forbidden permission. A manifest requests a permission with
+    `<uses-permission>`, or with `<uses-permission-sdk-23>` if only devices with API level 23 or higher need it.
+
+    === "checkPermissions.kt"
+        ```kotlin
+        package com.example
+
+        import org.jetbrains.amper.plugins.Input
+        import org.jetbrains.amper.plugins.MergedManifests
+        import org.jetbrains.amper.plugins.TaskAction
+        import org.w3c.dom.Element
+        import java.nio.file.Path
+        import javax.xml.parsers.DocumentBuilderFactory
+
+        private const val ANDROID_NAMESPACE = "http://schemas.android.com/apk/res/android"
+
+        @TaskAction
+        fun checkPermissions(@Input manifests: MergedManifests, forbidden: List<String>) {
+            for (manifest in manifests.manifests) {
+                val found = permissionsIn(manifest.file) intersect forbidden.toSet()
+                check(found.isEmpty()) { "The variant '${manifest.variant}' has forbidden permissions: $found" }
+            }
+        }
+
+        private fun permissionsIn(manifest: Path): List<String> {
+            val parser = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }.newDocumentBuilder()
+            val document = parser.parse(manifest.toFile())
+            return listOf("uses-permission", "uses-permission-sdk-23").flatMap { tag ->
+                val elements = document.getElementsByTagName(tag)
+                List(elements.length) { (elements.item(it) as Element).getAttributeNS(ANDROID_NAMESPACE, "name") }
+            }
+        }
+        ```
+    === "plugin.yaml (every variant)"
+        ```yaml
+        tasks:
+          permissions:
+            action: !com.example.checkPermissions
+              manifests:
+                from: ${module.self}
+              forbidden: [ android.permission.INTERNET ]
+
+        checks:
+          - permissions
+        ```
+    === "plugin.yaml (only some)"
+        ```yaml
+        tasks:
+          permissions:
+            action: !com.example.checkPermissions
+              manifests:
+                from: ${module.self}
+                variants: [ release ]
+              forbidden: [ android.permission.INTERNET ]
+
+        checks:
+          - permissions
+        ```
+
+The task gets one element in `manifests` for each variant, with the name of the variant in `variant` and the manifest, an XML
+text file, in `file`. The build makes the manifests before the task runs. For that it neither compiles the code of the app nor
+builds an APK.
+
+The manifest has the permissions, components and version of the APK. The APK also has attributes that Android's packaging tool
+adds, such as `android:compileSdkVersion`. They are missing in `file`.
+
+The task fails if `variants` names a variant that the app doesn't have, or if the module in `from` isn't an `android/app`
+module. The error names the task, the module and the property in `plugin.yaml`. Commands that don't need the task work.
 
 ### Requesting a module compilation result
 

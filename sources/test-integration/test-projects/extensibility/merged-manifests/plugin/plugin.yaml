@@ -1,0 +1,21 @@
+tasks:
+  version:
+    action: !com.example.writeAppVersion
+      file: ${taskOutputDir}/version.properties
+  permissions:
+    action: !com.example.checkPermissions
+      manifests:
+        from: ${module.self}
+      forbidden: [ com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE ]
+  report:
+    action: !com.example.writeManifestReport
+      manifests:
+        from: ${module.self}
+        variants: [ debug, smoke ]
+      report: ${taskOutputDir}/report.txt
+
+checks:
+  - permissions
+
+generated:
+  appVersion: ${tasks.version.action.file}

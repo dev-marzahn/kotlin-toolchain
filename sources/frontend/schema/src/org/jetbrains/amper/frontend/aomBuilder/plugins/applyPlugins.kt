@@ -19,6 +19,7 @@ import org.jetbrains.amper.frontend.plugins.CustomCommandFromPlugin
 import org.jetbrains.amper.frontend.plugins.FragmentDescriptor
 import org.jetbrains.amper.frontend.plugins.GeneratedPathKind
 import org.jetbrains.amper.frontend.plugins.GeneratedSourcesLanguage
+import org.jetbrains.amper.frontend.plugins.MergedManifestsRequest
 import org.jetbrains.amper.frontend.plugins.PlatformClasspathsRequest
 import org.jetbrains.amper.frontend.plugins.PlatformSourcesRequest
 import org.jetbrains.amper.frontend.plugins.PluginYamlRoot
@@ -116,6 +117,10 @@ internal fun applyPlugins(
                 requestedPlatformClasspaths = pathsCollector.platformClasspathsNodes.mapNotNull { (node, propertyLocation) ->
                     val module = node.from.resolve(allModules) ?: return@mapNotNull null
                     PlatformClasspathsRequest(node, module, propertyLocation)
+                },
+                requestedMergedManifests = pathsCollector.mergedManifestsNodes.mapNotNull { (node, propertyLocation) ->
+                    val module = node.from.resolve(allModules) ?: return@mapNotNull null
+                    MergedManifestsRequest(node, module, propertyLocation)
                 },
                 requestedCompilationArtifacts = pathsCollector.compilationArtifactNodes.mapNotNull { (node, propertyLocation) ->
                     val from = node.from.resolve(allModules) ?: return@mapNotNull null
