@@ -23,4 +23,3 @@ sealed class AndroidBuildType(override val value: String) : AttributeValue {
     object Release : AndroidBuildType("release")
     class Other(value: String) : AndroidBuildType(value)
 }
-

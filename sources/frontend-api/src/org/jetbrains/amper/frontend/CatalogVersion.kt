@@ -23,4 +23,3 @@ class UnquotedCatalogVersion(
     override val entryName: String,
     override val trace: FileWithRangeTrace,
 ) : UnusableCatalogVersion
-
