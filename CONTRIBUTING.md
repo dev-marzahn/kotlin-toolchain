@@ -212,46 +212,45 @@ bun fork/check.ts
 It compares your work, uncommitted files included, with the commit where your branch left `origin/no-gradle`. Set
 `BASE_SHA` to compare with another commit. Then it runs:
 
-- the tests of the scripts: all of them if a file under `fork/` changed, otherwise only the one that checks the names in
-  `fork/slow-tests.ts`;
-- `./kotlin build`;
-- the fast tests of each module with a changed file, and those of `repository-restrictions`, which hold the
-  repository's own rules. A changed file that belongs to no module, such as `libs.versions.toml`, runs the fast tests of
-  every module, except in folders that no other fast test reads, such as `docs/`, `examples/` and `.github/`.
+- the tests of the scripts: all of them if a file under `fork/` changed, otherwise only those that check the lists in
+  `fork/slow-tests.ts` and `fork/check-plan.ts` against the modules;
+- `./kotlin build` for every module but `amper-cli` and `amper-backend-test`, which depends on it;
+- the fast tests of each module with a changed file, of `repository-restrictions`, which hold the repository's own
+  rules, and of `amper-cli`. A change to `libs.versions.toml` also runs those of `amper-distribution`, which read it.
+  Any other changed file that belongs to no module adds no tests. This step also compiles `amper-backend-test`, without
+  running its tests.
 
-A change to Markdown files alone builds and tests nothing.
+`--only build` runs the first two steps, and `--only tests` the last one. Together they compile every module with its
+tests. A change to Markdown files alone builds and tests nothing.
+
+`--changed-modules <n>` tests at most that many of the changed modules, those with the most changed files.
+`repository-restrictions` and `amper-cli` don't count, and every module is still compiled. `libs.versions.toml` counts
+as a changed file of `amper-distribution`, so the limit can leave out the tests of that module too. GitHub sets this
+limit because the tests of many modules, for example after a merge from JetBrains, take longer than 5 minutes. Without
+the option, the check tests all changed modules: run it before you open a pull request.
 
 The check leaves out:
 
 - the [integration tests](#integration-tests) and every test tagged `slow`;
-- the [slow test classes](#slow-test-classes);
-- the tests of modules that only depend on a changed one;
+- the [slow test classes](#slow-test-classes), except for a few of their tests;
+- the tests of modules that only depend on a changed one, and after an upgrade in `libs.versions.toml` those of the
+  modules that use the library;
 - the native executables, which have [their own command](#checking-the-native-executables);
 - [the comparison and the benchmark](#comparing-and-measuring-builds).
 
-Run what your change needs of these yourself, a module's tests with
-`./kotlin test -m <module> --include-classes <class>`, where `<class>` includes the package.
+The log names each changed module and each slow test class of a tested module that it leaves out. Run what your change
+needs of these yourself, a module's tests with `./kotlin test -m <module> --include-classes <class>`, where `<class>`
+includes the package. `bun fork/check.ts --every-test` runs the fast tests of every module, slow test classes included.
 
 ### Slow test classes
 
-The check leaves out these test classes, which download libraries, Android SDK packages or JDKs. With them, the check of
-a pull request can take more than 10 minutes.
+The check leaves out the test classes that `fork/slow-tests.ts` lists, to keep the checks of a pull request under 5
+minutes. Most of the classes download libraries, Android SDK packages or JDKs, or compile small projects.
 
-| Test class | Module |
-| --- | --- |
-| `org.jetbrains.amper.dependency.resolution.BuildGraphTest` | `dependency-resolution` |
-| `org.jetbrains.amper.android.sdk.provisioning.AndroidSdkProviderTest` | `amper-android-sdk-provisioning` |
-| `org.jetbrains.amper.jdk.provisioning.JdkProviderTest` | `amper-jdk-provisioning` |
-| `org.jetbrains.amper.frontend.dr.resolver.DiagnosticsTest` | `dr` |
-| `org.jetbrains.amper.frontend.dr.resolver.ModuleDependenciesGraphMultiplatformTest` | `dr` |
-| `org.jetbrains.amper.frontend.dr.resolver.DependencyInsightsTest` | `dr` |
-
-If a file in the module of such a class changed, Markdown aside, the check runs a few tests of the class: those that
-`fork/slow-tests.ts` lists as its `keptTests`. If you rename or remove one of the classes or of these tests, update that
-file, or the check fails.
-
-When you add, rename or remove a class in `fork/slow-tests.ts`, update the table above too: the check doesn't compare
-them. A change to the `keptTests` needs only that file.
+If the check tests the module of such a class because a file in it changed, it runs the tests of the class that the same
+file lists as its `keptTests`. A class whose tests are all slow keeps none. `AndroidLintTest` is one of them, and it is
+the only class of `amper-android-lint-test`, so a change to that module runs none of its tests. If you rename or remove
+one of the listed classes or tests, update the file, or the check fails.
 
 After a change to what one of the classes tests, run the whole class yourself:
 
@@ -261,9 +260,16 @@ After a change to what one of the classes tests, run the whole class yourself:
 
 ### What GitHub runs
 
-On every pull request to `no-gradle`, GitHub runs `bun fork/check.ts` and a check that limits the number of changed
-lines; the `oversize` label lifts that limit. A pull request can't be merged until both pass. It doesn't build the native
-executables or run an integration test.
+On every pull request to `no-gradle`, GitHub runs these checks next to each other. A pull request can't be merged until
+all of them pass:
+
+| Check | What it runs |
+| --- | --- |
+| `check / Run fastCheck` | `bun fork/check.ts --only build` |
+| `tests / Run fastCheck` | `bun fork/check.ts --only tests --changed-modules 4` |
+| `pr-size / Count changed lines` | a limit on the number of changed lines, which the `oversize` label lifts |
+
+None of them builds the native executables or runs an integration test.
 
 The workflow "Nightly" runs these jobs next to each other every night on `no-gradle`, on Linux x64. It builds no native
 executable and publishes nothing:
@@ -874,7 +880,7 @@ the next time, with the same conflicts.
 - `incremental` prints `0 differ` after each edit: the incremental build left the same files as a clean one.
 - The times and peak memory of `clean` and `edit` are close to those from before the merge, measured under a similar load.
   Find the cause of a build that is more than 5% slower.
-- `bun fork/check.ts` ends with `Check passed`, and both checks of the pull request pass on GitHub.
+- `bun fork/check.ts` ends with `Check passed`, and all checks of the pull request pass on GitHub.
 - The integration tests of [step 9](#9-check-then-commit) pass.
 - After landing, this prints the JetBrains commit you merged last:
 
