@@ -3,6 +3,7 @@
  */
 
 
+import iosUtils.IOSBaseTest
 import org.jetbrains.amper.processes.ProcessLeak
 import org.jetbrains.amper.test.Dirs
 import org.junit.jupiter.api.Tag
@@ -11,7 +12,7 @@ import kotlin.io.path.div
 
 @Tag("ios-simulator")
 @ProcessLeak
-class iOSExamplesSimulatorTest : swiftpm.SwiftPMImportTests() {
+class iOSExamplesSimulatorTest : IOSBaseTest() {
 
     @Test
     fun composeiOSAppMultiplatform() = runIosAppTests(

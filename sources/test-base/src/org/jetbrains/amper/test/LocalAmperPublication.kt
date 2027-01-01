@@ -13,12 +13,16 @@ import org.jetbrains.amper.processes.runProcess
 import org.jetbrains.amper.system.info.OsFamily
 import org.jetbrains.amper.test.processes.checkExitCodeIsZero
 import org.junit.jupiter.api.Assertions.assertTrue
+import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption.REPLACE_EXISTING
+import kotlin.io.path.Path
 import kotlin.io.path.absolutePathString
 import kotlin.io.path.copyTo
 import kotlin.io.path.createDirectories
+import kotlin.io.path.div
 import kotlin.io.path.exists
+import kotlin.io.path.name
 import kotlin.io.path.readText
 
 /**
@@ -28,7 +32,8 @@ import kotlin.io.path.readText
  * Be sure to call [ensurePublished] before any other usage.
  */
 object LocalAmperPublication {
-    private val rootPublicationDir = Dirs.m2repository.resolve("org/jetbrains/kotlin/kotlin-cli/${AmperBuild.mavenVersion}")
+    private val pathInRepository = Path("org/jetbrains/kotlin/kotlin-cli/${AmperBuild.mavenVersion}")
+    private val rootPublicationDir = Dirs.testedCliRepository / pathInRepository
 
     val distTgz: Path = rootPublicationDir.resolve("kotlin-cli-${AmperBuild.mavenVersion}-dist.tgz")
     val wrapperBat: Path = rootPublicationDir.resolve("kotlin-cli-${AmperBuild.mavenVersion}-wrapper.bat")
@@ -45,7 +50,17 @@ object LocalAmperPublication {
                     monikerString = "publish distribution",
                     args = ["do", "-m", "amper-cli", publishTestedDistribution],
                 )
+                copyPublicationToThisWorktree()
             }
+        }
+    }
+
+    private fun copyPublicationToThisWorktree() {
+        rootPublicationDir.createDirectories()
+        for (ownCopy in [distTgz, wrapperBat, wrapperSh, installerPs1, installerSh]) {
+            val published = Dirs.m2repository / pathInRepository / ownCopy.name
+            val isCurrent = ownCopy.exists() && Files.mismatch(published, ownCopy) == -1L
+            if (!isCurrent) published.copyTo(ownCopy, overwrite = true)
         }
     }
 

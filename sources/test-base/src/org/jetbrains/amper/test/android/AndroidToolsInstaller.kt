@@ -41,13 +41,17 @@ internal object AndroidToolsInstaller {
         License(name = "android-sdk-arm-dbt-license", hash = "859f317696f67ef3d7f30a50a5560e7834b43903"),
     )
 
+    private const val CODE_VERSION = "android-sdk-5"
+
+    val cacheFolderName = "$CODE_VERSION-${licensesToAccept.hashCode().toHexString()}"
+
     suspend fun prepare(androidSdkHome: Path, androidUserHome: Path, androidSetupCacheDir: Path): AndroidTools {
         val incrementalCache = IncrementalCache(
             stateRoot = androidSetupCacheDir / "incremental.state",
             // The cache should be invalidated when the code that downloads the tools changes.
             // We don't need the full classpath hash here, because it would change each time we change a test.
             // This constant string is a good compromise, but we must remember to update it if we change the code.
-            codeVersion = "android-sdk-5",
+            codeVersion = CODE_VERSION,
         )
         val result = incrementalCache.execute(
             key = "android-sdk",

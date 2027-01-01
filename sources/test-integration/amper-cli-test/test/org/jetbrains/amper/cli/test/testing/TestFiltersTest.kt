@@ -344,7 +344,7 @@ class TestFiltersTest : CliTestBase() {
                 listOf(
                     "error line 1 in JvmIntegrationTest.integrationTest",
                     "error line 2 in JvmIntegrationTest.integrationTest",
-                ), r.stderr.trim().lines()
+                ), r.stderrWithoutJvmRuntimeMessage.trim().lines()
             )
         }
 

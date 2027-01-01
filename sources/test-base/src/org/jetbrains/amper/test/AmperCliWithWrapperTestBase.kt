@@ -18,6 +18,7 @@ import org.jetbrains.amper.processes.output.ProcessOutputListener
 import org.jetbrains.amper.processes.output.ProcessOutputMode
 import org.jetbrains.amper.processes.runProcess
 import org.jetbrains.amper.system.info.OsFamily
+import org.jetbrains.amper.test.logs.LogEntry
 import org.jetbrains.amper.test.logs.readLogs
 import org.jetbrains.amper.test.otlp.serialization.decodeOtlpTraces
 import org.jetbrains.amper.test.processes.TestReporterProcessOutputListener
@@ -49,7 +50,7 @@ abstract class AmperCliWithWrapperTestBase {
 
     @RegisterExtension
     private val httpServer = HttpServerExtension(
-        wwwRoot = Dirs.m2repository,
+        wwwRoot = Dirs.testedCliRepository,
         wwwInterceptor = { urlPath ->
             val amperCliDistRegex = Regex("org/jetbrains/kotlin/(kotlin-)?cli/(?<version>[^/]+)/.*")
             val match = amperCliDistRegex.matchEntire(urlPath)
@@ -72,8 +73,8 @@ abstract class AmperCliWithWrapperTestBase {
     companion object {
 
         // This is to limit resource consumption when using lots of parallel CLI tests
-        private const val maxParallelAmperProcesses = 4
-        private val amperProcessSemaphore = Semaphore(permits = maxParallelAmperProcesses)
+        private val cores = CoresOfTestRun.current
+        private val amperProcessSemaphore = Semaphore(permits = cores.cliRunsAtOnce)
 
         @JvmStatic
         @BeforeAll
@@ -167,6 +168,7 @@ abstract class AmperCliWithWrapperTestBase {
                     setJavaHomeVar("KOTLIN_CLI_JAVA_HOME", amperJavaHomeMode)
 
                     this["KOTLIN_CLI_JAVA_OPTIONS"] = extraJvmArgs.joinToString(" ")
+                    this["JAVA_TOOL_OPTIONS"] = cores.jvmOption
                     configureEnvironment()
                 },
                 input = stdin,
@@ -181,8 +183,8 @@ abstract class AmperCliWithWrapperTestBase {
             logsDir = logsDirForExecution(effectiveBuildDir, amperWrapperPid = result.pid),
             pid = result.pid,
             exitCode = result.exitCode,
-            stdout = result.stdout,
-            stderr = result.stderr,
+            stdout = cores.withoutJvmOptionMessage(result.stdout),
+            stderr = cores.withoutJvmOptionMessage(result.stderr),
         )
 
         try {
@@ -209,7 +211,7 @@ abstract class AmperCliWithWrapperTestBase {
                         .filterNot { it.isJvmPickedUpOptionsMessage() }
                         // we can't really do anything about this one, see KT-88611
                         .filterNot { "warning: KLIB loader: The same 'unique_name=kotlin-stdlib-common' found in more than one library" in it }
-                        .filterNot { it.startsWith("Going on with the JVM, which is needed: ") }
+                        .filterNot { it.isJvmRuntimeMessage() }
                         .isEmpty(),
                     message = """
                         Process stderr must be empty for the Kotlin CLI call (PID ${result.pid}):
@@ -331,16 +333,20 @@ data class AmperCliResult(
      */
     val stdoutClean: String by lazy { cleanAmperStdout(stdout) }
 
+    val stderrWithoutJvmRuntimeMessage: String by lazy {
+        stderr.lines().filterNot { it.isJvmRuntimeMessage() }.joinToString("\n")
+    }
+
     val infoLogsPath = logsDir?.resolve("info.log")
     val debugLogsPath = logsDir?.resolve("debug.log")
     val tracesPath = logsDir?.resolve("telemetry")
 
     val infoLogs by lazy {
-        infoLogsPath?.readLogs() ?: fail("The logs dir doesn't exist, cannot get info logs")
+        infoLogsPath?.readLogsOfCliRun() ?: fail("The logs dir doesn't exist, cannot get info logs")
     }
 
     val debugLogs by lazy {
-        debugLogsPath?.readLogs() ?: fail("The logs dir doesn't exist, cannot get debug logs")
+        debugLogsPath?.readLogsOfCliRun() ?: fail("The logs dir doesn't exist, cannot get debug logs")
     }
 
     val telemetrySpans by lazy {
@@ -354,6 +360,11 @@ data class AmperCliResult(
         spans
     }
 }
+
+private fun Path.readLogsOfCliRun(): List<LogEntry> =
+    readLogs().filterNot { it.message.trim() == CoresOfTestRun.current.jvmOptionMessage }
+
+private fun String.isJvmRuntimeMessage(): Boolean = startsWith("Going on with the JVM, which is needed: ")
 
 private fun String.prependIndentWithEmptyMark(indent: String): String =
     trim().ifEmpty { "<empty>" }.prependIndent(indent)

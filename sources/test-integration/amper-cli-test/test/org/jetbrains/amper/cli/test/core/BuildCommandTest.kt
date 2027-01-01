@@ -867,7 +867,7 @@ class AmperBuildTest : CliTestBase() {
             "WARNING: Please consider reporting this to the maintainers of class org.jetbrains.kotlin.com.intellij.util.containers.Unsafe",
             "WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release",
         ]
-        val filteredStderr = result.stderr.lines().filter { line -> expectedWarnings.none { it in line } }
+        val filteredStderr = result.stderrWithoutJvmRuntimeMessage.lines().filter { line -> expectedWarnings.none { it in line } }
         assertEqualsWithDiff([], filteredStderr, "stderr should only contain expected warnings")
     }
 

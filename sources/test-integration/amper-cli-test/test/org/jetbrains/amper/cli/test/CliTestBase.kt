@@ -175,7 +175,7 @@ abstract class CliTestBase : AmperCliWithWrapperTestBase() {
                 configureEnvironment()
             },
             buildDir = buildOutputRoot,
-            bootstrapCacheDir = Dirs.userCacheRoot,
+            bootstrapCacheDir = Dirs.testedCliBootstrapCache,
             expectedExitCode = expectedExitCode,
             assertEmptyStdErr = assertEmptyStdErr,
             stdin = stdin,

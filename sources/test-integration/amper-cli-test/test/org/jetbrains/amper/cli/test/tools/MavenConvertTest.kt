@@ -759,6 +759,7 @@ class MavenConvertTest : CliTestBase() {
             workingDir = dir,
             command = [
                 "git", "-c", "user.name=test", "-c", "user.email=test@test.com", "-c", "core.hooksPath=.git/hooks",
+                "-c", "maintenance.auto=false",
                 "commit", "-m", "initial",
             ],
             outputMode = ProcessOutputMode.Discard,

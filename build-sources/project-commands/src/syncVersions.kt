@@ -124,7 +124,7 @@ class VersionUpdater(val amperRootDir: Path) {
         }
     }
 
-    private val excludedDirs = setOf("build", "build-from-sources", ".gradle", ".kotlin", ".git", "shared test caches")
+    private val excludedDirs = setOf("build", "build-from-sources", ".gradle", ".kotlin", ".git")
     private val dirsWithScriptsOfTheFork = setOf("examples", "released-scripts")
 
     private fun Path.forEachWrapperFile(action: (Path) -> Unit) {

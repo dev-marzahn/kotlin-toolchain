@@ -12,7 +12,12 @@ export type CheckPlan = {
 
 const scriptsFolder = "fork/";
 const everyScriptTest = "./fork";
-const testsOfTheLists = ["./fork/slow-tests.test.ts", "./fork/last-modules.test.ts"];
+const testsOfTheLists = [
+  "./fork/slow-tests.test.ts",
+  "./fork/last-modules.test.ts",
+  "./fork/integration/costly-tests.test.ts",
+  "./fork/integration/affected-tests.test.ts",
+];
 const integrationTestsFolder = "sources/test-integration/";
 const rulesModule = "repository-restrictions";
 const cliModule = "sources/amper-cli";

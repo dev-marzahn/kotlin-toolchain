@@ -117,7 +117,12 @@ test("the modules tested for every change don't count towards the limit", () => 
 
 test("a change to a script under fork/ runs all tests of the scripts, any other only those of the plan's own lists", () => {
   expect(plan("fork/check.ts").scriptTests).toEqual(["./fork"]);
-  expect(plan("sources/core/src/A.kt").scriptTests).toEqual(["./fork/slow-tests.test.ts", "./fork/last-modules.test.ts"]);
+  expect(plan("sources/core/src/A.kt").scriptTests).toEqual([
+    "./fork/slow-tests.test.ts",
+    "./fork/last-modules.test.ts",
+    "./fork/integration/costly-tests.test.ts",
+    "./fork/integration/affected-tests.test.ts",
+  ]);
 });
 
 test("the slow classes of each tested module are left out, also when the module changed", () => {
