@@ -1,0 +1,1 @@
+fun jvmGreeting() = sharedGreeting()

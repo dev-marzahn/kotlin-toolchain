@@ -121,8 +121,18 @@ operator fun FragmentSeed.compareTo(it: FragmentSeed): Int = when {
     naturalHierarchyPlatform != null && it.naturalHierarchyPlatform?.isParentOfStrict(naturalHierarchyPlatform) == true -> -1
     platforms.size > it.platforms.size && platforms.containsAll(it.platforms) -> 1
     it.platforms.size > platforms.size && it.platforms.containsAll(platforms) -> -1
+    platforms == it.platforms -> generalityAmongSamePlatforms.compareTo(it.generalityAmongSamePlatforms)
     else -> 0
 }
+
+private val FragmentSeed.generalityAmongSamePlatforms: Generality
+    get() = when {
+        isLeaf -> Generality.SinglePlatform
+        naturalHierarchyPlatform == null -> Generality.Alias
+        else -> Generality.BuiltInGroup
+    }
+
+private enum class Generality { SinglePlatform, Alias, BuiltInGroup }
 
 /**
  * Set up dependencies following platform hierarchy.

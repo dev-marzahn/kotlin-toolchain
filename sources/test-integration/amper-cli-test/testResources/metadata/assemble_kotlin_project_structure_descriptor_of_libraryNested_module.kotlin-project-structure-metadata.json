@@ -68,7 +68,6 @@
       {
         "name": "linuxMain",
         "dependsOn": [
-          "nativeMain",
           "macPlusLinuxMain"
         ],
         "moduleDependency": [
@@ -83,7 +82,7 @@
       {
         "name": "macPlusLinuxMain",
         "dependsOn": [
-          "commonMain"
+          "nativeMain"
         ],
         "moduleDependency": [
           "org.jetbrains.kotlinx:kotlinx-coroutines-core",

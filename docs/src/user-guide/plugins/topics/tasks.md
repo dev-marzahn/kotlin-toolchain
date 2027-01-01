@@ -321,6 +321,10 @@ generated:
 ```
 would make the Kotlin Toolchain treat the generated sources as if they were put into the `test@ios` directory.
 
+The `modifier` can also be written with the `@`, which then needs quotes: `"@ios"`. If a module that uses the plugin has no
+such platform or group, the build stops with an error that lists the values that are possible in this module. In a module
+with a `jvm/...` or `android/...` product type, this is only the empty string, which is the default.
+
 ## Consuming things from the build
 
 !!! warning

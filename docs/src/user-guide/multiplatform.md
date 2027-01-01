@@ -166,6 +166,21 @@ settings@jvmAndAndroid:
 ╰─ src@android/       # sees declarations from src/ and src@jvmAndAndroid/
 ```
 
+An alias can have all platforms of the module, the platforms that a group of the default hierarchy has in the module, or a
+single platform:
+
+- The folder of an alias for all platforms of the module sees the declarations from `src/`.
+- The folder of an alias with the same platforms as a group of the default hierarchy sees the declarations of that group.
+  For example, if `iosArm64` and `iosSimulatorArm64` are the only iOS platforms of the module, the folder of an alias for
+  these two sees the declarations from `src@ios/`.
+- The folder of a single platform sees the declarations of an alias for only that platform.
+
+If an alias has a single platform, such as `desktop: [jvm]`, or every platform that a group has in the default hierarchy,
+the build shows a warning that recommends the name of that platform or group instead.
+
+Two aliases of a module can't have the same platforms: only the first one is used, and the folder of the second one is
+ignored without a message.
+
 ## Multiplatform dependencies
 
 When you use a Kotlin Multiplatform library, its platforms-specific parts are automatically configured for each module platform.
@@ -324,19 +339,19 @@ settings@android:
     freeCompilerArgs: [x]  # from settings:
   compose: enabled         # from settings@android:
   android:                
-    compileSdk: 33         # from settings@android:
+    compileSdk: 33         # from settings:
 ```
 ```yaml 
 settings@iosArm64:
   kotlin:
     languageVersion: 2.3      # from settings@ios:
-    freeCompilerArgs: [x, y]  # merged from settings: and settings@ios:
+    freeCompilerArgs: [x, y, z]  # merged from settings: and settings@ios: and settings@iosArm64:
 ```
 ```yaml 
 settings@iosSimulatorArm64:
   kotlin:
     languageVersion: 2.3      # from settings@ios:
-    freeCompilerArgs: [x, y, z]  # merged from settings: and settings@ios: and settings@iosArm64:
+    freeCompilerArgs: [x, y]  # merged from settings: and settings@ios:
 ```
 
 ## Dependency/Settings propagation
