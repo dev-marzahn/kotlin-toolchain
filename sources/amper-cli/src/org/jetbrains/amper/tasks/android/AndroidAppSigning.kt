@@ -19,7 +19,7 @@ internal val SigningKey?.cacheValues: Map<String, String>
     get() = mapOf("signingKey" to this?.aliasAndCertificateFingerprint.orEmpty())
 
 internal class AndroidAppSigning(private val signing: AndroidSigning, private val moduleDir: Path) {
-    fun loadKey(readEnvironment: (String) -> String?): SigningKey? = reportingPackagingErrors {
+    suspend fun loadKey(readEnvironment: (String) -> String?): SigningKey? = reportingPackagingErrors {
         when (signing) {
             AndroidSigning.DebugKey -> SigningKey.loadOrCreateDebugKey(debugKeystore)
             is AndroidSigning.Keystore -> loadKeystoreKey(signing.propertiesFile)

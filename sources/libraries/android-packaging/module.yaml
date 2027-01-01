@@ -10,6 +10,7 @@ apply:
 
 dependencies:
   - //sources/libraries/async-processes
+  - //sources/libraries/concurrency
   - $kotlin.serialization.json
   - $libs.android.tools.builder
   - $libs.android.tools.bundletool
