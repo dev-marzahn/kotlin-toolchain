@@ -124,7 +124,7 @@ internal fun applyPlugins(
                     )
                 },
                 outputs = outputsToMarks,
-                codeSource = plugin.pluginModule,
+                codeSource = plugin.source,
                 explicitOptOutOfExecutionAvoidance = taskInfo.optOutOfExecutionAvoidance,
             )
 

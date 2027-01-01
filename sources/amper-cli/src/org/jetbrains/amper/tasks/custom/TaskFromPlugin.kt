@@ -33,7 +33,7 @@ import org.jetbrains.amper.tasks.artifacts.api.ArtifactSelector
 import org.jetbrains.amper.tasks.artifacts.api.ArtifactTask
 import org.jetbrains.amper.tasks.jvm.JvmClassesJarTask
 import org.jetbrains.amper.tasks.jvm.JvmMergedClassesTask
-import org.jetbrains.amper.tasks.jvm.JvmRuntimeClasspathTask
+import org.jetbrains.amper.tasks.jvm.JvmRuntimeClasspath
 import org.jetbrains.amper.telemetry.spanBuilder
 import org.jetbrains.amper.telemetry.use
 import org.slf4j.LoggerFactory
@@ -48,7 +48,7 @@ internal class TaskFromPlugin(
     val terminal: Terminal,
     private val pluginTaskProcesses: PluginTaskProcesses,
     private val compilationResults: Map<ShadowCompilationArtifact, CompilationArtifactDependency>,
-    private val runtimeClasspathDependency: TaskDependency<JvmRuntimeClasspathTask.Result>,
+    private val runtimeClasspathDependency: TaskDependency<JvmRuntimeClasspath>,
 ) : ArtifactTask<EmptyTaskResult> {
 
     class ExternalTaskGeneratedKotlinJavaSourcesArtifact(

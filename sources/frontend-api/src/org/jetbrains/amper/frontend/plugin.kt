@@ -6,14 +6,8 @@ package org.jetbrains.amper.frontend
 
 import org.jetbrains.amper.plugins.schema.model.PluginData
 
-/**
- * A model of a **local** amper plugin, backed by a [pluginModule].
- */
 interface AmperPlugin {
-    /**
-     * It's guaranteed to have [org.jetbrains.amper.frontend.schema.ProductType.JVM_AMPER_PLUGIN]
-     */
-    val pluginModule: AmperModule
+    val source: AmperPluginSource
 
     /**
      * Plugin ID.

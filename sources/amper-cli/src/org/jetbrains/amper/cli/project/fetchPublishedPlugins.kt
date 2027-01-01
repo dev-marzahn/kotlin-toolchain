@@ -2,6 +2,7 @@ package org.jetbrains.amper.cli.project
 
 import org.jetbrains.amper.buildinfo.AmperBuild
 import org.jetbrains.amper.core.AmperUserCacheRoot
+import org.jetbrains.amper.frontend.PublishedPluginJar
 import org.jetbrains.amper.frontend.asBuildProblemSource
 import org.jetbrains.amper.frontend.project.AmperProjectContext
 import org.jetbrains.amper.frontend.project.FetchedPlugin
@@ -36,7 +37,7 @@ internal suspend fun AmperProjectContext.fetchPublishedPlugins(
     return spanBuilder("Fetch published plugins").use {
         val plugins = context(contentProvider) {
             publishedPluginReferences.fetchEach(userCacheRoot) { reference, jar ->
-                reference.readFetchedJar(jar, templatesDir = projectBuildDir / "published-plugins")
+                reference.readFetchedJar(jar, filesDir = projectBuildDir / "published-plugins")
             }
         }
         diagnoseTakenPluginIds(plugins)
@@ -45,14 +46,16 @@ internal suspend fun AmperProjectContext.fetchPublishedPlugins(
 }
 
 context(_: ProblemReporter)
-private fun PublishedPluginReference.readFetchedJar(jar: Path, templatesDir: Path): FetchedPlugin? =
-    when (val result = readPublishedPlugin(jar, toolchainVersion = AmperBuild.mavenVersion)) {
+private fun PublishedPluginReference.readFetchedJar(jar: FetchedFile, filesDir: Path): FetchedPlugin? =
+    when (val result = readPublishedPlugin(jar.path, toolchainVersion = AmperBuild.mavenVersion)) {
         is PublishedPluginResult.Read -> FetchedPlugin(
-            reference = this,
+            source = PublishedPluginJar(
+                coordinates = coordinates,
+                repository = jar.repository,
+                pluginYaml = writeFile(filesDir, "plugin.yaml", result.plugin.pluginYaml),
+            ),
             data = result.plugin.info.toPluginData(PluginData.Source.Published(coordinates.toString())),
-            moduleTemplate = result.plugin.moduleTemplate?.let { template ->
-                templateFileIn(templatesDir).apply { replaceTextIfChanged(template) }
-            },
+            moduleTemplate = result.plugin.moduleTemplate?.let { writeFile(filesDir, "module-template.yaml", it) },
         )
         is PublishedPluginResult.BuiltWithOtherToolchain -> {
             reportBundleError(
@@ -72,7 +75,7 @@ private fun PublishedPluginReference.readFetchedJar(jar: Path, templatesDir: Pat
                 messageKey = "published.plugin.malformed",
                 coordinates,
                 repository.url,
-                jar,
+                jar.path,
             )
             null
         }
@@ -86,8 +89,11 @@ private fun PublishedPluginInfo.toPluginData(source: PluginData.Source) = Plugin
     declarations = declarations,
 )
 
-private fun PublishedPluginReference.templateFileIn(templatesDir: Path): Path =
-    templatesDir / coordinates.groupId / "${coordinates.artifactId}-${coordinates.version}.module-template.yaml"
+private fun PublishedPluginReference.writeFile(filesDir: Path, name: String, text: String): Path {
+    val file = filesDir / coordinates.groupId / "${coordinates.artifactId}-${coordinates.version}.$name"
+    file.replaceTextIfChanged(text)
+    return file
+}
 
 private fun Path.replaceTextIfChanged(text: String) {
     if (isRegularFile() && readText() == text) return

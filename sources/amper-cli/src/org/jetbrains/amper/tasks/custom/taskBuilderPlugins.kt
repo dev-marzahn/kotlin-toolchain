@@ -17,13 +17,13 @@ import org.jetbrains.amper.tasks.ProjectTasksBuilder
 import org.jetbrains.amper.tasks.getModuleDependencies
 import org.jetbrains.amper.tasks.jvm.JvmClassesJarTask
 import org.jetbrains.amper.tasks.jvm.JvmMergedClassesTask
-import org.jetbrains.amper.tasks.jvm.JvmRuntimeClasspathTask
 
 fun ProjectTasksBuilder.setupTasksFromPlugins(moduleDependenciesMap: Map<AmperModule, ModuleDependencies>) {
     if (!includePluginTasks) {
         return
     }
 
+    setupPublishedPluginClasspaths()
     val pluginTaskProcesses = PluginTaskProcesses(context.processRunner, context.jdkProvider)
     allModules().withEach {
         module.tasksFromPlugins.forEach { taskDescription ->
@@ -125,11 +125,7 @@ fun ProjectTasksBuilder.setupTasksFromPlugins(moduleDependenciesMap: Map<AmperMo
                             }
                         }
                     },
-                    runtimeClasspathDependency = dependOn(
-                        JvmRuntimeClasspathTask.Name(
-                            Compilation(taskDescription.codeSource, Platform.JVM, isTest = false)
-                        )
-                    ),
+                    runtimeClasspathDependency = dependOn(taskDescription.runtimeClasspathTaskName),
                 )
             }
         }

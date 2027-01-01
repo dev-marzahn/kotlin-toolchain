@@ -130,7 +130,7 @@ internal suspend fun AmperProjectContext.doReadProjectModel(
 
     val unreadableModuleDirs = unreadableModuleFiles.map { it.parent }.toSet()
     val modules = initializeModuleDependencies(rawModules, unreadableModuleDirs)
-    val amperPlugins = buildAndApplyPlugins(pluginData, modules)
+    val amperPlugins = buildAndApplyPlugins(pluginData, fetchedPlugins, modules)
     modules.forEach {
         it.module.amperMavenPluginsDescriptions = mavenPluginXmls.map(::MavenPluginDescriptionAdapter)
     }

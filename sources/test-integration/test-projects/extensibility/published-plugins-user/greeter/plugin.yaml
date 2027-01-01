@@ -1,0 +1,7 @@
+tasks:
+  greet:
+    action: !com.example.greeter.greet
+      moduleName: ${module.name}
+
+checks:
+  - greet

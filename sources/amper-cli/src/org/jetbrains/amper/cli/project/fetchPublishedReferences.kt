@@ -31,6 +31,8 @@ import java.nio.file.Path
 
 private val logger = LoggerFactory.getLogger("fetchPublishedReferences")
 
+internal class FetchedFile(val path: Path, val repository: ResolutionRepository)
+
 internal class FetchedReferences(val catalogs: List<VersionCatalog>, val plugins: List<FetchedPlugin>)
 
 context(problemReporter: ProblemReporter)
@@ -55,7 +57,7 @@ internal suspend fun AmperProjectContext.fetchPublishedReferences(
 context(_: ProblemReporter, contentProvider: FileContentProvider)
 internal suspend fun <R : PublishedReference, T : Any> List<R>.fetchEach(
     userCacheRoot: AmperUserCacheRoot,
-    readFile: context(ProblemReporter) (reference: R, file: Path) -> T?,
+    readFile: context(ProblemReporter) (reference: R, file: FetchedFile) -> T?,
 ): List<T> {
     warnAboutInsecureRepositories()
     return mapConcurrentlyPreservingProblemOrder { reference, referenceReporter ->
@@ -73,7 +75,7 @@ private fun List<PublishedReference>.warnAboutInsecureRepositories() {
 }
 
 context(_: ProblemReporter, _: FileContentProvider)
-private suspend fun PublishedReference.fetch(userCacheRoot: AmperUserCacheRoot): Path? {
+private suspend fun PublishedReference.fetch(userCacheRoot: AmperUserCacheRoot): FetchedFile? {
     val credentials = repository.credentials?.let { it.readCredentials() ?: return null }
     val resolutionRepository = ResolutionRepository(repository.id, repository.url, credentials)
     val result = fetchPublishedFile(
@@ -83,7 +85,7 @@ private suspend fun PublishedReference.fetch(userCacheRoot: AmperUserCacheRoot):
         userCacheRoot = userCacheRoot,
     )
     return when (result) {
-        is PublishedFileResult.Fetched -> result.path
+        is PublishedFileResult.Fetched -> FetchedFile(result.path, resolutionRepository)
         is PublishedFileResult.Failure -> {
             reportFailure(result)
             null

@@ -6,6 +6,7 @@ package org.jetbrains.amper.tasks
 
 import org.jetbrains.amper.engine.Compilation
 import org.jetbrains.amper.frontend.AmperModule
+import org.jetbrains.amper.frontend.LocalPluginModule
 import org.jetbrains.amper.frontend.Platform
 import org.jetbrains.amper.frontend.isPublishingEnabled
 import org.jetbrains.amper.frontend.schema.ProductType
@@ -20,7 +21,7 @@ fun ProjectTasksBuilder.setupAmperPluginTasks() {
     val allPluginModules = model.modules.filter { it.type == ProductType.JVM_AMPER_PLUGIN }
     if (allPluginModules.isEmpty()) return
 
-    val registeredPluginModules = model.amperPlugins.mapTo(hashSetOf()) { it.pluginModule }
+    val registeredPluginModules = model.amperPlugins.mapNotNull { (it.source as? LocalPluginModule)?.module }.toSet()
 
     // We gather all the plugins in the project that are not registered in the `project.yaml`.
     // That means they are not included in the `preparePlugins` phase.

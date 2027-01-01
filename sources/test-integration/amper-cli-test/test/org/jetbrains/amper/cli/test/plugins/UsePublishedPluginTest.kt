@@ -1,0 +1,146 @@
+package org.jetbrains.amper.cli.test.plugins
+
+import org.jetbrains.amper.buildinfo.AmperBuild
+import org.jetbrains.amper.cli.test.CliTestBase
+import org.jetbrains.amper.cli.test.utils.assertStderrContains
+import org.jetbrains.amper.cli.test.utils.assertStdoutContains
+import org.jetbrains.amper.cli.test.utils.getTaskOutputPath
+import org.jetbrains.amper.cli.test.utils.readTelemetrySpans
+import org.jetbrains.amper.cli.test.utils.runSlowTest
+import org.jetbrains.amper.stdlib.hashing.sha256String
+import org.jetbrains.amper.test.AmperCliResult
+import org.jetbrains.amper.test.NeedsExecutables
+import org.jetbrains.amper.test.server.withFileServer
+import org.jetbrains.amper.test.spans.FilteredSpans
+import org.jetbrains.amper.test.spans.spansNamed
+import org.junit.jupiter.api.Tag
+import java.nio.file.FileSystems
+import java.nio.file.Path
+import kotlin.io.path.createDirectories
+import kotlin.io.path.div
+import kotlin.io.path.readText
+import kotlin.io.path.writeText
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
+
+@Tag("cli-test-group-plugins")
+class UsePublishedPluginTest : CliTestBase() {
+
+    @OptIn(ExperimentalUuidApi::class)
+    private val versionNotYetInTestCache = "1.0.0-${Uuid.random()}"
+
+    private val published by lazy { (tempRoot / "published").createDirectories() }
+
+    @Test
+    fun `published plugins run next to the project's own, also without their repository`() = runSlowTest {
+        buildWithPublishedPlugins()
+    }
+
+    @Test
+    @NeedsExecutables
+    fun `a project with published plugins is built, run and checked without the JVM`() = runSlowTest {
+        buildWithPublishedPlugins { put("KOTLIN_CLI_RUNTIME", "native") }
+    }
+
+    @Test
+    fun `another version of a plugin runs its tasks again, unless another toolchain built it`() = runSlowTest {
+        val nextVersion = "$versionNotYetInTestCache-next"
+        val versionOfOtherToolchain = "$versionNotYetInTestCache-other"
+        val project = testProject("extensibility/published-plugins-user")
+
+        val _ = withFileServer(published, testReporter) { url ->
+            [versionNotYetInTestCache, nextVersion, versionOfOtherToolchain].forEach { publishPlugins(it, url) }
+            pretendOtherToolchainBuilt("code-check", versionOfOtherToolchain)
+
+            project.usePluginsFrom(url, versionNotYetInTestCache)
+            val _ = runInUser(project, "check").codeCheckRuns.assertTimes(2)
+            runInUser(project, "check").codeCheckRuns.assertNone()
+
+            project.replaceInProjectFile(versionNotYetInTestCache, nextVersion)
+            val _ = runInUser(project, "check").codeCheckRuns.assertTimes(2)
+
+            project.replaceInProjectFile(nextVersion, versionOfOtherToolchain)
+            runInUser(project, "check", expectedExitCode = 1).assertStderrContains(
+                "The plugin `com.example:code-check:$versionOfOtherToolchain` was built with version 99.0.0 of the " +
+                        "Kotlin Toolchain, but this project uses version ${AmperBuild.mavenVersion}.",
+            )
+        }
+    }
+
+    private suspend fun buildWithPublishedPlugins(environment: MutableMap<String, String>.() -> Unit = {}) {
+        val project = testProject("extensibility/published-plugins-user")
+
+        val _ = withFileServer(published, testReporter) { url ->
+            publishPlugins(versionNotYetInTestCache, url)
+            project.usePluginsFrom(url, versionNotYetInTestCache)
+            assertPluginsRun(project, environment)
+        }
+
+        val _ = runInUser(project, "clean", environment = environment)
+        assertPluginsRun(project, environment)
+    }
+
+    private suspend fun assertPluginsRun(project: Path, environment: MutableMap<String, String>.() -> Unit) {
+        val _ = runInUser(project, "build", environment = environment)
+        runInUser(project, "run", environment = environment).assertStdoutContains("The greeting has text")
+
+        val check = runInUser(project, "check", environment = environment)
+        check.assertStdoutContains("The project's own plugin greets app")
+        assertEquals("max: 100", (check.getTaskOutputPath(":app:check@code-check") / "report.txt").readText())
+        assertEquals("max: 120", (check.getTaskOutputPath(":lib:check@code-check") / "report.txt").readText())
+
+        val report = runInUser(project, "do", "report", environment = environment)
+        val reportProcess = checkNotNull(Regex("Report of app from process (\\d+)").find(report.stdout)) { report.stdout }
+        assertTrue(ProcessHandle.of(reportProcess.groupValues[1].toLong()).isEmpty, "The plugin's process still runs")
+    }
+
+    private val AmperCliResult.codeCheckRuns: FilteredSpans
+        get() = readTelemetrySpans().spansNamed("Run task 'check' from plugin 'code-check'")
+
+    private suspend fun publishPlugins(version: String, repositoryUrl: String) {
+        val project = testProject("extensibility/published-plugins")
+        val publishing = project / "publishing.module-template.yaml"
+        publishing.writeText(
+            publishing.readText()
+                .replace("id: mavenLocal", "id: team")
+                .replace("url: mavenLocal", "url: $repositoryUrl")
+                .replace("version: 1.2.0", "version: $version"),
+        )
+        val _ = runCli(project, "publish", "team", buildOutputRoot = tempRoot / "build-of-$version")
+    }
+
+    private suspend fun runInUser(
+        project: Path,
+        vararg args: String,
+        expectedExitCode: Int = 0,
+        environment: MutableMap<String, String>.() -> Unit = {},
+    ): AmperCliResult = runCli(
+        project, *args,
+        configureEnvironment = environment,
+        expectedExitCode = expectedExitCode,
+        assertEmptyStdErr = false,
+        buildOutputRoot = tempRoot / "build-of-user",
+    )
+
+    private fun pretendOtherToolchainBuilt(artifactId: String, version: String) {
+        val jar = published / "com/example/$artifactId/$version/$artifactId-$version.jar"
+        FileSystems.newFileSystem(jar).use { content ->
+            val info = content.getPath("META-INF/amper/plugin/plugin.json")
+            info.writeText(info.readText().replace(AmperBuild.mavenVersion, "99.0.0"))
+        }
+        (jar.parent / "${jar.fileName}.sha256").writeText(jar.sha256String())
+    }
+
+    private fun Path.usePluginsFrom(repositoryUrl: String, version: String) {
+        replaceInProjectFile("PLUGIN_VERSION", version)
+        replaceInProjectFile("REPOSITORY_URL", repositoryUrl)
+    }
+
+    private fun Path.replaceInProjectFile(old: String, new: String) {
+        val projectFile = this / "project.yaml"
+        projectFile.writeText(projectFile.readText().replace(old, new))
+    }
+}

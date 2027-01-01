@@ -4,12 +4,9 @@
 
 package org.jetbrains.amper.tasks.android
 
-import org.jetbrains.amper.CliReportingMavenResolver
 import org.jetbrains.amper.android.packaging.DesugaredLibrary
 import org.jetbrains.amper.core.AmperUserCacheRoot
 import org.jetbrains.amper.dependency.resolution.MavenCoordinates
-import org.jetbrains.amper.dependency.resolution.ResolutionPlatform
-import org.jetbrains.amper.dependency.resolution.ResolutionScope
 import org.jetbrains.amper.engine.Compilation
 import org.jetbrains.amper.engine.CompilationTaskName
 import org.jetbrains.amper.engine.ExecutionPool
@@ -19,16 +16,18 @@ import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.frontend.dr.resolver.ModuleDependencies.Companion.toRepository
 import org.jetbrains.amper.frontend.schema.desugarJdkLibsCoordinates
 import org.jetbrains.amper.incrementalcache.IncrementalCache
+import org.jetbrains.amper.run.ToolingArtifactsDownloader
 import org.jetbrains.amper.tasks.TaskResult
-import org.jetbrains.amper.tasks.toIncrementalCacheResult
 import kotlin.io.path.name
 
 internal class ResolveDesugaredLibraryTask(
     override val taskName: Name,
     private val module: AmperModule,
-    private val userCacheRoot: AmperUserCacheRoot,
-    private val incrementalCache: IncrementalCache,
+    userCacheRoot: AmperUserCacheRoot,
+    incrementalCache: IncrementalCache,
 ) : Task<ResolveDesugaredLibraryTask.Result> {
+    private val artifactsDownloader = ToolingArtifactsDownloader(userCacheRoot, incrementalCache)
+
     override val executionPool: ExecutionPool
         get() = ExecutionPool.IoIntensive
 
@@ -36,19 +35,11 @@ internal class ResolveDesugaredLibraryTask(
     override suspend fun run(): Result {
         val coordinates = module.androidMainFragment().settings.android.desugaring.desugarJdkLibsCoordinates
         val repositories = module.mavenResolveRepositories.map { it.toRepository() }.distinct()
-        val jars = incrementalCache.execute(
-            key = taskName.id.value,
-            inputValues = mapOf("coordinates" to coordinates, "repositories" to repositories.joinToString("|")),
-            inputFiles = [],
-        ) {
-            CliReportingMavenResolver(userCacheRoot, incrementalCache).resolve(
-                coordinates = [parseCoordinates(coordinates)],
-                repositories = repositories,
-                scope = ResolutionScope.RUNTIME,
-                platform = ResolutionPlatform.JVM,
-                resolveSourceMoniker = "core library desugaring of module ${module.userReadableName}",
-            ).toIncrementalCacheResult()
-        }.outputFiles
+        val jars = artifactsDownloader.downloadToolingArtifacts(
+            resolveSourceMoniker = "core library desugaring of module ${module.userReadableName}",
+            coordinates = [parseCoordinates(coordinates)],
+            repositories = repositories,
+        )
 
         val [configurationJars, implementationJars] = jars.partition { it.name.startsWith("desugar_jdk_libs_configuration") }
         return Result(DesugaredLibrary(implementationJars, configurationJars.single()))

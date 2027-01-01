@@ -5,6 +5,7 @@ import org.jetbrains.amper.CliReportingMavenResolver
 import org.jetbrains.amper.engine.Compilation
 import org.jetbrains.amper.frontend.Platform
 import org.jetbrains.amper.frontend.schema.ProductType
+import org.jetbrains.amper.run.ToolingArtifactsDownloader
 import org.jetbrains.amper.tasks.ProjectTasksBuilder
 import org.jetbrains.amper.tasks.ProjectTasksBuilder.Companion.getTaskOutputPath
 import org.jetbrains.amper.tasks.ProvideKotlinCompilerRuntimeTask
@@ -22,8 +23,7 @@ internal fun ProjectTasksBuilder.setupAndroidLintTasks() {
             ProvideAndroidLintTask(
                 taskName = ProvideAndroidLintTask.Name(Compilation(module, platform)),
                 module = module,
-                mavenResolver = mavenResolver,
-                incrementalCache = context.incrementalCache,
+                artifactsDownloader = ToolingArtifactsDownloader(context.userCacheRoot, context.incrementalCache),
                 androidSdkHome = context.androidHomeRoot.path,
                 compilerRuntime = dependOn(ProvideKotlinCompilerRuntimeTask.Name),
             )

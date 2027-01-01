@@ -72,7 +72,7 @@ internal fun Model.modelDependencies(): Set<Path> = buildSet {
     }
 
     amperPlugins.forEach { plugin ->
-        add(plugin.pluginModule.source.buildFile / "plugin.yaml")
+        add(plugin.source.pluginYaml)
     }
 }
 

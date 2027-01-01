@@ -4,7 +4,10 @@ import kotlinx.coroutines.runBlocking
 import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.frontend.MavenDependencyBase
 import org.jetbrains.amper.frontend.Platform
+import org.jetbrains.amper.frontend.PublishedPluginJar
+import org.jetbrains.amper.frontend.ResolutionRepository
 import org.jetbrains.amper.frontend.aomBuilder.doReadProjectModel
+import org.jetbrains.amper.frontend.aomBuilder.plugins.PluginDiagnosticId
 import org.jetbrains.amper.frontend.aomBuilder.readEffectiveCatalogForTemplate
 import org.jetbrains.amper.frontend.helpers.FrontendTestCaseBase
 import org.jetbrains.amper.frontend.helpers.readTestProjectContext
@@ -15,10 +18,12 @@ import org.jetbrains.amper.frontend.project.diagnoseTakenPluginIds
 import org.jetbrains.amper.frontend.schema.kotlin.ExplicitApiMode
 import org.jetbrains.amper.frontend.serialization.YamlTheme
 import org.jetbrains.amper.frontend.serialization.serializeAsAmperYaml
+import org.jetbrains.amper.frontend.tree.IntNode
 import org.jetbrains.amper.plugins.schema.model.Defaults
 import org.jetbrains.amper.plugins.schema.model.PluginData
 import org.jetbrains.amper.plugins.schema.model.PluginSettingsSearchResult
 import org.jetbrains.amper.problems.reporting.CollectingProblemReporter
+import org.jetbrains.amper.problems.reporting.Level
 import java.nio.file.Path
 import kotlin.io.path.Path
 import kotlin.io.path.appendText
@@ -29,6 +34,7 @@ import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 
 class PublishedPluginsTest : FrontendTestCaseBase(Path("testResources") / "plugins") {
 
@@ -286,6 +292,38 @@ class PublishedPluginsTest : FrontendTestCaseBase(Path("testResources") / "plugi
     }
 
     @Test
+    fun `each module that enables the plugin gets its tasks, checks and commands with its own settings`() {
+        writeProject(modules = ["app", "lib", "other"], plugins = ["code-check"])
+        write("app/module.yaml", "product: jvm/lib\nplugins:\n  code-check:\n    enabled: true\n    maxProblems: 3")
+        write("lib/module.yaml", "product: jvm/lib\nplugins:\n  code-check: enabled")
+        write("other/module.yaml", "product: jvm/lib")
+
+        val [app, lib, other] = readModules()
+
+        assertEquals([], problems())
+        assertEquals([":app:check@code-check with 3 problems"], app.tasksWithProblemLimit())
+        assertEquals([":lib:check@code-check with 0 problems"], lib.tasksWithProblemLimit())
+        assertEquals([], other.tasksWithProblemLimit())
+        assertEquals([":app:check@code-check"], app.checksFromPlugins.map { it.performedBy.value })
+        assertEquals([":app:check@code-check"], app.customCommandsFromPlugins.map { it.performedBy.value })
+        assertEquals([], other.checksFromPlugins)
+    }
+
+    @Test
+    fun `settings for a plugin that the module does not enable are a warning`() {
+        writeProject(modules = ["app"], plugins = ["code-check"])
+        write("app/module.yaml", "product: jvm/lib\nplugins:\n  code-check:\n    maxProblems: 3")
+
+        val app = readModules().single()
+
+        assertEquals([], app.tasksFromPlugins)
+        val warning = problemReporter.problems.single()
+        assertEquals(PluginDiagnosticId.PluginNotEnabledButConfigured, warning.diagnosticId)
+        assertEquals(Level.Warning, warning.level)
+        assertContains(problems().single(), "app/module.yaml:4:5")
+    }
+
+    @Test
     fun `an ID that another plugin of the project has is an error at the coordinates`() {
         writeProject(modules = ["local-check"], plugins = ["local-check", "code-check", "code-check"])
         (testProjectDir / "project.yaml").appendText("\nplugins: [./local-check]")
@@ -368,8 +406,25 @@ class PublishedPluginsTest : FrontendTestCaseBase(Path("testResources") / "plugi
 
     private fun AmperProjectContext.fetchedPlugins(): List<FetchedPlugin> = publishedPluginReferences.map { reference ->
         val id = reference.coordinates.artifactId
+        write(
+            "build/$id.plugin.yaml",
+            $$"""
+            tasks:
+              check:
+                action: !com.example.check
+                  maxProblems: ${pluginSettings.maxProblems}
+            checks:
+              - check
+            commands:
+              - check
+            """,
+        )
         FetchedPlugin(
-            reference = reference,
+            source = PublishedPluginJar(
+                coordinates = reference.coordinates,
+                repository = ResolutionRepository(reference.repository.id, reference.repository.url),
+                pluginYaml = testProjectDir / "build/$id.plugin.yaml",
+            ),
             data = pluginData(id, source = PluginData.Source.Published(reference.coordinates.toString())),
             moduleTemplate = (testProjectDir / "build/$id.module-template.yaml").takeIf(Path::isRegularFile),
         )
@@ -388,6 +443,16 @@ class PublishedPluginsTest : FrontendTestCaseBase(Path("testResources") / "plugi
             source = source,
             declarations = PluginData.Declarations(
                 classes = [PluginData.ClassData(name = settingsClass, properties = [maxProblems])],
+                tasks = [
+                    PluginData.TaskInfo(
+                        syntheticType = PluginData.ClassData(
+                            name = PluginData.SchemaName("com.example", ["check"]),
+                            properties = [maxProblems],
+                        ),
+                        jvmFunctionClassName = "com.example.CheckKt",
+                        jvmFunctionName = "check",
+                    ),
+                ],
             ),
         )
     }
@@ -396,6 +461,11 @@ class PublishedPluginsTest : FrontendTestCaseBase(Path("testResources") / "plugi
         leafFragments.single { it.platform == platform && !it.isTest }.settings
 
     private fun AmperModule.testSettings() = leafFragments.single { it.platform == Platform.JVM && it.isTest }.settings
+
+    private fun AmperModule.tasksWithProblemLimit(): List<String> = tasksFromPlugins.map { task ->
+        val limit = assertIs<IntNode>(task.actionArguments.refinedChildren.getValue("maxProblems").value).value
+        "${task.backendTaskId.value} with $limit problems"
+    }
 
     private fun AmperModule.mavenDependencies(): List<String> = fragments.flatMap { it.externalDependencies }
         .filterIsInstance<MavenDependencyBase>()

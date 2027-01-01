@@ -5,6 +5,7 @@
 package org.jetbrains.amper.frontend.aomBuilder.plugins.taskGraph
 
 import org.jetbrains.amper.frontend.AmperModule
+import org.jetbrains.amper.frontend.LocalPluginModule
 import org.jetbrains.amper.frontend.aomBuilder.plugins.PluginDiagnosticId
 import org.jetbrains.amper.frontend.api.DefaultTrace
 import org.jetbrains.amper.frontend.api.isDefault
@@ -66,8 +67,11 @@ internal fun buildTaskGraph(
         val taskNode = TaskGraph.Node.PluginTask(task).also { graphBuilder.nodes += it }
         val dependencies = graphBuilder[taskNode]
 
-        dependencies += TaskGraph.Edge(TaskGraph.Node.Compilation(task.codeSource), DefaultTrace) {
-            FrontendTaskGraphBundle.message("task.graph.reasons.builtin.compilation.self")
+        val codeSource = task.codeSource
+        if (codeSource is LocalPluginModule) {
+            dependencies += TaskGraph.Edge(TaskGraph.Node.Compilation(codeSource.module), DefaultTrace) {
+                FrontendTaskGraphBundle.message("task.graph.reasons.builtin.compilation.self")
+            }
         }
 
         for (request in task.requestedClasspaths) {

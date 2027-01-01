@@ -4,11 +4,13 @@
 
 package org.jetbrains.amper.frontend.aomBuilder.plugins
 
+import org.jetbrains.amper.frontend.LocalPluginModule
 import org.jetbrains.amper.frontend.SchemaBundle
 import org.jetbrains.amper.frontend.aomBuilder.ModuleBuildCtx
 import org.jetbrains.amper.frontend.api.Traceable
 import org.jetbrains.amper.frontend.asBuildProblemSource
 import org.jetbrains.amper.frontend.project.AmperProjectContext
+import org.jetbrains.amper.frontend.project.FetchedPlugin
 import org.jetbrains.amper.frontend.reportBundleError
 import org.jetbrains.amper.frontend.schema.ProductType
 import org.jetbrains.amper.frontend.types.SchemaTypingContext
@@ -56,7 +58,7 @@ internal fun readPlugins(
         AmperPluginImpl(
             projectContext = projectContext,
             pluginData = pluginData,
-            pluginModule = pluginModule.module,
+            source = LocalPluginModule(pluginModule.module),
             problemReporter = problemReporter,
             types = types,
         )
@@ -77,3 +79,7 @@ internal fun readPlugins(
 
     return pluginReaders
 }
+
+context(problemReporter: ProblemReporter, types: SchemaTypingContext, projectContext: AmperProjectContext)
+internal fun readPublishedPlugins(fetchedPlugins: List<FetchedPlugin>): List<AmperPluginImpl> =
+    fetchedPlugins.map { AmperPluginImpl(projectContext, it.source, it.data, types, problemReporter) }

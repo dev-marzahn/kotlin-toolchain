@@ -15,7 +15,7 @@ internal suspend fun AmperProjectContext.fetchImportedCatalogs(
     if (importedCatalogs.isEmpty()) return []
     return spanBuilder("Fetch imported catalogs").use {
         context(contentProvider) {
-            importedCatalogs.fetchEach(userCacheRoot) { catalog, file -> catalog.readFetchedFile(file) }
+            importedCatalogs.fetchEach(userCacheRoot) { catalog, file -> catalog.readFetchedFile(file.path) }
         }
     }
 }

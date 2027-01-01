@@ -2,7 +2,13 @@ package org.jetbrains.amper.tasks.custom
 
 import org.jetbrains.amper.cli.UserReadableError
 import org.jetbrains.amper.engine.TaskGraph
+import org.jetbrains.amper.frontend.MavenCoordinates
+import org.jetbrains.amper.frontend.PublishedPluginJar
+import org.jetbrains.amper.frontend.ResolutionRepository
 import org.jetbrains.amper.frontend.TaskId
+import org.jetbrains.amper.frontend.api.DefaultTrace
+import org.jetbrains.amper.frontend.api.TraceableString
+import org.jetbrains.amper.frontend.project.FetchedPlugin
 import org.jetbrains.amper.plugins.schema.model.InputOutputMark
 import org.jetbrains.amper.plugins.schema.model.PluginData
 import org.jetbrains.amper.tasks.android.AndroidTestProject
@@ -46,6 +52,20 @@ class RequestedBuildResultsTest {
                 assertThrows<UserReadableError> { context(testExecutionContext()) { lint.run() } }
             }
         }
+
+    @Test
+    fun `what a published plugin can't get names its coordinates, not a file to change`() = runTestWithMdc {
+        val lint = taskGraphWithPublishedLinter(platforms = "android", request = $$"${module.jar}").lintTask()
+
+        assertEquals(
+            [
+                "The task ':library:lint@linter' can't get the JVM JAR for 'tasks.lint.action.request', because the " +
+                        "module 'library' only has these platforms: android. Disable the plugin 'linter' in the " +
+                        "module 'library'. Only a new version of `com.example:linter:1.2.0` can change this setting",
+            ],
+            lint.description.missingBuildResults().map { it.message },
+        )
+    }
 
     @Test
     fun `naming a platform without a compile classpath fails the plugin's task`() = runTestWithMdc {
@@ -107,7 +127,30 @@ class RequestedBuildResultsTest {
             plugins: [ ./linter ]
             """,
         )
-        project.write(
+        project.writeLibraryAndPluginYaml(platforms, request)
+        project.write("linter/module.yaml", "product: jvm/amper-plugin")
+        val source = PluginData.Source.Local(tempDir / "linter")
+        return project.backend(pluginData = [linter(typeOf(request), source)]).taskGraph
+    }
+
+    private suspend fun taskGraphWithPublishedLinter(platforms: String, request: String): TaskGraph {
+        val project = AndroidTestProject(tempDir)
+        project.write("project.yaml", "modules: [ library ]")
+        project.writeLibraryAndPluginYaml(platforms, request)
+        val linter = FetchedPlugin(
+            source = PublishedPluginJar(
+                coordinates = MavenCoordinates("com.example", "linter", TraceableString("1.2.0", DefaultTrace), trace = DefaultTrace),
+                repository = ResolutionRepository("team", "https://repo.example.com/maven"),
+                pluginYaml = tempDir / "linter/plugin.yaml",
+            ),
+            data = linter(typeOf(request), PluginData.Source.Published("com.example:linter:1.2.0")),
+            moduleTemplate = null,
+        )
+        return project.backend(fetchedPlugins = [linter]).taskGraph
+    }
+
+    private fun AndroidTestProject.writeLibraryAndPluginYaml(platforms: String, request: String) {
+        write(
             "library/module.yaml",
             """
             product:
@@ -117,8 +160,7 @@ class RequestedBuildResultsTest {
               linter: enabled
             """,
         )
-        project.write("linter/module.yaml", "product: jvm/amper-plugin")
-        project.write(
+        write(
             "linter/plugin.yaml",
             """
             tasks:
@@ -127,7 +169,6 @@ class RequestedBuildResultsTest {
                   request: $request
             """,
         )
-        return project.backend(pluginData = [linter(typeOf(request))]).taskGraph
     }
 
     private fun typeOf(request: String): String = when (request) {
@@ -136,9 +177,9 @@ class RequestedBuildResultsTest {
         else -> "PlatformClasspaths"
     }
 
-    private fun linter(requestType: String) = PluginData(
+    private fun linter(requestType: String, source: PluginData.Source) = PluginData(
         id = PluginData.Id("linter"),
-        source = PluginData.Source.Local(tempDir / "linter"),
+        source = source,
         declarations = PluginData.Declarations(tasks = [lint(requestType)]),
     )
 

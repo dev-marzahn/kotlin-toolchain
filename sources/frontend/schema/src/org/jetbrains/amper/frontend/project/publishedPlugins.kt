@@ -20,7 +20,7 @@ context(_: ProblemReporter)
 fun AmperProjectContext.diagnoseTakenPluginIds(plugins: List<FetchedPlugin>) {
     val ownerById = localPluginModulesById().toMutableMap()
     for (plugin in plugins) {
-        val coordinates = plugin.reference.coordinates
+        val coordinates = plugin.source.coordinates
         val owner = ownerById.putIfAbsent(plugin.data.id, coordinates.toString()) ?: continue
         reportBundleError(
             source = coordinates.asBuildProblemSource(),

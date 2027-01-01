@@ -5,6 +5,7 @@
 package org.jetbrains.amper.frontend.plugins
 
 import org.jetbrains.amper.frontend.AmperModule
+import org.jetbrains.amper.frontend.AmperPluginSource
 import org.jetbrains.amper.frontend.Fragment
 import org.jetbrains.amper.frontend.MavenCoordinates
 import org.jetbrains.amper.frontend.TaskId
@@ -98,11 +99,7 @@ class TaskFromPluginDescription(
      */
     val outputs: List<OutputPath>,
 
-    /**
-     * Local plugin module which runtime classpath contains the [actionClassJvmName].
-     * It needs to be built before the task can be executed.
-     */
-    val codeSource: AmperModule,
+    val codeSource: AmperPluginSource,
 
     /**
      * Whether the user has explicitly opted out of automatic input/output/config-based execution avoidance.

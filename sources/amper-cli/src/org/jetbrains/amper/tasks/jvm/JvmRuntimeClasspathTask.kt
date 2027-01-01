@@ -18,6 +18,10 @@ import org.jetbrains.amper.tasks.ClasspathProvider
 import org.jetbrains.amper.tasks.TaskResult
 import java.nio.file.Path
 
+interface JvmRuntimeClasspath : TaskResult {
+    val jvmRuntimeClasspath: List<Path>
+}
+
 class JvmRuntimeClasspathTask(
     override val taskName: TaskName<Result>,
     private val module: AmperModule,
@@ -50,10 +54,10 @@ context(executionContext: TaskGraphExecutionContext)
     }
 
     class Result(
-        val jvmRuntimeClasspath: List<Path>,
+        override val jvmRuntimeClasspath: List<Path>,
         val module: AmperModule,
         val isTest: Boolean,
-    ): TaskResult
+    ): JvmRuntimeClasspath
 
     class Name(compilation: Compilation) : CompilationTaskName<Result>(
         compilation = compilation,

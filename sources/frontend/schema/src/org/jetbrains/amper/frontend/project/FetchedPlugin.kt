@@ -1,6 +1,7 @@
 package org.jetbrains.amper.frontend.project
 
 import org.jetbrains.amper.frontend.MavenCoordinates
+import org.jetbrains.amper.frontend.PublishedPluginJar
 import org.jetbrains.amper.frontend.schema.Repository
 import org.jetbrains.amper.plugins.schema.model.PluginData
 import java.nio.file.Path
@@ -13,7 +14,7 @@ class PublishedPluginReference(
 }
 
 class FetchedPlugin(
-    val reference: PublishedPluginReference,
+    val source: PublishedPluginJar,
     val data: PluginData,
     val moduleTemplate: Path?,
 )

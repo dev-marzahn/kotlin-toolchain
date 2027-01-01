@@ -12,6 +12,7 @@ import org.jetbrains.amper.engine.TaskDependency
 import org.jetbrains.amper.engine.TaskGraphExecutionContext
 import org.jetbrains.amper.engine.result
 import org.jetbrains.amper.frontend.AmperModule
+import org.jetbrains.amper.frontend.LocalPluginModule
 import org.jetbrains.amper.frontend.Platform
 import org.jetbrains.amper.frontend.aomBuilder.plugins.AmperPluginImpl
 import org.jetbrains.amper.frontend.project.AmperProjectContext
@@ -61,7 +62,7 @@ class BuildAmperPluginInfoTask(
         // TODO: It's not super beautiful to create `AmperPluginImpl` directly here; we'll see what can be done later
         AmperPluginImpl(
             projectContext = projectContext,
-            pluginModule = module,
+            source = LocalPluginModule(module),
             pluginData = pluginData,
             types = SchemaTypingContext(
                 pluginData = listOf(pluginData),

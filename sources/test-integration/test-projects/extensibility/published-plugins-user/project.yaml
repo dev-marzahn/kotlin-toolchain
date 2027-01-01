@@ -1,0 +1,13 @@
+modules:
+  - app
+  - greeter
+  - lib
+
+plugins:
+  - ./greeter
+
+publishedPlugins:
+  - from: com.example:code-check:PLUGIN_VERSION
+    repository: REPOSITORY_URL
+  - from: com.example:report:PLUGIN_VERSION
+    repository: REPOSITORY_URL
