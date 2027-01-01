@@ -217,10 +217,12 @@ If several signing subkeys of your key can be used, publication fails with an er
 one explicitly with `KOTLIN_TOOLCHAIN_SIGNING_KEY_ID`. All the forms printed by `gpg --list-keys` are accepted: a
 short key ID, a long key ID, or a full fingerprint.
 
-!!! warning "Avoid subkeys for Maven and Nexus"
+!!! warning "Avoid subkeys for Maven, Nexus and the Kotlin Toolchain"
 
-    Maven and the Nexus Repository Manager can only verify signatures against primary keys.
-    Avoid signing with a subkey if you want to make sure these tools recognize your signature. 
+    Maven, the Nexus Repository Manager and the Kotlin Toolchain can only verify signatures against primary keys.
+    Avoid signing with a subkey if you want to make sure these tools recognize your signature.
+    A project that checks signatures with the Kotlin Toolchain refuses
+    [files signed with a subkey](../dependencies.md#files-signed-with-a-subkey).
 
 ### Publishing command
 
