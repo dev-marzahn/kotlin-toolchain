@@ -8,7 +8,7 @@ variants:
   smoke:
     basedOn: release
     signing:
-      key: <![Error] `key` cannot be combined with `enabled` or `propertiesFile`. Remove `key` to sign with the keystore, or remove the others.!>debug<!>
+      key: <![Error] `key` cannot be combined with `enabled`, `propertiesFile` or `environment`. Remove `key` to sign with a key of your own, or remove the others.!>debug<!>
       enabled: true
       propertiesFile: smoke.properties
   beta:

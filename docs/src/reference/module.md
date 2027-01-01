@@ -305,8 +305,8 @@ Read more in the [Testing](../user-guide/testing.md) section.
 | `targetSdk: int`              | (set from `compileSdk`) | The target API level for the application. [Read more](https://developer.android.com/guide/topics/manifest/uses-sdk-element.html).                                                                                                               |
 | `minSdk: int`                 | 24                      | Minimum API level needed to run the application. [Read more](https://developer.android.com/guide/topics/manifest/uses-sdk-element.html).                                                                                                        |
 | `signing: object`             |                         | Android signing settings. [Read more](https://developer.android.com/studio/publish/app-signing).                                                                                                                                                |
-| `versionCode: int`            | 1                       | Version code. [Read more](https://developer.android.com/studio/publish/versioning).                                                                                                                                                             |
-| `versionName: string`         | `unspecified`           | Version name. [Read more](https://developer.android.com/studio/publish/versioning).                                                                                                                                                             |
+| `versionCode: int`            | 1                       | Version code. A plugin can [set it](../user-guide/plugins/topics/tasks.md#setting-the-version-of-an-app). [Read more](https://developer.android.com/studio/publish/versioning).                                                                 |
+| `versionName: string`         | `unspecified`           | Version name. A plugin can [set it](../user-guide/plugins/topics/tasks.md#setting-the-version-of-an-app). [Read more](https://developer.android.com/studio/publish/versioning).                                                                 |
 | `resourcePackaging: object`   | (empty)                 | Configure how duplicate Java resources from dependencies are packaged in an Android app. See [Resolving duplicate Java resources](../user-guide/product-types/android-app.md#resolving-duplicate-java-resources).                               |
 | `abiFilters: string list`     | (all ABIs)              | The Android ABIs to package native libraries for. When unset, all ABIs are packaged. See [Filtering native library ABIs](../user-guide/product-types/android-app.md#filtering-native-library-abis). |
 | `parcelize: object \| string` | (disabled)              | Configure [Parcelize](https://developer.android.com/kotlin/parcelize).                                                                                                                                                                          |
@@ -449,10 +449,21 @@ Paths are relative to the file that contains them, which can be a template.
 `settings.android.signing` configures signing of Android apps [Read more](https://developer.android.com/studio/publish/app-signing)
 
 
-| Attribute              | Default                 | Description                                                                                            |
-|------------------------|-------------------------|--------------------------------------------------------------------------------------------------------|
-| `enabled: boolean`     | `false`                 | Whether signing enabled or not. [Read more](https://developer.android.com/studio/publish/app-signing). |
-| `propertiesFile: path` | `./keystore.properties` | Location of properties file. [Read more](https://developer.android.com/studio/publish/app-signing).    |
+| Attribute              | Default                                     | Description                                                                                            |
+|------------------------|---------------------------------------------|--------------------------------------------------------------------------------------------------------|
+| `enabled: boolean`     | `false`, or `true` if `environment` is set  | Whether signing is enabled. An explicit `false` turns it off, even if `environment` is set. [Read more](https://developer.android.com/studio/publish/app-signing). |
+| `propertiesFile: path` | `./keystore.properties`                     | Location of properties file. [Read more](https://developer.android.com/studio/publish/app-signing).    |
+| `environment: object`  | `null`                                      | The names of the environment variables that hold the key. Can't be combined with `propertiesFile`. See [Signing with a key from environment variables](../user-guide/product-types/android-app.md#signing-with-a-key-from-environment-variables). |
+
+`settings.android.signing.environment` names one environment variable for each of these values. All four names are
+required:
+
+| Attribute               | Description                                                                                           |
+|-------------------------|-------------------------------------------------------------------------------------------------------|
+| `storeFile: string`     | The variable with the path of the keystore. A relative path is resolved from the module directory.    |
+| `storePassword: string` | The variable with the password of the keystore.                                                       |
+| `keyAlias: string`      | The variable with the alias of the key in the keystore.                                               |
+| `keyPassword: string`   | The variable with the password of the key.                                                            |
 
 ### `settings.compose`
 
@@ -582,7 +593,7 @@ By default, JUnit 5 is used.
 | Attribute                 | Default              | Description |
 |---------------------------|----------------------|-------------|
 | `name: string`            | (name of the module) | The name of the application and of its file. It can't be blank, `.` or `..`, or contain `/`, `:` or control characters. |
-| `version: string`         | `1.0.0`              | The version of the application: one to three whole numbers separated by dots, the first at least 1. |
+| `version: string`         | `1.0.0`              | The version of the application: one to three whole numbers separated by dots, the first at least 1. A plugin can [set it](../user-guide/plugins/topics/tasks.md#setting-the-version-of-an-app). |
 | `jvmArgs: string list`    | `[]`                 | The arguments that the packaged application passes to its JVM. `kotlin run` doesn't use them. |
 | `jdkModules: string list` | `[]`                 | The JDK modules to include in the Java runtime of the application, in addition to `java.base`, `java.desktop`, `java.logging`, `jdk.crypto.ec` and the modules that the included ones require. |
 | `appResources: path`      | (none)               | The folder with extra files for the application, relative to the module's folder. It must exist. See [App resources](../user-guide/product-types/jvm-app.md#app-resources) for its layout. |
@@ -1031,7 +1042,7 @@ Each key is the name of a variant. A name:
 | Attribute                   | Default                                  | Description |
 |-----------------------------|------------------------------------------|-------------|
 | `basedOn: string`           | (required for added variants)            | The variant whose build type and signing this one takes over: `debug`, `release` or another added variant. `debug` and `release` can't have it, and variants can't be based on each other in a circle. |
-| `signing: object \| string` | (taken from the variant in `basedOn`)    | `debug` (short for `key: debug`) signs with the debug key of the machine. To sign with a keystore, use the attributes of [`settings.android.signing`](#settingsandroidsigning) instead. A variant's own `signing` replaces all of its base's: without `debug` or `enabled: true`, the variant is unsigned, even if it sets `propertiesFile`. By default, `debug` is signed with the debug key and `release` as `settings.android.signing` says. |
+| `signing: object \| string` | (taken from the variant in `basedOn`)    | `debug` (short for `key: debug`) signs with the debug key of the machine. To sign with a keystore, use the attributes of [`settings.android.signing`](#settingsandroidsigning) instead. A variant's own `signing` replaces all of its base's: without `debug`, `environment` or `enabled: true`, the variant is unsigned, even if it sets `propertiesFile`. By default, `debug` is signed with the debug key and `release` as `settings.android.signing` says. |
 | `dependencies: list`        | (empty)                                  | The modules and libraries that only this variant depends on, with the notation, attributes and scopes of the module's [`dependencies`](#dependencies-and-test-dependencies). Read more in [Dependencies of one variant](../user-guide/product-types/android-app.md#dependencies-of-one-variant). |
 | `forbiddenDependencies: list` | (empty)                                | The modules and libraries that this variant must not contain. Read more in [Keeping a dependency out of a variant](../user-guide/product-types/android-app.md#keeping-a-dependency-out-of-a-variant). |
 

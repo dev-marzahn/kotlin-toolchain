@@ -34,7 +34,8 @@ settings@android:
       merges: []  # default
       pickFirsts: []  # default
     signing:
-      enabled: false  # default
+      enabled: false  # default, based on ${environment}: enabled if `environment` is set
+      environment: null  # default
       propertiesFile: keystore.properties  # default
     targetSdk: 37  # default, from ${compileSdk.apiLevel}
     versionCode: 1  # default

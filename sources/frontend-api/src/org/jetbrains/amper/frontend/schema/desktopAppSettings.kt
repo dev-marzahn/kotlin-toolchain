@@ -6,6 +6,7 @@ import org.jetbrains.amper.frontend.api.NotBlank
 import org.jetbrains.amper.frontend.api.SchemaDoc
 import org.jetbrains.amper.frontend.api.SchemaNode
 import org.jetbrains.amper.frontend.api.TraceableString
+import org.jetbrains.amper.frontend.jvmSettings
 import java.nio.file.Path
 
 class DesktopAppSettings : SchemaNode() {
@@ -51,5 +52,8 @@ class DesktopAppMacosSettings : SchemaNode() {
     @SchemaDoc("The `.icns` file with the icon of the application. Defaults to the icon of Java.")
     val icon by nullableValue<Path>()
 }
+
+val AmperModule.desktopApp: DesktopAppSettings?
+    get() = if (type == ProductType.JVM_APP) jvmSettings.desktopApp else null
 
 fun DesktopAppSettings.effectiveName(module: AmperModule): String = name ?: module.userReadableName

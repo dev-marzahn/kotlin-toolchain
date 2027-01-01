@@ -99,6 +99,8 @@ class TaskFromPluginDescription(
      */
     val outputs: List<OutputPath>,
 
+    val appVersionFile: TraceablePath?,
+
     val codeSource: AmperPluginSource,
 
     /**

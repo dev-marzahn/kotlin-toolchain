@@ -12,23 +12,17 @@ import org.jetbrains.amper.frontend.api.SchemaDoc
 import org.jetbrains.amper.frontend.api.SchemaNode
 import org.jetbrains.amper.frontend.api.Shorthand
 import org.jetbrains.amper.frontend.schema.DefaultVersions
-import org.jetbrains.amper.frontend.tree.NullLiteralNode
-import org.jetbrains.amper.frontend.tree.ReferenceNode
-import org.jetbrains.amper.frontend.tree.RefinedTreeNode
+import org.jetbrains.amper.frontend.tree.IsSetTransform
 
 const val legacySerializationFormatNone = "none"
 
 class SerializationSettings : SchemaNode() {
-    class EnabledTransform : ReferenceNode.TransformFunction<Boolean> {
-        override fun transform(node: RefinedTreeNode): Boolean = node !is NullLiteralNode
-    }
-
     @Shorthand
     @SchemaDoc("Enables the kotlinx.serialization compiler plugin, which generates code based on " +
             "@Serializable annotations. This also automatically adds the kotlinx-serialization-core library to " +
             "provide the annotations and facilities for serialization, but no specific serialization format.")
     // if a format is specified, we need to enable serialization (mostly to be backwards compatible)
-    val enabled: Boolean by referenceValue(::format, "enabled when specified", EnabledTransform())
+    val enabled: Boolean by referenceValue(::format, "enabled when specified", IsSetTransform())
 
     @CanBeReferenced
     @Shorthand

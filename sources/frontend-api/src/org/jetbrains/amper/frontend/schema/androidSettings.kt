@@ -18,6 +18,7 @@ import org.jetbrains.amper.frontend.api.Shorthand
 import org.jetbrains.amper.frontend.api.TraceableString
 import org.jetbrains.amper.frontend.api.isDefault
 import org.jetbrains.amper.frontend.publishingSettings
+import org.jetbrains.amper.frontend.tree.IsSetTransform
 import org.jetbrains.amper.frontend.tree.ReferenceNode
 import org.jetbrains.amper.frontend.tree.RefinedTreeNode
 import java.util.*
@@ -155,12 +156,42 @@ class AndroidCompileSdkVersion : SchemaNode() {
 
 open class AndroidSigningSettings : SchemaNode() {
     @Shorthand
-    @SchemaDoc("Enables signing with keystore")
-    val enabled by value(default = false)
+    @SchemaDoc("Enables signing with keystore. Enabled by default when `environment` is set. " +
+            "An explicit `false` turns signing off, even when `environment` is set.")
+    val enabled by referenceValue(
+        property = ::environment,
+        description = "enabled if `environment` is set",
+        transformValue = IsSetTransform(),
+    )
 
     @Misnomers("keystoreFile")
     @SchemaDoc("Properties file where the keystore data is stored.")
     val propertiesFile by value(Path("keystore.properties"))
+
+    @CanBeReferenced
+    @SchemaDoc("The names of the environment variables that hold the keystore data. " +
+            "Cannot be combined with `propertiesFile`. " +
+            "If none of the variables is set, the app is not signed. If only some are set, the build fails.")
+    val environment by nullableValue<AndroidSigningEnvironment>()
+}
+
+class AndroidSigningEnvironment : SchemaNode() {
+    @SchemaDoc("The environment variable with the path of the keystore. " +
+            "A relative path starts at the folder of the module.")
+    @NotBlank
+    val storeFile by value<String>()
+
+    @SchemaDoc("The environment variable with the password of the keystore.")
+    @NotBlank
+    val storePassword by value<String>()
+
+    @SchemaDoc("The environment variable with the alias of the key in the keystore.")
+    @NotBlank
+    val keyAlias by value<String>()
+
+    @SchemaDoc("The environment variable with the password of the key.")
+    @NotBlank
+    val keyPassword by value<String>()
 }
 
 enum class KeystoreProperty(val key: String) {

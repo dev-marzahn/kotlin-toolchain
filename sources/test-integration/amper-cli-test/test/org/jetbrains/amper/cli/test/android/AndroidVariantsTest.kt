@@ -4,15 +4,10 @@ import org.jetbrains.amper.cli.test.CliTestBase
 import org.jetbrains.amper.cli.test.utils.javaHomeOfTestedDistribution
 import org.jetbrains.amper.cli.test.utils.runSlowTest
 import org.jetbrains.amper.test.EXECUTABLES_TAG
-import org.jetbrains.amper.processes.output.ProcessOutputMode
-import org.jetbrains.amper.processes.runProcess
-import org.jetbrains.amper.test.processes.checkExitCodeIsZero
 import org.junit.jupiter.api.Tag
 import java.nio.file.Path
 import java.util.zip.ZipFile
-import kotlin.io.path.Path
 import kotlin.io.path.div
-import kotlin.io.path.pathString
 import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -95,14 +90,7 @@ class AndroidVariantsTest : CliTestBase() {
         val password = "password"
         val alias = "release"
         val keystore = projectDir / "release.keystore"
-        runProcess(
-            command = [
-                (Path(System.getProperty("java.home")) / "bin" / "keytool").pathString,
-                "-genkeypair", "-keyalg", "RSA", "-dname", "CN=Release",
-                "-keystore", keystore.pathString, "-storepass", password, "-alias", alias, "-keypass", password,
-            ],
-            outputMode = ProcessOutputMode.capture(),
-        ).checkExitCodeIsZero()
+        createKeystore(keystore, password, alias, signer = "Release")
         (projectDir / "keystore.properties").writeText(
             """
             storeFile=${keystore.fileName}

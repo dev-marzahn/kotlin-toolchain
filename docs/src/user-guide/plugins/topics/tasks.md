@@ -201,6 +201,7 @@ Currently supported kinds of generated content:
 | `generated.sources`             | A directory containing **sources** to be compiled together with the module (`language: kotlin` (default) or `language: java`)                                        |
 | `generated.resources`           | A directory containing **resources** to be bundled together with the module                                                                                          |
 | `generated.cinteropDefinitions` | A [`.def` file](https://kotlinlang.org/docs/native-definition-file.html) to be processed by the [`cinterop`](https://kotlinlang.org/docs/native-c-interop.html) tool |
+| `generated.appVersion`          | A properties file with the [version of an Android or desktop app](#setting-the-version-of-an-app)                                                                    |
 
 !!! example
     ```yaml hl_lines="9-12"
@@ -218,8 +219,90 @@ Currently supported kinds of generated content:
     
     1.    `generatedSourceDir` is `#!kotlin @Output generatedSourceDir: Path` in Kotlin
 
+### Setting the version of an app
+
+A task can set the version of an Android app, and of the [DMG of a desktop app](../../product-types/jvm-app.md#dmg-for-macos).
+It writes the version to a properties file, and `generated.appVersion` names that file:
+
+!!! example
+
+    === "plugin.yaml"
+        ```yaml
+        tasks:
+          version:
+            action: !com.example.writeAppVersion
+              versionFile: ${project.rootDir}/version.txt
+              output: ${taskOutputDir}/version.properties
+
+        generated:
+          appVersion: ${tasks.version.action.output}
+        ```
+    === "writeAppVersion.kt"
+        ```kotlin
+        package com.example
+
+        import org.jetbrains.amper.plugins.Input
+        import org.jetbrains.amper.plugins.Output
+        import org.jetbrains.amper.plugins.TaskAction
+        import java.nio.file.Path
+        import kotlin.io.path.createParentDirectories
+        import kotlin.io.path.readText
+        import kotlin.io.path.writeText
+
+        @TaskAction
+        fun writeAppVersion(@Input versionFile: Path, @Output output: Path) {
+            val version = versionFile.readText().trim()
+            val (major, minor, patch) = version.split('.').map { it.toInt() }
+            output.createParentDirectories().writeText(
+                """
+                versionName=$version
+                versionCode=${major * 10000 + minor * 100 + patch}
+                desktopVersion=$version
+                """.trimIndent()
+            )
+        }
+        ```
+    === "version.txt"
+        ```text
+        1.2.0
+        ```
+
+The file can have these keys. A value in it replaces the setting in `module.yaml`. For a key that it leaves out, the setting
+applies.
+
+| Key              | Replaces                                                                           | Accepted values                                                                     |
+|------------------|------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------|
+| `versionName`    | [`settings.android.versionName`](../../../reference/module.md#settingsandroid)     | any text that isn't blank                                                           |
+| `versionCode`    | [`settings.android.versionCode`](../../../reference/module.md#settingsandroid)     | a whole number from 1 to 2100000000                                                 |
+| `desktopVersion` | [`settings.jvm.desktopApp.version`](../../../reference/module.md#settingsjvmdesktopapp) | one to three whole numbers separated by dots, the first at least 1             |
+
+The build of the app fails if the file is missing, has another key or has a value that isn't accepted. All values are
+checked, so a wrong `desktopVersion` also fails the build of an Android app.
+
+The version applies to every variant of an `android/app` module, and to the DMG of a `jvm/app` module with
+`settings.jvm.desktopApp`. Other modules ignore the file, so the plugin can be enabled in every module. Only one of the
+plugins that are enabled in an app can set its version.
+
+The build deletes the file each time before it runs the task, so a run that doesn't write the file can't leave an old version
+in the app. So that a task can update a file of the project in place, the build keeps a file that is an `@Input` path of the
+task, or is in a directory that is one. It always deletes a version file in the project's `build` directory.
+
+The code of an Android app is compiled against its `R` classes, which the build generates together with the version. The build
+therefore reports a loop if a task that sets the version requests one of these from the same Android app:
+
+- the compiled code;
+- the compile classpath;
+- the sources of the tests, or of every compilation, with [`PlatformSources`](#requesting-the-sources-of-every-platform) and
+  `includeGenerated: true`, if the app uses [KSP](../../builtin-tech/ksp/index.md). KSP needs the compiled code of the app to
+  generate sources for its tests.
+
+If the task takes the version from something that isn't an `@Input`, such as the Git history, turn off its
+[execution avoidance](#execution-avoidance). Otherwise it doesn't run again when the version changes. The app is only
+packaged again if the values in the file changed.
+
 ### Advanced
-One can customize the platform and/or main/test scope the content is associated with using the `fragment` clause of each entry in the `generated.*` block.
+One can customize the platform and/or main/test scope the content is associated with using the `fragment` clause of each entry in
+`generated.sources`, `generated.resources` and `generated.cinteropDefinitions`.
 It has two properties: `modifier: string` and `isTest: boolean`.
 The `modifier` string has the same semantics as the suffix one can put after the `@` in the `module.yaml` configuration or
 in the names of `src` directories. For example, having:

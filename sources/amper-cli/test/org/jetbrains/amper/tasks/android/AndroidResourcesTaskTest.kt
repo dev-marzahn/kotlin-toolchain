@@ -11,6 +11,8 @@ import org.jetbrains.amper.events.sink.NoopEventSink
 import org.jetbrains.amper.frontend.Platform
 import org.jetbrains.amper.incrementalcache.IncrementalCache
 import org.jetbrains.amper.maven.publish.PublicationCoordinatesOverrides
+import org.jetbrains.amper.plugins.schema.model.InputOutputMark
+import org.jetbrains.amper.plugins.schema.model.PluginData
 import org.jetbrains.amper.problems.reporting.NoopProblemReporter
 import org.jetbrains.amper.tasks.ResolveExternalDependenciesTask
 import org.jetbrains.amper.test.Dirs
@@ -113,6 +115,93 @@ class AndroidResourcesTaskTest {
             assertEquals([], googleServicesStringsForLint(prepareSmoke()))
         }
 
+    @Test
+    fun `a value in the version file of a plugin wins over module yaml, and the app is prepared again only for another one`() =
+        runTestWithMdc(timeout = 10.minutes) {
+            writeProject()
+            writeVersionPlugin()
+
+            writeVersionFile("versionName=2.0")
+            val first = prepareSmokeWithVersionPlugin()
+            assertEquals(["versionCode=\"7\"", "versionName=\"2.0\""], first.versionAttributes())
+
+            val writtenAt = first.getLastModifiedTime()
+            writeVersionFile("versionName=2.0")
+            assertEquals(writtenAt, prepareSmokeWithVersionPlugin().getLastModifiedTime())
+
+            writeVersionFile("versionCode=8")
+            assertEquals(
+                ["versionCode=\"8\"", "versionName=\"1.0\""],
+                prepareSmokeWithVersionPlugin().versionAttributes(),
+            )
+        }
+
+    private fun Path.versionAttributes(): List<String> =
+        Regex("version(Code|Name)=\"[^\"]*\"").findAll(readText()).map { it.value }.toList()
+
+    private suspend fun prepareSmokeWithVersionPlugin(): Path =
+        prepare(":app:prepareAndroidSmoke", pluginData = [versionPlugin()]).mergedManifest
+
+    private fun writeVersionFile(content: String) =
+        AndroidTestProject(tempDir).write("app/version.properties", content)
+
+    private fun writeVersionPlugin() {
+        val project = AndroidTestProject(tempDir)
+        project.write("project.yaml", "modules: [ app, version-plugin ]\nplugins: [ ./version-plugin ]")
+        project.write(
+            "app/module.yaml",
+            """
+            product: android/app
+            settings:
+              android:
+                applicationId: com.example.smoke
+                namespace: com.example.app
+                versionCode: 7
+                versionName: 1.0
+            variants:
+              smoke:
+                basedOn: debug
+            plugins:
+              version-plugin: enabled
+            """,
+        )
+        project.write("version-plugin/module.yaml", "product: jvm/amper-plugin")
+        project.write(
+            "version-plugin/plugin.yaml",
+            $$"""
+            tasks:
+              version:
+                action: !com.example.writeVersion
+                  output: ${module.rootDir}/version.properties
+            generated:
+              appVersion: ${tasks.version.action.output}
+            """,
+        )
+    }
+
+    private fun versionPlugin() = PluginData(
+        id = PluginData.Id("version-plugin"),
+        source = PluginData.Source.Local(tempDir / "version-plugin"),
+        declarations = PluginData.Declarations(
+            tasks = [
+                PluginData.TaskInfo(
+                    syntheticType = PluginData.ClassData(
+                        name = PluginData.SchemaName("com.example", ["writeVersion"]),
+                        properties = [
+                            PluginData.ClassData.Property(
+                                name = "output",
+                                type = PluginData.Type.PathType(),
+                                inputOutputMark = InputOutputMark.Output,
+                            ),
+                        ],
+                    ),
+                    jvmFunctionClassName = "com.example.PluginKt",
+                    jvmFunctionName = "writeVersion",
+                ),
+            ],
+        ),
+    )
+
     private suspend fun prepareSmokeFromCache(): AndroidResourcesTask.Result {
         val manifestWrittenAt = prepareSmoke().mergedManifest.getLastModifiedTime()
         val prepared = prepareSmoke()
@@ -150,12 +239,15 @@ class AndroidResourcesTaskTest {
 
     private suspend fun prepareSmoke(): AndroidResourcesTask.Result = prepare(":app:prepareAndroidSmoke")
 
-    private suspend fun prepare(taskName: String): AndroidResourcesTask.Result {
+    private suspend fun prepare(
+        taskName: String,
+        pluginData: List<PluginData> = [],
+    ): AndroidResourcesTask.Result {
         val project = AndroidTestProject(tempDir)
-        val task = project.backend().taskGraph.tasks
+        val task = project.backend(pluginData).taskGraph.tasks
             .filterIsInstance<AndroidResourcesTask>()
             .single { it.taskName.id.value == taskName }
-        val module = project.modules().single { taskName.startsWith(":${it.userReadableName}:") }
+        val module = project.modules(pluginData).single { taskName.startsWith(":${it.userReadableName}:") }
         val settings = module.androidMainFragment().settings.android
         val compileSdk = settings.compileSdk
         val sdk = AndroidSdkProvider(

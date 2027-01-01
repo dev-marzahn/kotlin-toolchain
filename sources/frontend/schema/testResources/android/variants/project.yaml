@@ -1,5 +1,6 @@
 modules:
   - app
+  - app-signed-from-environment
   - app-without-variants
   - demo
   - library
