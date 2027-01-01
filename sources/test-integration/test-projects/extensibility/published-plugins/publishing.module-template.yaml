@@ -1,0 +1,12 @@
+repositories:
+  - id: mavenLocal
+    url: mavenLocal
+    resolve: false
+    publish: true
+
+settings:
+  publishing:
+    enabled: true
+    group: com.example
+    version: 1.2.0
+    signArtifacts: true

@@ -1,0 +1,11 @@
+product: jvm/app
+
+dependencies:
+  - ../lib
+
+plugins:
+  code-check:
+    enabled: true
+    maxLineLength: 100
+  greeter: enabled
+  report: enabled

@@ -34,7 +34,7 @@ import kotlin.io.path.pathString
  */
 internal suspend fun ProjectCliContext.preparePluginsAndReadModel(): Model {
     if (projectContext.externalMavenPlugins.isNotEmpty()) requireJvmRuntime("the project uses Maven plugins")
-    val fetchedCatalogs = context(problemReporter) { projectContext.fetchImportedCatalogs(resolutionSettings) }
+    val fetched = context(problemReporter) { projectContext.fetchPublishedReferences(resolutionSettings) }
     val pluginData = spanBuilder("Prepare plugins")
         .use { preparePlugins(context = this@preparePluginsAndReadModel) }
     val mavenPluginsWithXmls = spanBuilder("Prepare Maven plugins").use {
@@ -60,7 +60,8 @@ internal suspend fun ProjectCliContext.preparePluginsAndReadModel(): Model {
             projectContext.readProjectModel(
                 pluginData = pluginData,
                 mavenPluginXmls = mavenPluginsWithXmls,
-                fetchedCatalogs = fetchedCatalogs,
+                fetchedCatalogs = fetched.catalogs,
+                fetchedPlugins = fetched.plugins,
             )
         }
     }
@@ -71,6 +72,7 @@ internal suspend fun ProjectCliContext.preparePluginsAndReadModel(): Model {
     }
 
     checkUniqueModuleNames(model.modules)
+    context(problemReporter) { PublishedPluginLibraries(model, mavenResolver).checkAll() }
     return model
 }
 

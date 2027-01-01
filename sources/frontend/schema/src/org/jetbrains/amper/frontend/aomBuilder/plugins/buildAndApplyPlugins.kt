@@ -14,6 +14,7 @@ import org.jetbrains.amper.frontend.aomBuilder.plugins.taskGraph.diagnoseTaskDep
 import org.jetbrains.amper.frontend.aomBuilder.plugins.taskGraph.wireTaskDependencies
 import org.jetbrains.amper.frontend.plugins.TaskFromPluginDescription
 import org.jetbrains.amper.frontend.project.AmperProjectContext
+import org.jetbrains.amper.frontend.project.FetchedPlugin
 import org.jetbrains.amper.frontend.types.SchemaTypingContext
 import org.jetbrains.amper.plugins.schema.model.PluginData
 import org.jetbrains.amper.problems.reporting.ProblemReporter
@@ -27,9 +28,10 @@ import org.jetbrains.amper.problems.reporting.mapConcurrentlyPreservingProblemOr
 context(_: ProblemReporter, _: SchemaTypingContext, projectContext: AmperProjectContext)
 internal suspend fun buildAndApplyPlugins(
     pluginData: List<PluginData>,
+    fetchedPlugins: List<FetchedPlugin>,
     modules: List<ModuleBuildCtx>,
 ): List<AmperPlugin> {
-    val pluginReaders = readPlugins(modules, pluginData)
+    val pluginReaders = readPlugins(modules, pluginData) + readPublishedPlugins(fetchedPlugins)
 
     modules.mapConcurrentlyPreservingProblemOrder { moduleBuildCtx, moduleReporter ->
         context(moduleReporter) {

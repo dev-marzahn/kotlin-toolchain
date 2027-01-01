@@ -40,6 +40,7 @@ import org.jetbrains.amper.problems.reporting.ProblemReporter
  */
 class TreeRefiner(
     private val contextComparator: ContextsInheritance<Context> = defaultContextsInheritance,
+    private val precedence: ContextsInheritance<Context> = contextComparator,
 ) {
     context(_: ProblemReporter)
     fun refineTree(
@@ -50,6 +51,7 @@ class TreeRefiner(
         selectedContexts = selectedContexts,
         withDefaults = withDefaults,
         contextComparator = contextComparator,
+        precedence = precedence,
     ).refineMapping(tree)
 }
 
@@ -57,6 +59,7 @@ private class RefineRequest(
     private val selectedContexts: Contexts,
     private val withDefaults: Boolean,
     contextComparator: ContextsInheritance<Context>,
+    private val precedence: ContextsInheritance<Context>,
 ) : ContextsInheritance<Context> by contextComparator {
 
     /**
@@ -107,7 +110,7 @@ private class RefineRequest(
                 // TODO: This is incorrect as we should build graph of props and traverse them in
                 //  the topological order.
                 val partiallySortedProps = props.sortedWith { first, second ->
-                    first.contexts.compareContexts(second.contexts).asCompareResult ?: 0
+                    first.comparePrecedence(second).asCompareResult ?: 0
                 }
 
                 // TODO: This is completely incorrect as we should build graph of traces instead of a chain.
@@ -184,8 +187,8 @@ private class RefineRequest(
                 // values from the list and then add an item if no values are more specific as the current.
                 // This way we end up with the list of values that are either indeterminate or same with any other
                 // value in the list.
-                removeAll { it.contexts.compareContexts(keyValue.value.contexts) == ContextsInheritance.Result.IS_LESS_SPECIFIC }
-                if (none { it.contexts.compareContexts(keyValue.value.contexts) == ContextsInheritance.Result.IS_MORE_SPECIFIC }) add(keyValue)
+                removeAll { it.comparePrecedence(keyValue) == ContextsInheritance.Result.IS_LESS_SPECIFIC }
+                if (none { it.comparePrecedence(keyValue) == ContextsInheritance.Result.IS_MORE_SPECIFIC }) add(keyValue)
             }
         }.distinct() // A key value might have come from the same tree read multiple times; we deduplicate them here.
 
@@ -274,6 +277,9 @@ private class RefineRequest(
             it.copyWithValue(refine(it.value, recoverExpectedTypeOf(it, ownerType)))
         } ?: props.filterByContexts().let(reduce)
     }
+
+    private fun KeyValue.comparePrecedence(other: KeyValue): ContextsInheritance.Result =
+        with(precedence) { contexts.compareContexts(other.contexts) }
 
     private fun <T : WithContexts> List<T>.filterByContexts() =
         filter { selectedContexts.compareContexts(it.contexts).sameOrMoreSpecific }

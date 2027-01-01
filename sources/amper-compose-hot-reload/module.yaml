@@ -14,3 +14,6 @@ dependencies:
   - $libs.tinylog.impl
   - $libs.compose.hot.reload.core
   - $libs.compose.hot.reload.orchestration
+
+test-dependencies:
+  - //sources/frontend/schema

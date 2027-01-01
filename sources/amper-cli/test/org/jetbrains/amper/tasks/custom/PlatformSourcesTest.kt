@@ -3,6 +3,7 @@ package org.jetbrains.amper.tasks.custom
 import org.jetbrains.amper.cli.context.AmperBuildOutputRoot
 import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.frontend.Fragment
+import org.jetbrains.amper.frontend.LocalPluginModule
 import org.jetbrains.amper.frontend.api.SchemaNode
 import org.jetbrains.amper.frontend.contexts.EmptyContexts
 import org.jetbrains.amper.frontend.plugins.PlatformSourcesRequest
@@ -222,7 +223,7 @@ class PlatformSourcesTest {
         requestedPlatformClasspaths = [],
         requestedCompilationArtifacts = [],
         outputs = [],
-        codeSource = this,
+        codeSource = LocalPluginModule(this),
         explicitOptOutOfExecutionAvoidance = false,
     )
 

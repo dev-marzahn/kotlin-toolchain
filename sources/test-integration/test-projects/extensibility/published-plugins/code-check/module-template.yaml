@@ -1,0 +1,7 @@
+dependencies:
+  - $libs.slf4j.api: compile-only
+  - $kotlin.reflect
+
+settings:
+  jvm:
+    release: $libs.versions.jvmRelease

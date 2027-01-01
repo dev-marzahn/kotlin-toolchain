@@ -90,7 +90,7 @@ class ToolingArtifactsDownloader(private val mavenResolver: CliReportingMavenRes
     ).single()
 
     context(_: ProblemReporter)
-    private suspend fun downloadToolingArtifacts(
+    internal suspend fun downloadToolingArtifacts(
         /** To refer to this resolution in error messages: "Unable to resolve deps for <moniker>". */
         resolveSourceMoniker: String,
         coordinates: List<MavenCoordinates>,
@@ -99,7 +99,7 @@ class ToolingArtifactsDownloader(private val mavenResolver: CliReportingMavenRes
         val scope = ResolutionScope.RUNTIME
         val platform = ResolutionPlatform.JVM
         return mavenResolver.resolveFilesCached(
-            cacheKey = "resolve-$coordinates ($scope, $platform)",
+            cacheKey = "resolve-$coordinates for $resolveSourceMoniker ($scope, $platform)",
             inputValues = mapOf("repositories" to repositories.joinToString(",")),
         ) {
             mavenResolver.resolve(

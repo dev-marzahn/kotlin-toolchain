@@ -15,6 +15,7 @@ import org.jetbrains.amper.frontend.isArtifactSigningEnabled
 import org.jetbrains.amper.frontend.isMavenLocal
 import org.jetbrains.amper.frontend.isPublishingEnabled
 import org.jetbrains.amper.frontend.publishingSettings
+import org.jetbrains.amper.frontend.schema.ProductType
 import org.jetbrains.amper.frontend.shouldPublishSourcesJars
 import org.jetbrains.amper.maven.publish.isMultiplatformPublication
 import org.jetbrains.amper.tasks.ProjectTasksBuilder.Companion.getTaskOutputPath
@@ -30,6 +31,7 @@ import org.jetbrains.amper.tasks.native.NativeCInteropGenerateKlibTask
 import org.jetbrains.amper.tasks.native.NativeCompileKlibTask
 import org.jetbrains.amper.tasks.native.ProvideKotlinNativeCompilerTask
 import org.jetbrains.amper.tasks.native.canHaveCinterop
+import org.jetbrains.amper.tasks.plugins.meta.PublishedPluginJarTask
 import org.jetbrains.amper.tasks.publication.MavenCentralPublishTask
 import org.jetbrains.amper.tasks.publication.MavenPublishTask
 import org.jetbrains.amper.tasks.publication.PrepareMavenCentralBundleTask
@@ -256,7 +258,13 @@ fun ProjectTasksBuilder.setupCommonTasks(moduleDependenciesMap: Map<AmperModule,
 // TODO We should probably use some task artifact type to represent publishables and avoid having to list them here
 private fun ModuleSequenceCtx.tasksWithPlatformSpecificPublishablesFor(platform: Platform): List<TaskName<TaskResult>> = buildList {
     when (platform) {
-        Platform.JVM -> add(JvmClassesJarTask.Name(Compilation(module, platform, isTest = false)))
+        Platform.JVM -> add(
+            if (module.type == ProductType.JVM_AMPER_PLUGIN) {
+                PublishedPluginJarTask.Name(module)
+            } else {
+                JvmClassesJarTask.Name(Compilation(module, platform, isTest = false))
+            }
+        )
         Platform.ANDROID -> add(AndroidAarTask.Name(Compilation(module, platform, isTest = false, BuildType.Release)))
         Platform.JS -> add(JsCompileKlibTask.Name(Compilation(module, platform, isTest = false)))
         Platform.WASM_JS -> add(WasmJsCompileKlibTask.Name(Compilation(module, platform, isTest = false)))

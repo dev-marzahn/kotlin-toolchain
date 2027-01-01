@@ -7,9 +7,6 @@ import org.jetbrains.amper.dependency.resolution.MavenRepository
 import org.jetbrains.amper.dependency.resolution.Repository
 import org.jetbrains.amper.dependency.resolution.ResolutionPlatform
 import org.jetbrains.amper.dependency.resolution.ResolutionScope
-import org.jetbrains.amper.dependency.resolution.trust.FileToCheck
-import org.jetbrains.amper.dependency.resolution.trust.TrustCheck
-import org.jetbrains.amper.dependency.resolution.trust.TrustDecision
 import org.jetbrains.amper.frontend.dr.resolver.AmperResolutionSettings
 import org.jetbrains.amper.incrementalcache.IncrementalCache
 import org.jetbrains.amper.problems.reporting.CollectingProblemReporter
@@ -81,11 +78,5 @@ class RefusedMetadataTest(private val testReporter: TestReporter) {
         """.trimIndent()
         file.createParentDirectories().writeText(content)
         file.resolveSibling("${file.name}.sha256").writeText(content.sha256String())
-    }
-
-    private object RefuseEveryFile : TrustCheck {
-        override val keysFingerprint = "refuse every file"
-        override fun checksGroup(groupId: String) = true
-        override suspend fun check(file: FileToCheck) = TrustDecision.Refused("${file.name} is refused")
     }
 }

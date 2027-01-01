@@ -51,6 +51,7 @@ class StandaloneAmperProjectContext(
      */
     private val problemReporter: ProblemReporter? = null,
     override val importedCatalogs: List<ImportedCatalog> = [],
+    override val publishedPluginReferences: List<PublishedPluginReference> = [],
 ) : AmperProjectContext {
 
     override val projectRoot by lazy {
@@ -201,6 +202,7 @@ class StandaloneAmperProjectContext(
                 contentProvider = contentProvider,
                 problemReporter = problemReporter,
                 importedCatalogs = amperProject?.importedCatalogs().orEmpty(),
+                publishedPluginReferences = amperProject?.publishedPluginReferences().orEmpty(),
             )
         }
     }

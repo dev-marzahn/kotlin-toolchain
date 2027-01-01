@@ -29,10 +29,15 @@ class Project : SchemaNode() {
             "Currently, only dependencies on local plugin modules are supported here.")
     val plugins by value<List<UnscopedModuleDependency>>(default = emptyList())
 
+    @SchemaDoc("The published plugins to make available in the project's modules. A module enables one by its ID, " +
+            "with `plugins: { <plugin-id>: { enabled: true } }` in its `module.yaml`. Plugins that are modules of this " +
+            "project belong in `plugins`.")
+    val publishedPlugins by value<List<PublishedImport>>(default = emptyList())
+
     @SchemaDoc("The published version catalogs that every module and template can use, by the name to use them under. " +
             "The libraries of a catalog named `company` are `\$company.<library>`, and its versions are " +
             "`\$company.versions.<version>`.")
-    val catalogs by value<Map<TraceableString, CatalogImport>>(default = emptyMap())
+    val catalogs by value<Map<TraceableString, PublishedImport>>(default = emptyMap())
 
     @HiddenFromCompletion
     val mavenPlugins by value<List<MavenPlugin>>(default = emptyList())

@@ -2,7 +2,9 @@ package org.jetbrains.amper.tasks.custom
 
 import org.jetbrains.amper.cli.userReadableError
 import org.jetbrains.amper.frontend.AmperModule
+import org.jetbrains.amper.frontend.LocalPluginModule
 import org.jetbrains.amper.frontend.Platform
+import org.jetbrains.amper.frontend.PublishedPluginJar
 import org.jetbrains.amper.frontend.api.Traceable
 import org.jetbrains.amper.frontend.asBuildProblemSource
 import org.jetbrains.amper.frontend.plugins.PlatformClasspathsRequest
@@ -30,8 +32,7 @@ internal class MissingBuildResult(
     override val diagnosticId: DiagnosticId get() = Id
 
     override val message: String = "The task '${task.backendTaskId.value}' can't get the $result for " +
-            "'${task.settingAt(propertyLocation)}', because $reason. Disable the plugin '${task.pluginId.value}' in the " +
-            "module '${task.enabledIn.userReadableName}', or change this setting in its plugin.yaml"
+            "'${task.settingAt(propertyLocation)}', because $reason. ${task.howToAvoidMissingResults}"
 
     object Id : DiagnosticId
 }
@@ -87,6 +88,15 @@ private fun TaskFromPluginDescription.missing(request: PlatformClasspathsRequest
     requestNode = request.node,
     reason = "only code for jvm and android has one, and ${request.from.itsOnlyPlatforms}",
 )
+
+private val TaskFromPluginDescription.howToAvoidMissingResults: String
+    get() {
+        val disabling = "Disable the plugin '${pluginId.value}' in the module '${enabledIn.userReadableName}'"
+        return when (val source = codeSource) {
+            is LocalPluginModule -> "$disabling, or change this setting in its plugin.yaml"
+            is PublishedPluginJar -> "$disabling. Only a new version of `${source.coordinates}` can change this setting"
+        }
+    }
 
 private val AmperModule.hasJvmCode: Boolean
     get() = Platform.JVM in leafPlatforms

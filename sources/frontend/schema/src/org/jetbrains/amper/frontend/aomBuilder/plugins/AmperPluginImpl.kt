@@ -6,6 +6,9 @@ package org.jetbrains.amper.frontend.aomBuilder.plugins
 
 import org.jetbrains.amper.frontend.AmperModule
 import org.jetbrains.amper.frontend.AmperPlugin
+import org.jetbrains.amper.frontend.AmperPluginSource
+import org.jetbrains.amper.frontend.LocalPluginModule
+import org.jetbrains.amper.frontend.PublishedPluginJar
 import org.jetbrains.amper.frontend.SchemaBundle
 import org.jetbrains.amper.frontend.TaskId
 import org.jetbrains.amper.frontend.aomBuilder.ModuleBuildCtx
@@ -50,12 +53,11 @@ import org.jetbrains.amper.problems.reporting.MultipleLocationsBuildProblemSourc
 import org.jetbrains.amper.problems.reporting.ProblemReporter
 import org.jetbrains.amper.problems.reporting.anyErrorsReported
 import org.jetbrains.amper.problems.reporting.plus
-import kotlin.io.path.div
 import kotlin.io.path.isRegularFile
 
 class AmperPluginImpl(
     private val projectContext: AmperProjectContext,
-    override val pluginModule: AmperModule,
+    override val source: AmperPluginSource,
     pluginData: PluginData,
     types: SchemaTypingContext,
     problemReporter: ProblemReporter,
@@ -66,7 +68,7 @@ class AmperPluginImpl(
     // If this tree is null (due to errors), then the plugin will be NOP
     private val pluginTree: RefinedMappingNode? = context(problemReporter, projectContext) {
         parseAndDiagnosePluginTree(
-            pluginModule = pluginModule,
+            source = source,
             pluginYamlDeclaration = pluginYamlDeclaration,
             pluginData = pluginData,
         )
@@ -142,8 +144,11 @@ class AmperPluginImpl(
         }
 
         val mergedTree = mergeTrees(pluginTree, referenceValuesTree)
-            .substituteCatalogDependencies(pluginModule.usedCatalog)
-        TreeRefiner().refineTree(mergedTree, EmptyContexts)
+        val treeWithoutCatalogReferences = when (source) {
+            is LocalPluginModule -> mergedTree.substituteCatalogDependencies(source.module.usedCatalog)
+            is PublishedPluginJar -> mergedTree
+        }
+        TreeRefiner().refineTree(treeWithoutCatalogReferences, EmptyContexts)
             .completeTree()?.instance<PluginYamlRoot>()
     }
 
@@ -153,7 +158,7 @@ class AmperPluginImpl(
     context(problemReporter: ProblemReporter)
     private fun reportExplicitValuesWhenDisabled(pluginConfiguration: RefinedMappingNode) {
         val explicitValues = pluginConfiguration.children
-            .filterNot { it.trace.isDefault }
+            .filterNot { it.trace.isDefault || it.key == "enabled" }
         if (explicitValues.isNotEmpty()) {
             val source = MultipleLocationsBuildProblemSource(
                 explicitValues.mapNotNull { it.asFileBuildProblemSourceOrNull() },
@@ -171,24 +176,22 @@ class AmperPluginImpl(
 
 context(problemReporter: ProblemReporter, projectContext: AmperProjectContext)
 private fun parseAndDiagnosePluginTree(
-    pluginModule: AmperModule,
+    source: AmperPluginSource,
     pluginYamlDeclaration: SchemaObjectDeclaration,
     pluginData: PluginData,
 ): RefinedMappingNode? {
-    diagnosePluginSettingsClass(pluginData, pluginModule.commonModuleNode.pluginInfo!!)
-
-    val pluginFile = run { // Locate plugin.yaml
-        val pluginFilepath = pluginModule.source.moduleDir / "plugin.yaml"
-        if (!pluginFilepath.isRegularFile()) {
+    if (source is LocalPluginModule) {
+        val moduleNode = source.module.commonModuleNode
+        diagnosePluginSettingsClass(pluginData, moduleNode.pluginInfo!!)
+        if (!source.pluginYaml.isRegularFile()) {
             problemReporter.reportMessage(
                 PluginYamlMissing(
-                    source = pluginModule.commonModuleNode.product.typeDelegate.keyValueTrace.asFileBuildProblemSource(),
-                    expectedPluginYamlPath = pluginFilepath,
+                    source = moduleNode.product.typeDelegate.keyValueTrace.asFileBuildProblemSource(),
+                    expectedPluginYamlPath = source.pluginYaml,
                 )
             )
             return null
         }
-        pluginFilepath
     }
 
     val collecting = CollectingProblemReporter()
@@ -199,7 +202,7 @@ private fun parseAndDiagnosePluginTree(
         YamlDocumentsCache()
     ) {
         val tree = readTree(
-            file = pluginFile,
+            file = source.pluginYaml,
             declaration = pluginYamlDeclaration,
             // Silently, because we report them later after refine and reference resolution
             unknownPropertiesMode = UnknownPropertiesParsingMode.BestEffortSilently,

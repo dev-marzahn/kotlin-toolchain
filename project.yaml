@@ -52,6 +52,7 @@ modules:
   - sources/extensibility/amper-extensibility-schema-model
   - sources/extensibility/amper-extensibility-sdk-stub
   - sources/extensibility/amper-plugin-task-runner
+  - sources/extensibility/amper-published-plugin
   - sources/extensibility/amper-schema-processing
   - sources/extensibility/amper-schema-processor
   - sources/frontend-api

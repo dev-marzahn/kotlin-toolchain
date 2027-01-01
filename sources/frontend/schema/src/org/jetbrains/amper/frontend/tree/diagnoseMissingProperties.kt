@@ -25,7 +25,8 @@ fun diagnoseUnknownProperties(tree: TreeNode) {
 
             node.children.filter { it.propertyDeclaration == null }.map { keyValue ->
                 when {
-                    declaration.origin is SchemaOrigin.LocalPlugin -> {
+                    declaration.origin is SchemaOrigin.LocalPlugin ||
+                            declaration.origin is SchemaOrigin.PublishedPlugin -> {
                         UnknownPropertyInUserType(
                             declaration = declaration,
                             extraProperty = keyValue,

@@ -12,11 +12,11 @@ import org.jetbrains.amper.engine.TaskDependency
 import org.jetbrains.amper.engine.TaskGraphExecutionContext
 import org.jetbrains.amper.engine.result
 import org.jetbrains.amper.frontend.AmperModule
+import org.jetbrains.amper.frontend.LocalPluginModule
 import org.jetbrains.amper.frontend.Platform
 import org.jetbrains.amper.frontend.aomBuilder.plugins.AmperPluginImpl
 import org.jetbrains.amper.frontend.project.AmperProjectContext
 import org.jetbrains.amper.frontend.types.SchemaTypingContext
-import org.jetbrains.amper.plugins.schema.model.PluginData
 import org.jetbrains.amper.problems.reporting.CollectingProblemReporter
 import org.jetbrains.amper.problems.reporting.anyErrorsReported
 import org.jetbrains.amper.problems.reporting.plus
@@ -46,14 +46,10 @@ class BuildAmperPluginInfoTask(
     context(executionContext: TaskGraphExecutionContext)
     override suspend fun run(): EmptyTaskResult {
         if (isRegistered) {
-            // Do nothing for now, as we don't know the "plugin binary format" yet.
-            // TODO: fetch plugin data from the model
             return EmptyTaskResult
         }
 
-        val globalResult = checkNotNull(preProcessDependency).result
-        val modulePath = PluginData.Source.Local(module.source.moduleDir)
-        val (pluginData, diagnostics) = globalResult.result.first { it.pluginData.source == modulePath }
+        val (pluginData, diagnostics) = checkNotNull(preProcessDependency).result.of(module)
 
         val collecting = CollectingProblemReporter()
         val reporter = collecting + executionContext
@@ -66,7 +62,7 @@ class BuildAmperPluginInfoTask(
         // TODO: It's not super beautiful to create `AmperPluginImpl` directly here; we'll see what can be done later
         AmperPluginImpl(
             projectContext = projectContext,
-            pluginModule = module,
+            source = LocalPluginModule(module),
             pluginData = pluginData,
             types = SchemaTypingContext(
                 pluginData = listOf(pluginData),
@@ -78,8 +74,6 @@ class BuildAmperPluginInfoTask(
         }
 
         logger.info("Kotlin Toolchain plugin passed validation - OK")
-
-        // TODO: Actually save something
 
         return EmptyTaskResult
     }

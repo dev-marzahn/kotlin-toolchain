@@ -19,11 +19,11 @@ import org.jetbrains.amper.frontend.diagnostics.TemplateApplicationLoop
 import org.jetbrains.amper.frontend.plus
 import org.jetbrains.amper.frontend.project.AmperFrontendProjectRoot
 import org.jetbrains.amper.frontend.project.AmperProjectContext
+import org.jetbrains.amper.frontend.project.FetchedPlugin
 import org.jetbrains.amper.frontend.schema.Template
 import org.jetbrains.amper.frontend.tree.ListNode
 import org.jetbrains.amper.frontend.tree.MappingNode
 import org.jetbrains.amper.frontend.tree.PathNode
-import org.jetbrains.amper.frontend.tree.TreeRefiner
 import org.jetbrains.amper.frontend.tree.completeTree
 import org.jetbrains.amper.frontend.tree.copy
 import org.jetbrains.amper.frontend.tree.instance
@@ -49,27 +49,25 @@ context(_: ProblemReporter)
 fun AmperProjectContext.readEffectiveCatalogForTemplate(
     templateFile: Path,
     fetchedCatalogs: List<VersionCatalog> = [],
+    fetchedPlugins: List<FetchedPlugin> = [],
 ): VersionCatalog =
     context(
         contentProvider,
         projectRoot,
-        // We can use default typing context for this purpose because currently nothing can introduce catalogs apart
-        // from builtin functionality. When bundled plugin templates are implemented, we'll need to pass the
-        // plugin-aware context here.
-        SchemaTypingContext(),
+        SchemaTypingContext(fetchedPlugins.map { it.data }),
     ) {
         val projectCatalog = projectCatalogWith(fetchedCatalogs)
         // The documents are parsed once per shared cache, so a fresh cache makes this an independent read.
-        val (trees, templateGraph) = context(YamlDocumentsCache()) {
+        val treesReadResult = context(YamlDocumentsCache()) {
             readWithTemplates(
                 templateFile,
                 contextOf<SchemaTypingContext>().templateDeclaration,
                 versionsCatalog = projectCatalog,
-            )
+            ).withTemplatesOfEnabledPlugins(templateFile, readPluginTemplates(fetchedPlugins, projectCatalog))
         }
-        val mergedTrees = mergeTrees(trees)
-        val refiner = TreeRefiner(
-            PathInheritance(templateGraph = templateGraph, rootPath = templateFile) +
+        val mergedTrees = mergeTrees(treesReadResult.trees)
+        val refiner = treesReadResult.refinerWith(
+            PathInheritance(templateGraph = treesReadResult.templateGraph, rootPath = templateFile) +
                     MainTestInheritance +
                     DefaultInheritance
         )
@@ -90,6 +88,7 @@ fun AmperProjectContext.readEffectiveCatalogForTemplate(
 internal data class ModuleTreesReadResult(
     val trees: List<MappingNode>,
     val templateGraph: Map<Path, Set<TraceablePath>>,
+    val pluginTemplateFiles: Set<Path> = [],
 )
 
 /**

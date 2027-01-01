@@ -20,10 +20,10 @@ import org.jetbrains.amper.jvm.FreestandingJdkProvisioning
 import org.jetbrains.amper.jvm.getDefaultJdk
 import org.jetbrains.amper.plugins.PluginDataWithDiagnostics
 import org.jetbrains.amper.plugins.runAmperSchemaProcessor
+import org.jetbrains.amper.plugins.schema.model.PluginData
 import org.jetbrains.amper.tasks.TaskResult
 
 /**
- * Pre-processes unregistered Amper plugins by running schema processing and collecting diagnostics.
  * This task is never marked as failed and doesn't report any diagnostics itself.
  *
  * All the diagnostics are reported later by individual per-plugin tasks.
@@ -36,12 +36,12 @@ class PreProcessAmperPluginsTask(
     private val incrementalCache: IncrementalCache,
     private val processRunner: ProcessRunner,
     private val jdkProvider: JdkProvider,
-    private val unregisteredPluginModules: List<AmperModule>,
+    private val pluginModules: List<AmperModule>,
 ) : Task<PreProcessAmperPluginsTask.Result> {
     override val taskName = TaskName
 
     init {
-        require(unregisteredPluginModules.all { it.type == ProductType.JVM_AMPER_PLUGIN })
+        require(pluginModules.all { it.type == ProductType.JVM_AMPER_PLUGIN })
     }
 
     override val executionPool: ExecutionPool
@@ -50,7 +50,7 @@ class PreProcessAmperPluginsTask(
     @OptIn(FreestandingJdkProvisioning::class)
     context(executionContext: TaskGraphExecutionContext)
     override suspend fun run(): Result {
-        val plugins = unregisteredPluginModules.associate { module ->
+        val plugins = pluginModules.associate { module ->
             val pluginInfo = checkNotNull(module.commonModuleNode.pluginInfo) {
                 "Plugin info must be present for plugin module: ${module.userReadableName}"
             }
@@ -82,10 +82,15 @@ class PreProcessAmperPluginsTask(
         return Result(response)
     }
 
-    class Result(val result: List<PluginDataWithDiagnostics>) : TaskResult
+    class Result(private val plugins: List<PluginDataWithDiagnostics>) : TaskResult {
+        fun of(module: AmperModule): PluginDataWithDiagnostics {
+            val source = PluginData.Source.Local(module.source.moduleDir)
+            return plugins.first { it.pluginData.source == source }
+        }
+    }
 
     object TaskName : ProjectTaskName<Result>(
-        internalName = "preProcessUnregisteredPlugins",
-        operationMoniker = "pre-processing unregistered plugins",
+        internalName = "preProcessPlugins",
+        operationMoniker = "pre-processing plugins",
     )
 }

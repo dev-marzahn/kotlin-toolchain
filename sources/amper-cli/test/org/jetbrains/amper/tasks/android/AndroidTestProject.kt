@@ -16,6 +16,7 @@ import org.jetbrains.amper.frontend.Model
 import org.jetbrains.amper.frontend.TaskId
 import org.jetbrains.amper.frontend.aomBuilder.readProjectModel
 import org.jetbrains.amper.frontend.project.AmperProjectContext
+import org.jetbrains.amper.frontend.project.FetchedPlugin
 import org.jetbrains.amper.plugins.schema.model.PluginData
 import org.jetbrains.amper.problems.reporting.CollectingProblemReporter
 import org.jetbrains.amper.problems.reporting.NoopProblemReporter
@@ -41,7 +42,10 @@ internal class AndroidTestProject(private val rootDir: Path) {
     suspend fun modules(): List<AmperModule> =
         with(CollectingProblemReporter()) { readModel(projectContext()) }.modules
 
-    suspend fun backend(pluginData: List<PluginData> = []): AmperBackend {
+    suspend fun backend(
+        pluginData: List<PluginData> = [],
+        fetchedPlugins: List<FetchedPlugin> = [],
+    ): AmperBackend {
         val problemReporter = CollectingProblemReporter()
         val projectContext = problemReporter.projectContext()
         val cliContext = ProjectCliContext(
@@ -54,7 +58,7 @@ internal class AndroidTestProject(private val rootDir: Path) {
         cliContext.currentLogsRoot.telemetryPath.createDirectories()
         return AmperBackend(
             context = cliContext,
-            model = problemReporter.readModel(projectContext, pluginData),
+            model = problemReporter.readModel(projectContext, pluginData, fetchedPlugins),
             runSettings = AllRunSettings(),
             globalEventSink = NoopEventSink,
         )
@@ -67,8 +71,9 @@ internal class AndroidTestProject(private val rootDir: Path) {
     private suspend fun CollectingProblemReporter.readModel(
         projectContext: AmperProjectContext,
         pluginData: List<PluginData> = [],
+        fetchedPlugins: List<FetchedPlugin> = [],
     ): Model {
-        val model = projectContext.readProjectModel(pluginData, mavenPluginXmls = [])
+        val model = projectContext.readProjectModel(pluginData, mavenPluginXmls = [], fetchedPlugins = fetchedPlugins)
         assertEquals([], problems.map { it.message })
         return model
     }

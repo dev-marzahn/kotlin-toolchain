@@ -13,7 +13,7 @@ import org.jetbrains.amper.test.server.RouteHandler
 import org.jetbrains.amper.test.server.withRecordingHttpServer
 import org.junit.jupiter.api.Tag
 import org.slf4j.event.Level
-import kotlin.io.path.absolutePathString
+import kotlin.io.path.div
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
@@ -212,12 +212,12 @@ class KlibsIoNotificationTest : CliTestBase() {
         val projectDir = testProject(testProjectName)
         val moduleArgs = if (testModuleName != null) arrayOf("-m", testModuleName) else []
 
-        return runCli(
+        return runCliWithCustomM2(
             projectDir = projectDir,
+            mavenLocalRepository = tempRoot / ".m2.test",
             "publish", repository, *moduleArgs,
             expectedExitCode = expectedExitCode,
             assertEmptyStdErr = assertEmptyStdErr,
-            amperJvmArgs = ["-Dmaven.repo.local=\"${tempRoot.resolve(".m2.test").absolutePathString()}\""],
             configureEnvironment = {
                 put("KOTLIN_TOOLCHAIN_KLIBS_IO_API_URL", klibsIoUrl)
                 put("KOTLIN_TOOLCHAIN_MAVEN_CENTRAL_API_URL", baseUrl)

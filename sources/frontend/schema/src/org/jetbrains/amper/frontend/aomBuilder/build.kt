@@ -38,6 +38,7 @@ import org.jetbrains.amper.frontend.processing.configureSpringBootDefaults
 import org.jetbrains.amper.frontend.processing.substituteComposeOsSpecific
 import org.jetbrains.amper.frontend.project.AmperFrontendProjectRoot
 import org.jetbrains.amper.frontend.project.AmperProjectContext
+import org.jetbrains.amper.frontend.project.FetchedPlugin
 import org.jetbrains.amper.frontend.schema.CatalogDependency
 import org.jetbrains.amper.frontend.schema.Dependency
 import org.jetbrains.amper.frontend.schema.ExternalMavenDependency
@@ -87,7 +88,13 @@ suspend fun AmperProjectContext.readProjectModel(
     pluginData: List<PluginData>,
     mavenPluginXmls: List<MavenPluginXml>,
     fetchedCatalogs: List<VersionCatalog> = [],
-): Model = doReadProjectModel(pluginData, mavenPluginXmls, fetchedCatalogs = fetchedCatalogs)
+    fetchedPlugins: List<FetchedPlugin> = [],
+): Model = doReadProjectModel(
+    pluginData,
+    mavenPluginXmls,
+    fetchedCatalogs = fetchedCatalogs,
+    fetchedPlugins = fetchedPlugins,
+)
 
 /**
  * Testable version of [readProjectModel].
@@ -98,20 +105,22 @@ internal suspend fun AmperProjectContext.doReadProjectModel(
     mavenPluginXmls: List<MavenPluginXml>,
     systemInfo: SystemInfo = SystemInfo.CurrentHost,
     fetchedCatalogs: List<VersionCatalog> = [],
+    fetchedPlugins: List<FetchedPlugin> = [],
 ): Model = context(
     contentProvider,
     projectRoot,
-    SchemaTypingContext(pluginData, mavenPluginXmls),
+    SchemaTypingContext(pluginData + fetchedPlugins.map { it.data }, mavenPluginXmls),
     systemInfo,
     problemReporter.withoutRepetitions(),
 ) {
     val templateCache = hashMapOf<Path, MappingNode>()
     val yamlCache = YamlDocumentsCache()
     val projectCatalog = projectCatalogWith(fetchedCatalogs)
+    val pluginTemplates = context(yamlCache) { readPluginTemplates(fetchedPlugins, projectCatalog) }
     val rawModulesByFile = amperModuleFiles
         .mapConcurrentlyPreservingProblemOrder { moduleFile, moduleReporter ->
             moduleFile to context(moduleReporter, yamlCache) {
-                readModuleMergedTree(moduleFile, projectCatalog, templateCache)
+                readModuleMergedTree(moduleFile, projectCatalog, templateCache, pluginTemplates)
             }
         }
         .toMap()
@@ -121,7 +130,7 @@ internal suspend fun AmperProjectContext.doReadProjectModel(
 
     val unreadableModuleDirs = unreadableModuleFiles.map { it.parent }.toSet()
     val modules = initializeModuleDependencies(rawModules, unreadableModuleDirs)
-    val amperPlugins = buildAndApplyPlugins(pluginData, modules)
+    val amperPlugins = buildAndApplyPlugins(pluginData, fetchedPlugins, modules)
     modules.forEach {
         it.module.amperMavenPluginsDescriptions = mavenPluginXmls.map(::MavenPluginDescriptionAdapter)
     }
@@ -157,6 +166,7 @@ internal fun readModuleMergedTree(
     moduleFile: Path,
     projectVersionsCatalog: VersionCatalog,
     templatesCache: MutableMap<Path, MappingNode> = hashMapOf(),
+    pluginTemplates: List<PluginTemplate> = [],
 ): ModuleBuildCtx? {
     val moduleCtx = moduleFile.asPathCtx()
 
@@ -170,7 +180,7 @@ internal fun readModuleMergedTree(
         types.moduleDeclaration,
         templatesCache,
         versionsCatalog = projectVersionsCatalog,
-    )
+    ).withTemplatesOfEnabledPlugins(moduleFile, pluginTemplates)
 
     val moduleDir = moduleFile.parent ?: error("A module file necessarily has a parent")
 
@@ -185,7 +195,7 @@ internal fun readModuleMergedTree(
             pathInheritance +
             MainTestInheritance +
             DefaultInheritance
-    val refiner = TreeRefiner(combinedInheritance)
+    val refiner = treesReadResult.refinerWith(combinedInheritance)
 
     // TODO This should be done without refining somehow?
     // Create a common "preview" of module settings to finish dependent/reactive configuration.

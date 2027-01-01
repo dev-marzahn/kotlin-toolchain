@@ -1,0 +1,7 @@
+tasks:
+  report:
+    action: !com.example.report.writeReport
+      moduleName: ${module.name}
+
+commands:
+  - report

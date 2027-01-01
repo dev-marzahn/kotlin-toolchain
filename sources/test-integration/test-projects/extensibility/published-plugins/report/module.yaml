@@ -1,0 +1,7 @@
+product: jvm/amper-plugin
+
+apply:
+  - ../publishing.module-template.yaml
+
+dependencies:
+  - ../wording

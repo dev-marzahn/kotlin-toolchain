@@ -8,7 +8,6 @@ import org.jetbrains.amper.agentdetection.Agent
 import org.jetbrains.amper.cli.test.utils.runSlowTest
 import org.junit.jupiter.api.Disabled
 import org.junit.jupiter.api.Tag
-import kotlin.io.path.absolutePathString
 import kotlin.io.path.createDirectories
 import kotlin.io.path.div
 import kotlin.test.Test
@@ -171,7 +170,7 @@ class CommandFusEventsTest : AbstractFusEventsTest() {
         val mavenLocalForTest = (nonRepositoryTempDir / "m2-publish").createDirectories()
         val result = runCliWithFus(
             testProject("jvm-publish"), "publish", "mavenLocal",
-            amperJvmArgs = ["-Dmaven.repo.local=\"${mavenLocalForTest.absolutePathString()}\""],
+            amperJvmArgs = [mavenRepoLocalJvmArg(mavenLocalForTest)],
         )
 
         result.reportedFusEvents.assertSingle("ktc.command.invoked.publish").assertData(

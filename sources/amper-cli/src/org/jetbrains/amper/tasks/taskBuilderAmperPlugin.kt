@@ -4,15 +4,24 @@
 
 package org.jetbrains.amper.tasks
 
+import org.jetbrains.amper.engine.Compilation
+import org.jetbrains.amper.frontend.AmperModule
+import org.jetbrains.amper.frontend.LocalPluginModule
+import org.jetbrains.amper.frontend.Platform
+import org.jetbrains.amper.frontend.isPublishingEnabled
 import org.jetbrains.amper.frontend.schema.ProductType
+import org.jetbrains.amper.tasks.ProjectTasksBuilder.Companion.getTaskOutputPath
+import org.jetbrains.amper.tasks.jvm.JvmClassesTask
 import org.jetbrains.amper.tasks.plugins.meta.BuildAmperPluginInfoTask
+import org.jetbrains.amper.tasks.plugins.meta.DescribePublishedPluginTask
 import org.jetbrains.amper.tasks.plugins.meta.PreProcessAmperPluginsTask
+import org.jetbrains.amper.tasks.plugins.meta.PublishedPluginJarTask
 
 fun ProjectTasksBuilder.setupAmperPluginTasks() {
     val allPluginModules = model.modules.filter { it.type == ProductType.JVM_AMPER_PLUGIN }
     if (allPluginModules.isEmpty()) return
 
-    val registeredPluginModules = model.amperPlugins.mapTo(hashSetOf()) { it.pluginModule }
+    val registeredPluginModules = model.amperPlugins.mapNotNull { (it.source as? LocalPluginModule)?.module }.toSet()
 
     // We gather all the plugins in the project that are not registered in the `project.yaml`.
     // That means they are not included in the `preparePlugins` phase.
@@ -20,15 +29,17 @@ fun ProjectTasksBuilder.setupAmperPluginTasks() {
         it !in registeredPluginModules
     }
 
-    // We process unregistered plugins separately in a "global task", in batch, as it's more efficient.
-    if (unregisteredPluginModules.isNotEmpty()) {
+    val publishedPluginModules = allPluginModules.filter { it.isPublishingEnabled() }
+    val pluginModulesToPreProcess = (unregisteredPluginModules + publishedPluginModules).distinct()
+
+    if (pluginModulesToPreProcess.isNotEmpty()) {
         tasks.registerTask {
             PreProcessAmperPluginsTask(
                 projectRoot = context.projectRoot,
                 incrementalCache = context.incrementalCache,
                 processRunner = context.processRunner,
                 jdkProvider = context.jdkProvider,
-                unregisteredPluginModules = unregisteredPluginModules,
+                pluginModules = pluginModulesToPreProcess,
             )
         }
     }
@@ -43,5 +54,30 @@ fun ProjectTasksBuilder.setupAmperPluginTasks() {
                 preProcessDependency = if (!isRegistered) dependOn(PreProcessAmperPluginsTask.TaskName) else null,
             )
         }
+    }
+
+    publishedPluginModules.forEach(::setupPublishedPluginTasks)
+}
+
+private fun ProjectTasksBuilder.setupPublishedPluginTasks(module: AmperModule) {
+    val describeTaskName = DescribePublishedPluginTask.Name(module)
+    tasks.registerTask {
+        val _ = dependOn(BuildAmperPluginInfoTask.Name(module))
+        DescribePublishedPluginTask(
+            projectContext = context.projectContext,
+            module = module,
+            taskOutputRoot = context.getTaskOutputPath(describeTaskName),
+            incrementalCache = context.incrementalCache,
+            preProcessedPlugins = dependOn(PreProcessAmperPluginsTask.TaskName),
+        )
+    }
+    tasks.registerTask {
+        PublishedPluginJarTask(
+            module = module,
+            taskOutputRoot = context.getTaskOutputPath(PublishedPluginJarTask.Name(module)),
+            incrementalCache = context.incrementalCache,
+            classes = dependOn(JvmClassesTask.Name(Compilation(module, Platform.JVM))),
+            description = dependOn(describeTaskName),
+        )
     }
 }

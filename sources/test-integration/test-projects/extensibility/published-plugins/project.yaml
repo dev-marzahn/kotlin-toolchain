@@ -1,0 +1,8 @@
+modules:
+  - app
+  - code-check
+  - report
+  - wording
+
+plugins:
+  - ./code-check

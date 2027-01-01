@@ -65,6 +65,9 @@ data class PluginData(
          */
         @Serializable
         data class Local(val path: SerializablePath): Source
+
+        @Serializable
+        data class Published(val coordinates: String) : Source
     }
 
     @Serializable
