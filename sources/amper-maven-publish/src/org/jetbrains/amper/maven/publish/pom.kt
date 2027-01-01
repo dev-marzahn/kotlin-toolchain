@@ -23,7 +23,6 @@ import org.jetbrains.amper.frontend.Notation
 import org.jetbrains.amper.frontend.Platform
 import org.jetbrains.amper.frontend.RemoteSwiftPMDependencyNotation
 import org.jetbrains.amper.frontend.ancestralPath
-import org.jetbrains.amper.frontend.dr.resolver.toDrMavenCoordinates
 import org.jetbrains.amper.frontend.schema.DeveloperInfo
 import org.jetbrains.amper.frontend.schema.LicenseInfo
 import org.jetbrains.amper.frontend.schema.ScmInfo
@@ -278,6 +277,14 @@ private fun Dependency.toMavenCoordinates() = MavenCoordinates(
     packagingType = type
 )
 
+private fun MavenDependencyBase.toMavenCoordinates() = MavenCoordinates(
+    groupId = coordinates.groupId,
+    artifactId = coordinates.artifactId,
+    version = coordinates.version?.value,
+    classifier = coordinates.classifier,
+    packagingType = coordinates.packagingType,
+)
+
 private fun AmperModule.singleProductionFragmentOrNull(platform: Platform) = if (platform == Platform.COMMON) {
     fragments.singleOrNull { !it.isTest && it.fragmentDependencies.isEmpty() }   
 } else {
@@ -290,7 +297,7 @@ private fun MavenDependencyBase.toPomDependency(
 ): Dependency {
     // Each platform POM must declare the variant of the dependency that this very platform resolves to,
     // because consumers of a platform POM don't have Gradle metadata to select a variant themselves.
-    val effectiveCoordinates = publicationCoordsOverrides.actualCoordinatesFor(toDrMavenCoordinates(), platform)
+    val effectiveCoordinates = publicationCoordsOverrides.actualCoordinatesFor(toMavenCoordinates(), platform)
 
     val dependency = Dependency()
     dependency.groupId = effectiveCoordinates.groupId

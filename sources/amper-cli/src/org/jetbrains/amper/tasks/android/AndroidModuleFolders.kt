@@ -13,6 +13,7 @@ internal class AndroidModuleFolders(moduleDir: Path, qualifier: String = "") {
     val androidResources: Path = moduleDir / "res$qualifier"
     val assets: Path = moduleDir / "assets$qualifier"
     val nativeLibraries: Path = moduleDir / "jniLibs$qualifier"
+    val baselineProfiles: Path = moduleDir / "baselineProfiles$qualifier"
 
     companion object {
         fun ofVariant(moduleDir: Path, variantName: String) = AndroidModuleFolders(moduleDir, "@$variantName")

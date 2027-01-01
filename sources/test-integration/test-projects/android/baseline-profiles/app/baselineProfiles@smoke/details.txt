@@ -1,0 +1,1 @@
+HLcom/example/profile/Details;->describeAll()Ljava/util/List;

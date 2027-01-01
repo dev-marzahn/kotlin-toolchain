@@ -109,7 +109,7 @@ class CompilersOfTheLastVersionTest {
         classesInitializedAtBuildTime: List<String> = [],
         options: List<String> = [],
     ) = NativeImage(
-        purpose = BuildPurpose.Version,
+        settings = NativeBuildSettings(BuildPurpose.Version),
         mainClass = mainClass,
         classpath = classpath,
         configurationDir = configurationDir,

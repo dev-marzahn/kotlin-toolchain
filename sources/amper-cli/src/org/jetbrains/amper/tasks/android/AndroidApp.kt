@@ -25,6 +25,9 @@ import org.jetbrains.amper.util.BuildVariant
 import org.jetbrains.amper.util.buildVariant
 import java.nio.file.Path
 import kotlin.io.path.div
+import kotlin.io.path.extension
+import kotlin.io.path.isDirectory
+import kotlin.io.path.walk
 
 internal class AndroidApp(val module: AmperModule, private val androidVariant: AndroidVariant) {
     private val fragment: LeafFragment = module.androidMainFragment()
@@ -40,6 +43,11 @@ internal class AndroidApp(val module: AmperModule, private val androidVariant: A
     val foldersByDecreasingPriority: List<AndroidModuleFolders> = listOfNotNull(variantFolders, folders)
     val keepRules: Path = moduleDir / "proguard-rules.pro"
     val googleServicesConfiguration: Path = moduleDir / "google-services.json"
+    val baselineProfiles: List<Path>
+        get() = foldersByDecreasingPriority
+            .map { it.baselineProfiles }
+            .filter { it.isDirectory() }
+            .flatMap { folder -> folder.walk().filter { it.extension == "txt" }.sorted() }
 
     val testedApp: AndroidApp? = module.testedApp?.let { tested ->
         AndroidApp(tested, tested.apkVariants.single { it.name == variant.name })

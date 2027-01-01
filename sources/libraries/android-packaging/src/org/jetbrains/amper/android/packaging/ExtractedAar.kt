@@ -20,6 +20,7 @@ class ExtractedAar(val name: String, val archive: Path, val directory: Path) {
     val nativeLibraries: Path? get() = (directory / "jni").takeIf { it.isDirectory() }
     val symbols: Path? get() = (directory / "R.txt").takeIf { it.exists() }
     val keepRules: Path? get() = (directory / "proguard.txt").takeIf { it.exists() }
+    val baselineProfile: Path? get() = (directory / "baseline-prof.txt").takeIf { it.exists() }
 
     val metadata: Path?
         get() = (directory / "META-INF/com/android/build/gradle/aar-metadata.properties").takeIf { it.exists() }

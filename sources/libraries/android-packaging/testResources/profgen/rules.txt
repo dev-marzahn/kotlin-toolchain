@@ -1,0 +1,13 @@
+# Startup
+Lfirst/Main;
+Lfirst/Main$I*;
+
+SPLfirst/Main;->start(I[Ljava/lang/String;J)I
+HLfirst/Main;->start(I[Ljava/lang/String;J)I
+HSPLfirst/Main$*;->**(**)**
+PLfirst/Main;->m?in(*)V
+HLsecond/Übung;->grüße()V
+SLsecond/*;->h*(CBF)Ljava/lang/String;
+Lnot/In/The/App;
+HLnot/In/The/App;->run()V
+[Lfirst/Main;

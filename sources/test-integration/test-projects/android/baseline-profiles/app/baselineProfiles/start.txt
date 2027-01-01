@@ -1,0 +1,3 @@
+Lcom/example/profile/MainActivity;
+HSPLcom/example/profile/MainActivity;->onCreate(Landroid/os/Bundle;)V
+HSPLj$/time/LocalDate;->now()Lj$/time/LocalDate;

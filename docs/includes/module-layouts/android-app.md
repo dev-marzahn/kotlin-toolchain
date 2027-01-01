@@ -1,6 +1,8 @@
 ```shell
 my-android-app/
 ├─ assets/ # (1)!
+├─ baselineProfiles/ # (8)!
+│  ╰─ cold-start.txt
 ├─ jniLibs/ # (2)!
 │  ╰─ arm64-v8a/
 │     ╰─ libfoo.so
@@ -29,4 +31,5 @@ my-android-app/
 4. The manifest file of your application.
 5. An activity (screen) of your application.
 6. Optional configuration for R8 code shrinking and obfuscation. See [code shrinking](/user-guide/product-types/android-app.md#code-shrinking).
-7. Optional code for one variant. `assets`, `jniLibs`, `res` and `resources` can have such a folder too. See [folders of one variant](/user-guide/product-types/android-app.md#folders-of-one-variant).
+7. Optional code for one variant. `assets`, `baselineProfiles`, `jniLibs`, `res` and `resources` can have such a folder too. See [folders of one variant](/user-guide/product-types/android-app.md#folders-of-one-variant).
+8. Optional rules that name the classes and methods to compile when the app is installed. See [baseline profiles](/user-guide/product-types/android-app.md#baseline-profiles).

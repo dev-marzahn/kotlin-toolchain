@@ -242,6 +242,7 @@ class AndroidAppSigningTest {
         dexArchives = [],
         javaResources = archive("java-resources"),
         linkedResources = archive("resources"),
+        baselineProfile = null,
     )
 
     private fun manifestWithoutCode(): ByteArray =

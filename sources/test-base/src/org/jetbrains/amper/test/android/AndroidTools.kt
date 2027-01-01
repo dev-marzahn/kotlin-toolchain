@@ -319,6 +319,17 @@ class AndroidTools(
         )
     }
 
+    suspend fun profgen(vararg command: String): ProcessResult.WithOutputs {
+        context(NoopProblemReporter, NoopEventSink) {
+            sdkProvider.provision(AndroidSdkPackageRequest.CommandLineTools("latest")).getOrFail()
+        }
+        return runAndroidSdkProcess(
+            findCmdlineToolScript("profgen"),
+            *command,
+            outputListener = PrefixPrintOutputListener("profgen"),
+        )
+    }
+
     private fun registerAdbShutdownOnExit() {
         shutdownHookRegistered = true
         runOnJvmShutdown {

@@ -7,12 +7,14 @@ import com.android.signflinger.SignedApk
 import com.android.signflinger.SignedApkOptions
 import com.android.tools.build.bundletool.commands.BuildBundleCommand
 import com.android.zipflinger.Archive
+import com.android.zipflinger.BytesSource
 import com.android.zipflinger.Source
 import com.android.zipflinger.ZipArchive
 import com.android.zipflinger.ZipSource
 import com.google.common.collect.ImmutableList
 import java.nio.file.Path
 import java.util.zip.Deflater
+import java.util.zip.ZipFile
 import kotlin.io.path.createParentDirectories
 import kotlin.io.path.deleteIfExists
 import kotlin.io.path.exists
@@ -27,12 +29,13 @@ class AppContents(
     val javaResources: Path,
 )
 
-fun packageApk(contents: AppContents, minSdk: Int, signingKey: SigningKey?, output: Path) {
+fun packageApk(contents: AppContents, baselineProfile: Path?, minSdk: Int, signingKey: SigningKey?, output: Path) {
     output.createParentDirectories()
     output.deleteIfExists()
     openApk(output, minSdk, signingKey).use { apk ->
         apk.addEntriesOf(contents.linkedResources) { it }
         apk.addDexFiles(contents.dexArchives, directory = "")
+        if (baselineProfile != null) apk.addBaselineProfile(baselineProfile, contents.dexArchives)
         apk.addEntriesOf(contents.staticContent) { it }
         apk.addEntriesOf(contents.javaResources) { it }
     }
@@ -114,17 +117,33 @@ private fun signBundle(unsignedBundle: Path, key: SigningKey, minSdk: Int, outpu
 }
 
 private fun Archive.addDexFiles(dexArchives: List<Path>, directory: String) {
-    val dexFiles = dexArchives.flatMap { archive ->
-        ZipArchive.listEntries(archive).keys.sortedBy(::dexFileIndex).map { archive to it }
+    packagedDexFiles(dexArchives).groupBy { it.archive }.forEach { [archive, dexFiles] ->
+        val finalNames = dexFiles.associate { it.entryName to it.finalName }
+        addEntriesOf(archive) { directory + finalNames.getValue(it) }
     }
-    dexFiles
-        .withIndex()
-        .groupBy({ it.value.first }, { it.value.second to dexFileName(it.index) })
-        .forEach { [archive, renamedEntries] ->
-            val newNames = renamedEntries.toMap()
-            addEntriesOf(archive) { directory + newNames.getValue(it) }
-        }
 }
+
+private fun Archive.addBaselineProfile(expandedRules: Path, dexArchives: List<Path>) {
+    val dexFiles = packagedDexFiles(dexArchives).map { it.read() }
+    val profile = BinaryProfile.of(BaselineProfileRules.readExpanded(expandedRules), dexFiles)
+    if (profile.isEmpty) return
+    addStored("assets/dexopt/baseline.prof", profile.encode())
+    addStored("assets/dexopt/baseline.profm", profile.encodeMetadata())
+}
+
+private fun Archive.addStored(entryName: String, content: ByteArray) {
+    add(BytesSource(content, entryName, Deflater.NO_COMPRESSION).apply { align(STORED_ENTRY_ALIGNMENT) })
+}
+
+internal class PackagedDexFile(val archive: Path, val entryName: String, val finalName: String) {
+    fun read(): DexFile = ZipFile(archive.toFile()).use { zip ->
+        DexFile(finalName, zip.getInputStream(zip.getEntry(entryName)).use { it.readBytes() })
+    }
+}
+
+internal fun packagedDexFiles(dexArchives: List<Path>): List<PackagedDexFile> = dexArchives
+    .flatMap { archive -> ZipArchive.listEntries(archive).keys.sortedBy(::dexFileIndex).map { archive to it } }
+    .mapIndexed { index, [archive, entryName] -> PackagedDexFile(archive, entryName, dexFileName(index)) }
 
 private fun dexFileIndex(name: String): Int = name.removePrefix("classes").removeSuffix(".dex").toIntOrNull() ?: 1
 
