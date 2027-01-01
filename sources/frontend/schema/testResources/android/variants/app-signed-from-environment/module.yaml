@@ -1,0 +1,32 @@
+product: android/app
+
+settings:
+  android:
+    applicationId: com.example.app
+    signing:
+      environment:
+        storeFile: STORE_FILE
+        storePassword: STORE_PASSWORD
+        keyAlias: KEY_ALIAS
+        keyPassword: KEY_PASSWORD
+
+variants:
+  beta:
+    basedOn: release
+    signing:
+      environment:
+        storeFile: BETA_STORE_FILE
+        storePassword: BETA_PASSWORD
+        keyAlias: BETA_KEY_ALIAS
+        keyPassword: BETA_PASSWORD
+  internal:
+    basedOn: beta
+  unsigned:
+    basedOn: release
+    signing:
+      enabled: false
+      environment:
+        storeFile: STORE_FILE
+        storePassword: STORE_PASSWORD
+        keyAlias: KEY_ALIAS
+        keyPassword: KEY_PASSWORD

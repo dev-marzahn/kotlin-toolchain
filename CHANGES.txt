@@ -25,6 +25,10 @@ What was changed:
   module lacks, only the commands that need the plugin's task fail.
 - It publishes plugins to a Maven repository, each with a module template if it
   has one, and lets other projects use them by their coordinates.
+- It lets a plugin set the version of an Android app and of the DMG of a
+  desktop app.
+- It can sign Android apps with a key whose file and passwords are named by
+  environment variables.
 - Its native compiler recompiles only the Kotlin files that a change affects.
 - It leaves no process running after a build. After tests on an Android device,
   the adb server keeps running, because other tools may use it.

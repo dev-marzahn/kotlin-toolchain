@@ -18,8 +18,6 @@ private const val FIRST_SDK_LOADING_NATIVE_LIBRARIES_FROM_APK = 23
 data class AndroidAppIdentity(
     val namespace: String,
     val applicationId: String,
-    val versionCode: Int,
-    val versionName: String,
     val minSdk: Int,
     val targetSdk: Int,
     val debuggable: Boolean,
@@ -27,12 +25,15 @@ data class AndroidAppIdentity(
     val storesNativeLibrariesUncompressed: Boolean get() = minSdk >= FIRST_SDK_LOADING_NATIVE_LIBRARIES_FROM_APK
 }
 
+data class AndroidAppVersion(val code: Int, val name: String)
+
 class LibraryManifest(val libraryName: String, val file: Path)
 
 class AppManifests(val main: Path, val overlay: Path?)
 
 fun mergeManifests(
     app: AndroidAppIdentity,
+    version: AndroidAppVersion,
     appManifests: AppManifests,
     libraryManifests: List<LibraryManifest>,
     output: Path,
@@ -44,7 +45,7 @@ fun mergeManifests(
         .setNamespace(app.namespace)
         .withFeatures(*manifestFeatures(app))
         .setMergeReportFile(originsOfOutput.toFile())
-    app.manifestOverrides().forEach { [property, value] -> merger.setOverride(property, value) }
+    manifestOverrides(app, version).forEach { [property, value] -> merger.setOverride(property, value) }
     appManifests.overlay?.let { merger.addFlavorAndBuildTypeManifest(it.toFile()) }
     libraryManifests.forEach { merger.addLibraryManifest(it.libraryName, it.file.toFile()) }
 
@@ -69,13 +70,16 @@ private fun manifestFeatures(app: AndroidAppIdentity): Array<Feature> = buildLis
     if (app.debuggable) add(Feature.DEBUGGABLE)
 }.toTypedArray()
 
-private fun AndroidAppIdentity.manifestOverrides(): Map<ManifestSystemProperty, String> = mapOf(
-    ManifestSystemProperty.Document.PACKAGE to applicationId,
-    ManifestSystemProperty.Manifest.VERSION_CODE to versionCode.toString(),
-    ManifestSystemProperty.Manifest.VERSION_NAME to versionName,
-    ManifestSystemProperty.UsesSdk.MIN_SDK_VERSION to minSdk.toString(),
-    ManifestSystemProperty.UsesSdk.TARGET_SDK_VERSION to targetSdk.toString(),
-    ManifestSystemProperty.Application.EXTRACT_NATIVE_LIBS to (!storesNativeLibrariesUncompressed).toString(),
+private fun manifestOverrides(
+    app: AndroidAppIdentity,
+    version: AndroidAppVersion,
+): Map<ManifestSystemProperty, String> = mapOf(
+    ManifestSystemProperty.Document.PACKAGE to app.applicationId,
+    ManifestSystemProperty.Manifest.VERSION_CODE to version.code.toString(),
+    ManifestSystemProperty.Manifest.VERSION_NAME to version.name,
+    ManifestSystemProperty.UsesSdk.MIN_SDK_VERSION to app.minSdk.toString(),
+    ManifestSystemProperty.UsesSdk.TARGET_SDK_VERSION to app.targetSdk.toString(),
+    ManifestSystemProperty.Application.EXTRACT_NATIVE_LIBS to (!app.storesNativeLibrariesUncompressed).toString(),
 )
 
 fun writeLibraryManifest(namespace: String, minSdk: Int, output: Path) {

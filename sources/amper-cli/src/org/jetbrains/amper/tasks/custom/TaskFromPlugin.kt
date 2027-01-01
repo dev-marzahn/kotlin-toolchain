@@ -170,6 +170,13 @@ internal class TaskFromPlugin(
     private suspend fun doExecuteTaskAction(
         taskRuntimeClasspath: List<Path>,
     ) {
+        description.appVersionFile?.let { file ->
+            deleteAppVersionOfEarlierRun(
+                file = file.value,
+                taskInputs = description.inputs.map { it.path.value },
+                buildOutputRoot = buildOutputRoot.path,
+            )
+        }
         val values = PluginValues()
         val arguments = description.actionArguments.refinedChildren.mapValues { [_, argument] -> values.add(argument.value) }
         val request = PluginTaskRequest(

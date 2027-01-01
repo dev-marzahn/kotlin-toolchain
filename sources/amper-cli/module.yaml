@@ -104,6 +104,9 @@ test-dependencies:
   - $libs.intellij.amper.xcodemodel
   - $libs.junit.jupiter.params
   - $libs.ktor.client.mock
+  - $libs.android.tools.bundletool: compile-only
+  - $libs.protobuf.java: compile-only
+  - com.android.tools.build:aapt2-proto:9.5.3-16666295: compile-only
   - junit:junit:4.13.2: compile-only
 
 plugins:

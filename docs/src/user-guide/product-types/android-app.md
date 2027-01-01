@@ -218,6 +218,40 @@ relative `storeFile` path is resolved from the module directory, so run `generat
     You can also pass in these details to `generate-keystore` as command line arguments. Invoke the tool with `--help`
     to learn more.
 
+### Signing with a key from environment variables
+
+On a CI server, the key and its passwords can come from environment variables, so that no file in the project contains a
+password. Under `environment`, name the variables. All four names are required:
+
+```yaml title="android-app/module.yaml"
+settings:
+  android:
+    signing:
+      environment:
+        storeFile: ANDROID_KEYSTORE_FILE
+        storePassword: ANDROID_KEYSTORE_PASSWORD
+        keyAlias: ANDROID_KEY_ALIAS
+        keyPassword: ANDROID_KEY_PASSWORD
+```
+
+The values in `module.yaml` are the names of the variables, not the passwords. The variable named by `storeFile` contains
+the path of the keystore. A relative path is resolved from the module directory.
+
+What a build of the release APK or AAB does depends on how many of the variables are set. A blank variable counts as not
+set:
+
+| Variables set | Result                                                              |
+|---------------|---------------------------------------------------------------------|
+| all           | The app is signed with the key. A wrong password fails the build.   |
+| some          | The build fails and names the missing variables.                    |
+| none          | The app is not signed, and a warning names the variables.           |
+
+The variables have no effect on an app that is signed with the debug key: a debug build, or a [variant](#variants) with
+`signing: debug`.
+
+`environment` turns signing on, so you don't need `enabled: true`. With `enabled: false` the app is not signed.
+`environment` and `propertiesFile` can't be combined.
+
 ## Variants
 
 Every `android/app` module has two variants, `debug` and `release`. Under `variants` you can add others, each based on an
@@ -242,7 +276,7 @@ A variant takes over the build type and the signing of the variant it is based o
 | Based on  | Debuggable | [Code shrinking](#code-shrinking) | Signed with, unless the variant, or one it is based on, has its own `signing` |
 |-----------|------------|-----------------------------------|-------------------------------------------------------------------------------|
 | `debug`   | yes        | no                                | the debug key of your machine                         |
-| `release` | no         | yes                               | the keystore in `settings.android.signing`, if [signing](#signing) is enabled |
+| `release` | no         | yes                               | the key in `settings.android.signing`, if [signing](#signing) is enabled      |
 
 It takes over nothing else: [dependencies](#dependencies-of-one-variant), [folders](#folders-of-one-variant) and
 [forbidden dependencies](#keeping-a-dependency-out-of-a-variant) belong only to the variant that has them.
@@ -260,6 +294,8 @@ variants:
       enabled: true
       propertiesFile: beta.properties
 ```
+
+Or give it an [`environment`](#signing-with-a-key-from-environment-variables) with variables of its own.
 
 Pass the variant's name with `-v` to build, run, test or package it:
 

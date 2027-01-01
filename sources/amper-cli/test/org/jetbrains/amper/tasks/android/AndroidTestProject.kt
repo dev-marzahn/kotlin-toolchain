@@ -6,7 +6,6 @@ import org.jetbrains.amper.cli.context.ProjectCliContext
 import org.jetbrains.amper.core.AmperUserCacheRoot
 import org.jetbrains.amper.engine.DefaultTaskGraphExecutionUtils
 import org.jetbrains.amper.engine.MapDependencyResultProvider
-import org.jetbrains.amper.engine.Task
 import org.jetbrains.amper.engine.TaskGraph
 import org.jetbrains.amper.engine.TaskGraphExecutionContext
 import org.jetbrains.amper.events.sink.NoopEventSink
@@ -39,8 +38,8 @@ internal class AndroidTestProject(private val rootDir: Path) {
         (rootDir / path).createParentDirectories().writeText(content.trimIndent())
     }
 
-    suspend fun modules(): List<AmperModule> =
-        with(CollectingProblemReporter()) { readModel(projectContext()) }.modules
+    suspend fun modules(pluginData: List<PluginData> = []): List<AmperModule> =
+        with(CollectingProblemReporter()) { readModel(projectContext(), pluginData) }.modules
 
     suspend fun backend(
         pluginData: List<PluginData> = [],
@@ -89,7 +88,7 @@ internal fun testExecutionContext(
     dependencyResultProvider = MapDependencyResultProvider(dependencyResults),
 )
 
-internal inline fun <reified T : Task<*>> loggedWarnings(): List<String> =
+internal inline fun <reified T : Any> loggedWarnings(): List<String> =
     Path(MDC.get(LogFileExtension.MDC_TEST_LOG_FILE_KEY)).readLines()
         .filter { " WARN " in it }
         .map { it.substringAfter(T::class.java.simpleName).trim() }

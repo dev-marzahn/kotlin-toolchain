@@ -1,6 +1,7 @@
 package org.jetbrains.amper.android.lint
 
 import org.jetbrains.amper.android.packaging.AndroidAppIdentity
+import org.jetbrains.amper.android.packaging.AndroidAppVersion
 import org.jetbrains.amper.android.packaging.AppManifests
 import org.jetbrains.amper.android.packaging.mergeManifests
 import java.net.URI
@@ -125,12 +126,11 @@ internal class SampleApp(private val project: Path) {
             app = AndroidAppIdentity(
                 namespace = "com.example.app",
                 applicationId = "com.example.app",
-                versionCode = 1,
-                versionName = "1.0",
                 minSdk = 24,
                 targetSdk = COMPILE_SDK,
                 debuggable = true,
             ),
+            version = AndroidAppVersion(code = 1, name = "1.0"),
             appManifests = AppManifests(main = manifest, overlay = null),
             libraryManifests = [],
             output = mergedManifest,

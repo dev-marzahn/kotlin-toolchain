@@ -103,7 +103,8 @@ settings:
 ```
 
 Only `macos.bundleId` is required. The [module file reference](../../reference/module.md#settingsjvmdesktopapp) lists the
-defaults and the accepted values.
+defaults and the accepted values. A [plugin can set the version](../plugins/topics/tasks.md#setting-the-version-of-an-app)
+instead of `version`.
 
 Then make the DMG:
 

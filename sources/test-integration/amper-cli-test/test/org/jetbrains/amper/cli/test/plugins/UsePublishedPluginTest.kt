@@ -2,6 +2,8 @@ package org.jetbrains.amper.cli.test.plugins
 
 import org.jetbrains.amper.buildinfo.AmperBuild
 import org.jetbrains.amper.cli.test.CliTestBase
+import org.jetbrains.amper.cli.test.android.apkOf
+import org.jetbrains.amper.cli.test.android.describeApk
 import org.jetbrains.amper.cli.test.dependencies.generateSigningKey
 import org.jetbrains.amper.cli.test.dependencies.publicKeyText
 import org.jetbrains.amper.cli.test.utils.assertStderrContains
@@ -138,6 +140,36 @@ class UsePublishedPluginTest : CliTestBase() {
         }
     }
 
+    @Test
+    fun `a published plugin sets the version of an app, and another version is in the next build`() = runSlowTest {
+        val project = testProject("extensibility/app-version")
+
+        val _ = withFileServer(published, testReporter) { url ->
+            publishPlugins(versionNotYetInTestCache, url)
+            (project / "project.yaml").writeText(
+                """
+                modules:
+                  - android-app
+                  - library
+
+                publishedPlugins:
+                  - from: com.example:version-plugin:$versionNotYetInTestCache
+                    repository: $url
+                """.trimIndent()
+            )
+            assertAppHasVersion(project, code = "1020304", name = "1.2.3-canary.4")
+
+            (project / "app-version.properties").writeText("versionName=1.3.0\nversionCode=1030001")
+            assertAppHasVersion(project, code = "1030001", name = "1.3.0")
+        }
+    }
+
+    private suspend fun assertAppHasVersion(project: Path, code: String, name: String) {
+        val build = runInUser(project, "task", ":android-app:buildAndroidDebug", configureAndroidHome = true)
+        val description = describeApk(build.apkOf("android-app", "Debug")).first()
+        assertContains(description, "versionCode='$code' versionName='$name'")
+    }
+
     private fun AmperCliResult.assertRefusedAt(vararg places: String, jar: String) {
         val refusals = stderr.lines().filter { "was changed after it was signed" in it }
         assertEquals(places.size, refusals.size, stderr)
@@ -200,9 +232,11 @@ class UsePublishedPluginTest : CliTestBase() {
         project: Path,
         vararg args: String,
         expectedExitCode: Int = 0,
+        configureAndroidHome: Boolean = false,
         environment: MutableMap<String, String>.() -> Unit = {},
     ): AmperCliResult = runCli(
         project, *args,
+        configureAndroidHome = configureAndroidHome,
         configureEnvironment = environment,
         expectedExitCode = expectedExitCode,
         assertEmptyStdErr = false,

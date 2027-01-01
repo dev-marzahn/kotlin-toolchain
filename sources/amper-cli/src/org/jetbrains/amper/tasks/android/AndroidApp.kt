@@ -5,6 +5,7 @@
 package org.jetbrains.amper.tasks.android
 
 import org.jetbrains.amper.android.packaging.AndroidAppIdentity
+import org.jetbrains.amper.android.packaging.AndroidAppVersion
 import org.jetbrains.amper.android.packaging.DesugaredLibrary
 import org.jetbrains.amper.android.packaging.DexTarget
 import org.jetbrains.amper.android.packaging.JavaResourceRules
@@ -19,6 +20,7 @@ import org.jetbrains.amper.frontend.schema.AndroidSettings
 import org.jetbrains.amper.frontend.schema.ProductType
 import org.jetbrains.amper.frontend.schema.effectiveNamespace
 import org.jetbrains.amper.frontend.schema.testApplicationId
+import org.jetbrains.amper.tasks.custom.AppVersion
 import org.jetbrains.amper.util.BuildType
 import org.jetbrains.amper.util.BuildVariant
 import org.jetbrains.amper.util.buildVariant
@@ -51,12 +53,15 @@ internal class AndroidApp(val module: AmperModule, androidVariant: AndroidVarian
         get() = AndroidAppIdentity(
             namespace = settings.effectiveNamespace(module),
             applicationId = module.androidApplicationId(),
-            versionCode = settings.versionCode,
-            versionName = settings.versionName,
             minSdk = settings.minSdk.versionNumber,
             targetSdk = settings.targetSdk.versionNumber,
             debuggable = variant.buildType == BuildType.Debug,
         )
+
+    fun versionWith(pluginVersion: AppVersion) = AndroidAppVersion(
+        code = pluginVersion.versionCode ?: settings.versionCode,
+        name = pluginVersion.versionName ?: settings.versionName,
+    )
 
     val javaResourceRules: JavaResourceRules
         get() = JavaResourceRules(

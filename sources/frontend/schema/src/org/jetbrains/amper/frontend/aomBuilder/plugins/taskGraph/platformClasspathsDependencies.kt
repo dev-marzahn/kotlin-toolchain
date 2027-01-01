@@ -26,5 +26,5 @@ internal fun PlatformClasspathsRequest.edgesToTasksGeneratingSourcesForKsp(
     }
 }
 
-private val RequestedCompilation.usesKsp: Boolean
+internal val RequestedCompilation.usesKsp: Boolean
     get() = fragments.any { it.settings.kotlin.ksp.enabled }

@@ -26,7 +26,9 @@ first artifact.
 Before uploading the application:
 
 1. [Prepare signing](../product-types/android-app.md#signing): create `android-app/keystore.properties` and generate
-   the upload key in `android-app/release.keystore`.
+   the upload key in `android-app/release.keystore`. On a CI server, you can
+   [take the key from environment variables](../product-types/android-app.md#signing-with-a-key-from-environment-variables)
+   instead.
 2. [Package the application](../product-types/android-app.md#packaging) with `kotlin package -m android-app`.
    This produces a signed release AAB and prints its path. Use that AAB for the upload.
 

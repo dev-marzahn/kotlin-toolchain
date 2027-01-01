@@ -37,6 +37,7 @@ val AomSingleModuleDiagnosticFactories: List<AomSingleModuleDiagnosticFactory> =
     LocalSwiftPackageInRemotePublicationFactory,
     SerializationVersionWithDisabledSerialization,
     SigningEnabledWithoutPropertiesFileFactory,
+    SigningEnvironmentWithPropertiesFileFactory,
     KeystorePropertiesDoesNotContainKeyFactory,
     KlibsIoNotificationCheckingFactory,
     MandatoryFieldInPropertiesFileMustBePresentFactory,

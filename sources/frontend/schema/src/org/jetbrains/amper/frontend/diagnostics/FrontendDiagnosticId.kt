@@ -82,6 +82,7 @@ enum class FrontendDiagnosticId : DiagnosticId {
     RichCatalogVersion,
     SerializationVersionWithoutSerialization,
     SigningEnabledWithoutPropertiesFile,
+    SigningEnvironmentWithPropertiesFile,
     SigningIsRequiredForMavenCentralPublication,
     SourcesJarIsRequiredForMavenCentralPublication,
     SwiftPMDependencyInNonApplePlatform,

@@ -14,5 +14,11 @@ class AndroidVariant(
 sealed interface AndroidSigning {
     data object DebugKey : AndroidSigning
     data class Keystore(val propertiesFile: Path) : AndroidSigning
+    data class Environment(
+        val storeFile: String,
+        val storePassword: String,
+        val keyAlias: String,
+        val keyPassword: String,
+    ) : AndroidSigning
     data object Unsigned : AndroidSigning
 }

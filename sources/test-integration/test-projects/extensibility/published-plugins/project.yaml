@@ -2,7 +2,9 @@ modules:
   - app
   - code-check
   - report
+  - version-plugin
   - wording
 
 plugins:
   - ./code-check
+  - ./version-plugin

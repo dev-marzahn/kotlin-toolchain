@@ -1,0 +1,14 @@
+product: android/app
+
+dependencies:
+  - ../library
+
+plugins:
+  version-plugin: enabled
+
+settings:
+  android:
+    namespace: com.example.app
+    applicationId: com.example.app
+    versionName: 0.9.0
+    versionCode: 900
