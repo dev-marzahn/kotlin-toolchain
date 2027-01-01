@@ -569,6 +569,43 @@ and each file of the group has to be signed with one of them.
 Any other file in the folder is an error, except those with a name that starts with a dot, such as `.DS_Store`. An error in
 the folder stops the build before it downloads a dependency.
 
+### Files signed with a subkey
+
+A PGP key consists of a main key and, often, subkeys. Only a signature of the main key counts. A file that is signed with a
+subkey is refused with `… is signed with another key than this project expects`, even if `trusted-keys` contains its main
+key.
+
+To find out whether the signature names a subkey, list the fingerprints of the key and its subkeys:
+
+```shell
+gpg --show-keys --with-subkey-fingerprint trusted-keys/com.example.asc
+```
+
+Compare them with the value after `Found:` in the message. It names a subkey if it is the same as a fingerprint below a
+line that starts with `sub`. If the value has only 16 digits, it has to be the same as the end of that fingerprint.
+
+A match only shows which key the signature names. The build doesn't check in this case whether the file was changed after
+it was signed, or whether the signature is forged. Don't use the file until you have checked it with GnuPG:
+
+1. Get the refused file. If the message ends with `refused file:` and a path, take the file at that path. Otherwise,
+   download it from the repository in the message.
+2. Download its signature from the same repository. It has the URL of the file, followed by `.asc`.
+3. Import the key and check the file:
+   ```shell
+   gpg --import trusted-keys/com.example.asc
+   gpg --verify library-1.0.0.jar.asc library-1.0.0.jar
+   ```
+
+Go on only if GnuPG reports `Good signature` and the key after `using` is the subkey that you found. GnuPG also warns that
+the key is not certified with a trusted signature, unless you have certified it yourself. If GnuPG reports
+`BAD signature`, an error or a revoked key, don't use the file, and keep the group's file in `trusted-keys`.
+
+Adding the key again doesn't help. If the signature is good, you can:
+
+* ask the publisher to sign with the main key, and use a version that is signed that way
+* delete the group's file from `trusted-keys`. No file of this group is then checked, in this version or a later one, and
+  a file that someone replaced in the repository together with its checksum isn't detected.
+
 ### What is checked
 
 For the groups that have a file in `trusted-keys`, the signature is checked for:
@@ -601,7 +638,7 @@ detected, nor is a change to the metadata of a library in the shared cache.
 | Message                                                    | What to do                                                                                                                                                                                                                   |
 |------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `… was changed after it was signed`                        | Don't use the file. Ask the publisher for the right one, or use another version. If the message ends with `refused file:` and a path in the shared cache, delete the folder that contains the file. The next build downloads it again and checks it. |
-| `… is signed with another key than this project expects`   | Don't use the file until the publisher confirms the key under `Found:` somewhere other than in the repository. Then [add the key](#replacing-a-key).                                                                         |
+| `… is signed with another key than this project expects`   | Don't use the file until the publisher confirms the key under `Found:` somewhere other than in the repository. Then [add the key](#replacing-a-key). If it is a subkey of a key in the folder, don't use the file either until you have checked it as described in [Files signed with a subkey](#files-signed-with-a-subkey). |
 | `… has no signature`                                       | Use a version that is signed, or ask the publisher to add the signature. If the group isn't signed at all, delete its file from `trusted-keys`.                                                                              |
 | `… has a signature that can't be read`                     | Ask the publisher for a valid signature, or use another version.                                                                                                                                                             |
 | `Unable to download the signature of file …`               | Check the network connection and the repository, then build again.                                                                                                                                                            |

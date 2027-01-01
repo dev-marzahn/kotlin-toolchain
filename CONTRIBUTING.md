@@ -323,9 +323,9 @@ After the approval, the run does this, and stops at the first job that fails:
 | `Publish the version` | publishes the release `v<version>` with the three archives, `kotlin`, `kotlin.bat`, `SHA256SUMS` and notes, and [attests](docs/src/cli/index.md#checking-a-download) the files |
 
 The job for the Mac runs on a machine of [Blacksmith](https://www.blacksmith.sh), which costs 20 of the 3,000 free minutes
-that a month has for each minute of the job. A job that builds both compilers takes about 18 minutes and costs 360; one that
-takes them from the last version is about 7 minutes shorter. It is stopped after 25 minutes, so it costs 500 at most. It
-starts only when everything before it has passed. All other jobs run on GitHub's free machines.
+that a month has for each minute of the job. A job that builds both compilers takes about 16 minutes and costs about 320; one
+that takes them from the last version takes about 12 and costs about 240. It is stopped after 25 minutes, so it costs 500
+at most. It starts only when everything before it has passed. All other jobs run on GitHub's free machines.
 
 A run that fails or that you cancel before its last step publishes nothing and leaves no tag. Start the failed jobs again
 from the run's page, or start the workflow again with the same version. If the job for the Mac runs again, it costs its
