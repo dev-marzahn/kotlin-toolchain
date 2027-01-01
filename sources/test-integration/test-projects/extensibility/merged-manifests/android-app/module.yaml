@@ -1,0 +1,16 @@
+product: android/app
+
+dependencies:
+  - ../library
+
+plugins:
+  plugin: enabled
+
+settings:
+  android:
+    namespace: com.example.app
+    applicationId: com.example.app
+
+variants:
+  smoke:
+    basedOn: release

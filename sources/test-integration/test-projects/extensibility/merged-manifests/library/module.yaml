@@ -1,0 +1,6 @@
+product:
+  type: kmp/lib
+  platforms: [ android ]
+
+dependencies:
+  - com.android.installreferrer:installreferrer:2.2

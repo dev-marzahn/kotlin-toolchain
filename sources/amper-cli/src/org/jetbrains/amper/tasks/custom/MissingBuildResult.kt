@@ -7,11 +7,13 @@ import org.jetbrains.amper.frontend.Platform
 import org.jetbrains.amper.frontend.PublishedPluginJar
 import org.jetbrains.amper.frontend.api.Traceable
 import org.jetbrains.amper.frontend.asBuildProblemSource
+import org.jetbrains.amper.frontend.plugins.MergedManifestsRequest
 import org.jetbrains.amper.frontend.plugins.PlatformClasspathsRequest
 import org.jetbrains.amper.frontend.plugins.TaskFromPluginDescription
 import org.jetbrains.amper.frontend.plugins.TaskFromPluginDescription.ClasspathRequest
 import org.jetbrains.amper.frontend.plugins.TaskFromPluginDescription.CompilationResultRequest
 import org.jetbrains.amper.frontend.plugins.generated.ShadowCompilationArtifactKind
+import org.jetbrains.amper.frontend.schema.ProductType
 import org.jetbrains.amper.problems.reporting.BuildProblem
 import org.jetbrains.amper.problems.reporting.BuildProblemSource
 import org.jetbrains.amper.problems.reporting.BuildProblemType
@@ -57,7 +59,8 @@ internal fun TaskFromPluginDescription.failIfBuildResultsAreMissing() {
 internal fun TaskFromPluginDescription.missingBuildResults(): List<MissingBuildResult> =
     requestedCompilationArtifacts.filterNot { it.existsInModule }.map(::missing) +
             requestedClasspaths.flatMap(::missingIn) +
-            requestedPlatformClasspaths.filter { it.missingPlatforms.isNotEmpty() }.map(::missing)
+            requestedPlatformClasspaths.filter { it.missingPlatforms.isNotEmpty() }.map(::missing) +
+            requestedMergedManifests.mapNotNull(::missingIn)
 
 private fun TaskFromPluginDescription.missing(request: CompilationResultRequest) = MissingBuildResult(
     task = this,
@@ -88,6 +91,34 @@ private fun TaskFromPluginDescription.missing(request: PlatformClasspathsRequest
     requestNode = request.node,
     reason = "only code for jvm and android has one, and ${request.from.itsOnlyPlatforms}",
 )
+
+private fun TaskFromPluginDescription.missingIn(request: MergedManifestsRequest): MissingBuildResult? {
+    val module = request.from
+    return when {
+        module.type != ProductType.ANDROID_APP -> missing(
+            request,
+            result = "merged manifest",
+            reason = "only modules of the type ${ProductType.ANDROID_APP.value} have one, and the module " +
+                    "'${module.userReadableName}' is of the type ${module.type.value}",
+        )
+        request.missingVariants.isNotEmpty() -> missing(
+            request,
+            result = "merged manifest of ${request.missingVariants.joinToString()}",
+            reason = "the module '${module.userReadableName}' only has these variants: " +
+                    module.androidVariants.joinToString { it.name },
+        )
+        else -> null
+    }
+}
+
+private fun TaskFromPluginDescription.missing(request: MergedManifestsRequest, result: String, reason: String) =
+    MissingBuildResult(
+        task = this,
+        result = result,
+        propertyLocation = request.propertyLocation,
+        requestNode = request.node,
+        reason = reason,
+    )
 
 private val TaskFromPluginDescription.howToAvoidMissingResults: String
     get() {

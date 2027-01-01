@@ -86,6 +86,8 @@ class TaskFromPluginDescription(
 
     val requestedPlatformClasspaths: List<PlatformClasspathsRequest>,
 
+    val requestedMergedManifests: List<MergedManifestsRequest>,
+
     /**
      * Requested compilation artifacts to be resolved. All the nodes are from the [actionArguments].
      *

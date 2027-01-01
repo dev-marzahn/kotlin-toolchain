@@ -53,6 +53,9 @@ fun ProjectTasksBuilder.setupTasksFromPlugins(moduleDependenciesMap: Map<AmperMo
             taskDependencies += taskDescription.requestedPlatformClasspaths.map { classpathsRequest ->
                 registerPlatformClasspathsTask(taskDescription, classpathsRequest)
             }
+            taskDependencies += taskDescription.requestedMergedManifests.map { manifestsRequest ->
+                registerMergedManifestsTask(taskDescription, manifestsRequest)
+            }
             taskDependencies += taskDescription.requestedClasspaths.filter { it.existsInModules }.map { classpathRequest ->
                 val resolutionScope = when(classpathRequest.node.scope) {
                     ShadowResolutionScope.Runtime -> ResolutionScope.RUNTIME

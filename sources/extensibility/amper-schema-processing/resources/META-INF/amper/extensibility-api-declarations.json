@@ -395,6 +395,78 @@
             }
         },
         {
+            "name": "org.jetbrains.amper.plugins/MergedManifest",
+            "properties": [
+                {
+                    "name": "variant",
+                    "type": {
+                        "type": "string"
+                    },
+                    "doc": "Name of the variant that the manifest belongs to.",
+                    "internalAttributes": {
+                        "isProvided": true
+                    }
+                },
+                {
+                    "name": "file",
+                    "type": {
+                        "type": "path"
+                    },
+                    "doc": "The manifest as an XML text file, with the manifests of the variant and of all AAR dependencies merged in.",
+                    "internalAttributes": {
+                        "isProvided": true
+                    }
+                }
+            ],
+            "doc": "The merged manifest of one variant of an Android app.\nOnly comes from [MergedManifests.manifests], a plugin can't use it in its own configuration.\n\n",
+            "internalAttributes": {}
+        },
+        {
+            "name": "org.jetbrains.amper.plugins/MergedManifests",
+            "properties": [
+                {
+                    "name": "from",
+                    "type": {
+                        "type": "object",
+                        "schemaName": "org.jetbrains.amper.plugins/Dependency/Local"
+                    },
+                    "doc": "Module to get merged manifests for. The task fails if it isn't an `android/app` module.",
+                    "internalAttributes": {}
+                },
+                {
+                    "name": "variants",
+                    "type": {
+                        "type": "list",
+                        "elementType": {
+                            "type": "string"
+                        }
+                    },
+                    "default": {
+                        "type": "list",
+                        "value": []
+                    },
+                    "doc": "Names of the variants to get merged manifests for, like `debug`, `release` or one from `variants` in `module.yaml`.\nIf empty, all variants of the app. The task fails if this list has a variant that the app doesn't have.",
+                    "internalAttributes": {}
+                },
+                {
+                    "name": "manifests",
+                    "type": {
+                        "type": "list",
+                        "elementType": {
+                            "type": "object",
+                            "schemaName": "org.jetbrains.amper.plugins/MergedManifest"
+                        }
+                    },
+                    "doc": "The merged manifests, with one element for each requested variant.",
+                    "internalAttributes": {
+                        "isProvided": true
+                    }
+                }
+            ],
+            "doc": "Use to get the merged manifest of an Android app for each of its variants.\n\nWith only [from] set, it covers every variant of the app.",
+            "internalAttributes": {}
+        },
+        {
             "name": "org.jetbrains.amper.plugins/ModuleSources",
             "properties": [
                 {

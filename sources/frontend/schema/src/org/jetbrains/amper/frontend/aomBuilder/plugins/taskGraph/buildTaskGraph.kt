@@ -119,6 +119,10 @@ internal fun buildTaskGraph(
             dependencies += request.edgesToAppVersion()
         }
 
+        for (request in task.requestedMergedManifests) {
+            dependencies += request.edgesToAppVersion()
+        }
+
         for ((path, outputMark) in task.outputs) {
             if (outputMark == null || outputMark.associateWith.isTest) {
                 // Skip test sources/resources because they can't yet form a loop
