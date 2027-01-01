@@ -29,7 +29,6 @@ import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.TestReporter
 import java.nio.file.Path
 import java.util.*
-import kotlin.io.path.absolutePathString
 import kotlin.io.path.copyToRecursively
 import kotlin.io.path.createDirectories
 import kotlin.io.path.deleteRecursively
@@ -51,9 +50,6 @@ import kotlin.test.fail
 class PublishCommandTest : CliTestBase() {
 
     private fun createTempMavenLocalDir(): Path = tempRoot.resolve(".m2.test").also { it.createDirectories() }
-
-    private fun mavenRepoLocalJvmArg(mavenLocalForTest: Path) =
-        "-Dmaven.repo.local=\"${mavenLocalForTest.absolutePathString()}\""
 
     @Test
     fun `publish to maven local (jvm single-module)`() = runSlowTest {

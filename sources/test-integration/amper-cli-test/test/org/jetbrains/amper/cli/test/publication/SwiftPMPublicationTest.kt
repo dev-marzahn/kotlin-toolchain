@@ -20,7 +20,6 @@ import org.jetbrains.amper.test.MacOnly
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.TestInfo
 import java.nio.file.Path
-import kotlin.io.path.absolutePathString
 import kotlin.io.path.div
 import kotlin.io.path.pathString
 import kotlin.io.path.readText
@@ -94,11 +93,11 @@ class SwiftPMPublicationTest : CliTestBase() {
         )
 
         val dumpPath = tempRoot / "consumer-swiftpm-dependencies.json"
-        runCli(
+        runCliWithCustomM2(
             projectDir = testProject("swiftpm-publication-consumer"),
+            mavenLocalRepository = mavenLocalRepository,
             "task", ":consumer:dumpSwiftPMDependencyResolution",
             configureEnvironment = { put ("SWIFTPM_RESOLUTION_DUMP_PATH",  dumpPath.pathString) },
-            amperJvmArgs = ["-Dmaven.repo.local=\"${mavenLocalRepository.absolutePathString()}\""],
         )
 
         val resolved = swiftPMJson.decodeFromString<SwiftPMDependencies>(dumpPath.readText())

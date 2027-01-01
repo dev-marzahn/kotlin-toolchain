@@ -229,14 +229,21 @@ abstract class CliTestBase : AmperCliWithWrapperTestBase() {
         expectedExitCode: Int? = 0,
         assertEmptyStdErr: Boolean = true,
         configureAndroidHome: Boolean = false,
+        configureEnvironment: MutableMap<String, String>.() -> Unit = {},
+        buildOutputRoot: Path = tempRoot.resolve("build"),
     ): AmperCliResult = runCli(
         projectDir = projectDir,
         args = args,
         expectedExitCode = expectedExitCode,
         assertEmptyStdErr = assertEmptyStdErr,
-        amperJvmArgs = ["-Dmaven.repo.local=\"${mavenLocalRepository.absolutePathString()}\""],
+        amperJvmArgs = [mavenRepoLocalJvmArg(mavenLocalRepository)],
         configureAndroidHome = configureAndroidHome,
+        configureEnvironment = configureEnvironment,
+        buildOutputRoot = buildOutputRoot,
     )
+
+    protected fun mavenRepoLocalJvmArg(mavenLocalRepository: Path): String =
+        "-Dmaven.repo.local=\"${mavenLocalRepository.absolutePathString()}\""
 
     protected suspend fun runXcodebuild(
         vararg buildArgs: String,
