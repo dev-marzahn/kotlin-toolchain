@@ -11,6 +11,7 @@ internal interface DiagnosticReporter {
     fun addMessages(messages: List<Message>): Boolean
     fun getMessages(): List<Message>
     fun suppress(suppressMessageBuilder: (suppressedMessages: List<Message>) -> Message)
+    fun remove(diagnostic: SimpleDiagnosticDescriptor)
     fun reset()
 }
 
@@ -34,6 +35,10 @@ internal class CollectingDiagnosticReporter : DiagnosticReporter {
         if (suppressedMessages.isNotEmpty() || keptMessages.isEmpty()) {
             diagnostics.add(suppressMessageBuilder(suppressedMessages))
         }
+    }
+
+    override fun remove(diagnostic: SimpleDiagnosticDescriptor) {
+        diagnostics.removeAll { it.id == diagnostic.id }
     }
 
     override fun reset() {
