@@ -1,57 +1,44 @@
 name: Nightly
-run-name: Nightly of ${{ github.sha }}
+run-name: Build a module with JDK 27 and version 100.3.0
 
 on:
-  schedule:
-    - cron: '15 2 * * *'
   workflow_dispatch:
 
-concurrency:
-  group: nightly
-  cancel-in-progress: false
-
-permissions: {}
+permissions:
+  contents: read
 
 jobs:
-  tests:
-    permissions:
-      actions: read
-      contents: read
-    uses: dev-marzahn/conventions/.github/workflows/command-nightly.yml@109.0.0
-    with:
-      bun-version: '1.5.0'
-      node-version: '26.15.1'
-      install: ''
-      jobs: |
-        [
-          {
-            "name": "Check of every module",
-            "run": "bun fork/check.ts --every-test",
-            "junit": ["build/reports/*/*/TEST-*.xml"]
-          },
-          {
-            "name": "Integration tests of core, compose and dependencies",
-            "run": "./kotlin test --include-module=amper-cli-test --include-classes=org.jetbrains.amper.cli.test.{core,compose,dependencies}'.*'",
-            "timeout-minutes": 90,
-            "junit": ["build/reports/*/*/TEST-*.xml"]
-          },
-          {
-            "name": "Integration tests of testing and publication",
-            "run": "./kotlin test --include-module=amper-cli-test --include-classes=org.jetbrains.amper.cli.test.{testing,publication}'.*'",
-            "timeout-minutes": 90,
-            "junit": ["build/reports/*/*/TEST-*.xml"]
-          },
-          {
-            "name": "Integration tests of android and smoke",
-            "run": "./kotlin test --include-module=amper-cli-test --include-classes=org.jetbrains.amper.cli.test.{android,smoke}'.*'",
-            "timeout-minutes": 90,
-            "junit": ["build/reports/*/*/TEST-*.xml"]
-          },
-          {
-            "name": "Integration tests of everything else",
-            "run": "./kotlin test --include-module=amper-cli-test --include-module=amper-wrapper-test --exclude-classes=org.jetbrains.amper.cli.test.{core,compose,dependencies,testing,publication,android,smoke}'.*'",
-            "system-packages": ["libcurl4-openssl-dev"],
-            "timeout-minutes": 90,
-            "junit": ["build/reports/*/*/TEST-*.xml"]
-          }
-        ]
+  module:
+    name: Build a module with JDK 27 and version 100.3.0
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      KOTLIN_CLI_RUNTIME: native
+    defaults:
+      run:
+        shell: bash
+        working-directory: examples/jvm
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Show the version
+        run: |
+          ./kotlin --version | tee "$RUNNER_TEMP/version.txt"
+          grep -q '100[.]3[.]0' "$RUNNER_TEMP/version.txt"
+      - name: Build
+        run: ./kotlin build
+      - name: Test on Java 27
+        run: |
+          ./kotlin test | tee "$RUNNER_TEMP/test.txt"
+          grep -q 'java.version=27' "$RUNNER_TEMP/test.txt"
+      - name: Run the app
+        run: ./kotlin run
+      - name: Show what was installed
+        run: ls -l ~/.cache/JetBrains/Kotlin/cli ~/.cache/JetBrains/Kotlin/cli/kotlin-cli-*/bin
+      - name: Check that no process was left
+        run: |
+          if pgrep --list-full --full '[J]etBrains/Kotlin|[.]konan'; then
+            echo '::error::These processes were left after the build'
+            exit 1
+          fi

@@ -1,1 +1,6 @@
 product: jvm/app
+
+settings:
+  jvm:
+    jdk:
+      version: 27

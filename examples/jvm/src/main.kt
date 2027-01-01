@@ -1,3 +1,3 @@
 fun main() {
-    println("Hello, ${World.get()}!")
+    println("Hello from Java ${Runtime.version().feature()}!")
 }
