@@ -27,5 +27,6 @@ enum class PluginDiagnosticId : DiagnosticId {
     TaskOutputProducedByMultipleTasks,
     UndeclaredGeneratedDirectoryOutput,
     UnexpectedPluginProductType,
+    UnknownGeneratedFilesModifier,
     UnproducedInputInBuildDirectory,
 }

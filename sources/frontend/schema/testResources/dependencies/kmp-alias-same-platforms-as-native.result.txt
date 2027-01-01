@@ -63,7 +63,6 @@ Fragments:
     Src folders:
       src@ios
     Fragment dependencies:
-      apple (REFINE)
       nonJvm (REFINE)
     Settings: {
     }
@@ -111,7 +110,6 @@ Fragments:
     Src folders:
       test@ios
     Fragment dependencies:
-      appleTest (REFINE)
       nonJvmTest (REFINE)
       ios (FRIEND)
     Settings: {
@@ -151,7 +149,6 @@ Fragments:
     Src folders:
       src@macos
     Fragment dependencies:
-      apple (REFINE)
       nonJvm (REFINE)
     Settings: {
     }
@@ -199,7 +196,6 @@ Fragments:
     Src folders:
       test@macos
     Fragment dependencies:
-      appleTest (REFINE)
       nonJvmTest (REFINE)
       macos (FRIEND)
     Settings: {
@@ -246,7 +242,7 @@ Fragments:
     Src folders:
       src@nonJvm
     Fragment dependencies:
-      common (REFINE)
+      apple (REFINE)
     Settings: {
     }
 
@@ -262,7 +258,7 @@ Fragments:
     Src folders:
       test@nonJvm
     Fragment dependencies:
-      commonTest (REFINE)
+      appleTest (REFINE)
       nonJvm (FRIEND)
     Settings: {
     }

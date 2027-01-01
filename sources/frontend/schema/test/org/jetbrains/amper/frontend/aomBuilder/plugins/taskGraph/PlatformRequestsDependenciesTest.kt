@@ -1,10 +1,9 @@
 package org.jetbrains.amper.frontend.aomBuilder.plugins.taskGraph
 
-import kotlinx.coroutines.runBlocking
-import org.jetbrains.amper.frontend.aomBuilder.doReadProjectModel
-import org.jetbrains.amper.frontend.helpers.readTestProjectContext
-import org.jetbrains.amper.plugins.schema.model.InputOutputMark
-import org.jetbrains.amper.plugins.schema.model.PluginData
+import org.jetbrains.amper.frontend.helpers.inputParameter
+import org.jetbrains.amper.frontend.helpers.localPluginWithTask
+import org.jetbrains.amper.frontend.helpers.outputPathParameter
+import org.jetbrains.amper.frontend.helpers.readTestProjectModel
 import org.jetbrains.amper.problems.reporting.BuildProblem
 import org.jetbrains.amper.problems.reporting.CollectingProblemReporter
 import org.junit.jupiter.api.io.TempDir
@@ -131,12 +130,7 @@ class PlatformRequestsDependenciesTest {
             """,
         )
         val problemReporter = CollectingProblemReporter()
-        context(problemReporter) {
-            val projectContext = readTestProjectContext(projectDir)
-            runBlocking {
-                projectContext.doReadProjectModel(pluginData = [generatorPlugin(requestType)], mavenPluginXmls = [])
-            }
-        }
+        context(problemReporter) { readTestProjectModel(projectDir, pluginData = [generatorPlugin(requestType)]) }
         return problemReporter.problems
     }
 
@@ -144,31 +138,10 @@ class PlatformRequestsDependenciesTest {
         (projectDir / path).createParentDirectories().writeText(content.trimIndent())
     }
 
-    private fun generatorPlugin(requestType: String) = PluginData(
-        id = PluginData.Id("generator"),
-        source = PluginData.Source.Local(projectDir / "generator"),
-        declarations = PluginData.Declarations(tasks = [generateTask(requestType)]),
-    )
-
-    private fun generateTask(requestType: String) = PluginData.TaskInfo(
-        syntheticType = PluginData.ClassData(
-            name = PluginData.SchemaName("com.example", ["generate"]),
-            properties = [
-                PluginData.ClassData.Property(
-                    name = "request",
-                    type = PluginData.Type.ObjectType(
-                        PluginData.SchemaName("org.jetbrains.amper.plugins", [requestType])
-                    ),
-                    inputOutputMark = InputOutputMark.Input,
-                ),
-                PluginData.ClassData.Property(
-                    name = "directory",
-                    type = PluginData.Type.PathType(),
-                    inputOutputMark = InputOutputMark.Output,
-                ),
-            ],
-        ),
-        jvmFunctionClassName = "com.example.PluginKt",
-        jvmFunctionName = "generate",
+    private fun generatorPlugin(requestType: String) = localPluginWithTask(
+        id = "generator",
+        pluginDir = projectDir / "generator",
+        taskFunction = "generate",
+        parameters = [inputParameter("request", requestType), outputPathParameter("directory")],
     )
 }

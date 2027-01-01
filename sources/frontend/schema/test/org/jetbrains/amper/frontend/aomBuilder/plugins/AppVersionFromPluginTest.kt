@@ -1,11 +1,10 @@
 package org.jetbrains.amper.frontend.aomBuilder.plugins
 
-import kotlinx.coroutines.runBlocking
-import org.jetbrains.amper.frontend.aomBuilder.doReadProjectModel
 import org.jetbrains.amper.frontend.aomBuilder.plugins.taskGraph.TaskDependencyLoop
-import org.jetbrains.amper.frontend.helpers.readTestProjectContext
-import org.jetbrains.amper.plugins.schema.model.InputOutputMark
-import org.jetbrains.amper.plugins.schema.model.PluginData
+import org.jetbrains.amper.frontend.helpers.inputParameter
+import org.jetbrains.amper.frontend.helpers.localPluginWithTask
+import org.jetbrains.amper.frontend.helpers.outputPathParameter
+import org.jetbrains.amper.frontend.helpers.readTestProjectModel
 import org.jetbrains.amper.problems.reporting.BuildProblem
 import org.jetbrains.amper.problems.reporting.CollectingProblemReporter
 import org.junit.jupiter.api.io.TempDir
@@ -141,10 +140,7 @@ class AppVersionFromPluginTest {
         write("app/module.yaml", app + "\nplugins:\n" + ids.joinToString("\n") { "  $it: enabled" })
         plugins.forEach(::writePlugin)
         val problemReporter = CollectingProblemReporter()
-        context(problemReporter) {
-            val projectContext = readTestProjectContext(projectDir)
-            runBlocking { projectContext.doReadProjectModel(plugins.map { it.toPluginData() }, mavenPluginXmls = []) }
-        }
+        context(problemReporter) { readTestProjectModel(projectDir, plugins.map { it.toPluginData() }) }
         return problemReporter.problems
     }
 
@@ -165,31 +161,10 @@ class AppVersionFromPluginTest {
         (projectDir / path).createParentDirectories().writeText(content)
     }
 
-    private fun VersionPlugin.toPluginData() = PluginData(
-        id = PluginData.Id(id),
-        source = PluginData.Source.Local(projectDir / id),
-        declarations = PluginData.Declarations(tasks = [writeVersionTask(requestType)]),
-    )
-
-    private fun writeVersionTask(requestType: String) = PluginData.TaskInfo(
-        syntheticType = PluginData.ClassData(
-            name = PluginData.SchemaName("com.example", ["writeVersion"]),
-            properties = [
-                PluginData.ClassData.Property(
-                    name = "request",
-                    type = PluginData.Type.ObjectType(
-                        PluginData.SchemaName("org.jetbrains.amper.plugins", [requestType])
-                    ),
-                    inputOutputMark = InputOutputMark.Input,
-                ),
-                PluginData.ClassData.Property(
-                    name = "output",
-                    type = PluginData.Type.PathType(),
-                    inputOutputMark = InputOutputMark.Output,
-                ),
-            ],
-        ),
-        jvmFunctionClassName = "com.example.PluginKt",
-        jvmFunctionName = "writeVersion",
+    private fun VersionPlugin.toPluginData() = localPluginWithTask(
+        id = id,
+        pluginDir = projectDir / id,
+        taskFunction = "writeVersion",
+        parameters = [inputParameter("request", requestType), outputPathParameter("output")],
     )
 }

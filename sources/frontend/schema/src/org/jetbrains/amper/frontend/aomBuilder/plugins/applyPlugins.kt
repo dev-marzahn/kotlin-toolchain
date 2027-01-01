@@ -167,13 +167,25 @@ internal fun applyPlugins(
     diagnoseMultipleAppVersions(moduleBuildCtx.module)
 }
 
+context(problemReporter: ProblemReporter)
 private fun selectFragmentByDescriptor(
     moduleBuildCtx: ModuleBuildCtx,
     descriptor: FragmentDescriptor,
-): Fragment = moduleBuildCtx.module.fragments.first {
-    // FIXME: `first` will crash on incorrect user input here;
-    //  a diagnostic is needed
-    it.isTest == descriptor.isTest && it.modifier == descriptor.modifier
+): Fragment? {
+    val module = moduleBuildCtx.module
+    val candidates = module.fragments.filter { it.isTest == descriptor.isTest }
+    val fragment = candidates.find { it.modifier == descriptor.modifier || it.modifier == "@${descriptor.modifier}" }
+    if (fragment == null) {
+        problemReporter.reportBundleError(
+            source = descriptor.modifierDelegate.asBuildProblemSource(),
+            diagnosticId = PluginDiagnosticId.UnknownGeneratedFilesModifier,
+            messageKey = "plugin.generated.unknown.modifier",
+            module.userReadableName,
+            descriptor.modifier,
+            candidates.joinToString { "`${it.modifier.removePrefix("@").ifEmpty { "\"\"" }}`" },
+        )
+    }
+    return fragment
 }
 
 /**
@@ -205,7 +217,7 @@ private fun collectGeneratedMarks(
                     GeneratedSourcesLanguage.Java -> GeneratedPathKind.JavaSources
                 },
                 trace = sources.trace,
-                associateWith = selectFragmentByDescriptor(moduleBuildCtx, sources.fragment),
+                associateWith = selectFragmentByDescriptor(moduleBuildCtx, sources.fragment) ?: continue,
             )
         )
     }
@@ -216,7 +228,7 @@ private fun collectGeneratedMarks(
             outputMark = TaskFromPluginDescription.OutputMark(
                 kind = GeneratedPathKind.JvmResources,
                 trace = resources.trace,
-                associateWith = selectFragmentByDescriptor(moduleBuildCtx, resources.fragment),
+                associateWith = selectFragmentByDescriptor(moduleBuildCtx, resources.fragment) ?: continue,
             )
         )
     }
@@ -227,7 +239,7 @@ private fun collectGeneratedMarks(
             outputMark = TaskFromPluginDescription.OutputMark(
                 kind = GeneratedPathKind.CinteropDefFile,
                 trace = cinterop.trace,
-                associateWith = selectFragmentByDescriptor(moduleBuildCtx, cinterop.fragment),
+                associateWith = selectFragmentByDescriptor(moduleBuildCtx, cinterop.fragment) ?: continue,
             )
         )
     }

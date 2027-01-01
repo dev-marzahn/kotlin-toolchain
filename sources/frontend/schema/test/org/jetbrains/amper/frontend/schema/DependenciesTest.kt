@@ -52,15 +52,6 @@ internal class DependenciesTest : FrontendTestCaseBase(Path("testResources") / "
      * dependency declared for a main fragment is applied to ALL fragments
      * which platforms set is a subset of that fragment platforms.
      *
-     * The invariant is obvious about refining/friends fragments,
-     * but it holds as well for:
-     * - sibling fragments (with the same set of platforms)
-     * - and for the fragments this fragment refines (if platforms set is equal)
-     *
-     * In particular,
-     * `notJvm` and `native` declare different dependencies and are siblings - none of them refines each other,
-     * but both end up having the same dependencies.
-     *
      * Kotlin Toolchain module dependency resolution relies on this invariant at the moment.
      * It resolves dependencies for the following resolution context { scope, platforms set, isTest } once
      * and reuses the result for all fragments with the same context.

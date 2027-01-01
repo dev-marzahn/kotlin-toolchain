@@ -1,0 +1,1 @@
+fun androidGreeting() = sharedGreeting()

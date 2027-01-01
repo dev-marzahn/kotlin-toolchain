@@ -162,12 +162,6 @@ class KotlinModuleMetadataTest : CliTestBase() {
     /**
      * This checks that assembleMetadata task creates a correct kotlin project descriptor (kotlin-project-structure-metadata.json)
      * for a module targeting apple-specific platforms
-     *
-     * Important: gold file descriptor was created by the Gradle project that contains a module with the same configuration
-     * as the module 'libraryNested' from the test Kotlin Toolchain project.
-     * If the test fails for some reason, it means that most probably there is a bug in the Kotlin Toolchain code,
-     * not the issue with the golden file.
-     * To ensure the compatibility with the KGP consumer, the golden file should be kept unchanged.
      */
     @Test
     @Tag("gold-file")
