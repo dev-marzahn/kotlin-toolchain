@@ -45,7 +45,7 @@ class GraalVmTest {
 
     private fun messageOfFailedBuild(): String {
         val image = NativeImage(
-            purpose = BuildPurpose.Version,
+            settings = NativeBuildSettings(BuildPurpose.Version),
             mainClass = "MainKt",
             classpath = [],
             configurationDir = (tempDir / "native-image").createDirectory(),

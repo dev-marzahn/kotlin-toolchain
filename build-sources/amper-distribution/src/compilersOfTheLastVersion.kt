@@ -48,6 +48,7 @@ private fun describeChanges(lastInputs: List<String>, inputs: List<String>): Str
 internal fun NativeImage.describeInputs(environment: Map<String, String>): List<String> = buildList {
     add("GraalVM $pinnedGraalVmVersion ${(pinnedGraalVmHome(environment) / "release").sha256String()}")
     everyOption.forEach { add("option $it") }
+    if (settings.optionsOfEnvironment.isNotEmpty()) add("options of the environment ${settings.optionsOfEnvironment}")
     add("main class $mainClass")
     classpath.forEach { add("library ${it.name} ${it.sha256String()}") }
     compressedProfile?.let { add("profile ${it.sha256String()}") }

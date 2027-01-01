@@ -12,11 +12,12 @@ private const val cliName = "kotlin-cli"
 
 @TaskAction
 fun addNativeCli(
-    @Input purposeFile: Path,
+    @Input settingsFile: Path,
     @Input jvmDistributionDir: Path,
     @Input compilersDir: Path,
     @Input nativeNoticesDir: Path,
     @Input configurationDir: Path,
+    @Input serializerMetadataDir: Path,
     @Output outputDir: Path,
 ) {
     outputDir.clean()
@@ -25,10 +26,11 @@ fun addNativeCli(
     compilersDir.copyToRecursively(target = outputDir / "compilers", followLinks = false, overwrite = false)
 
     NativeImage(
-        purpose = readBuildPurpose(purposeFile),
+        settings = readNativeBuildSettings(settingsFile),
         mainClass = "org.jetbrains.amper.cli.MainKt",
         classpath = (outputDir / "lib").listDirectoryEntries().filter { it.extension == "jar" }.sorted(),
         configurationDir = configurationDir,
+        sharedMetadataDirs = [serializerMetadataDir],
         preservedPackages = listOf(
             "com.android.repository.api",
             "com.android.repository.impl.generated.*",
@@ -42,14 +44,13 @@ fun addNativeCli(
             "jetbrains.buildServer.messages.*",
             "kotlinx.coroutines.*",
             "org.eclipse.jgit.*",
-            "org.jetbrains.amper.*",
         ),
         classesInitializedAtBuildTime =
             listOf("com.google.common", "org.xml.sax", "sun.misc.Unsafe\$MemoryAccessOption"),
     ).addCliTo(outputDir / "bin")
 }
 
-private fun NativeImage.addCliTo(binDir: Path) = when (purpose) {
+private fun NativeImage.addCliTo(binDir: Path) = when (settings.purpose) {
     BuildPurpose.Development -> takeFromSharedFolderOrBuild(cliName, targetDir = binDir)
     BuildPurpose.Version -> build(binDir / cliName)
 }

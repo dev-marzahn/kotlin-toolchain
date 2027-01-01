@@ -12,7 +12,7 @@ import kotlin.io.path.outputStream
 import kotlin.io.path.pathString
 
 internal class NativeImage(
-    val purpose: BuildPurpose,
+    val settings: NativeBuildSettings,
     val mainClass: String,
     val classpath: List<Path>,
     val configurationDir: Path,
@@ -22,7 +22,7 @@ internal class NativeImage(
     val options: List<String> = emptyList(),
 ) {
     val compressedProfile: Path?
-        get() = when (purpose) {
+        get() = when (settings.purpose) {
             BuildPurpose.Development -> null
             BuildPurpose.Version -> (configurationDir / "profile.iprof.gz").takeIf { it.exists() }
         }
@@ -38,14 +38,17 @@ internal class NativeImage(
         "--enable-native-access=ALL-UNNAMED",
         "--enable-url-protocols=http,https",
         "-J--sun-misc-unsafe-memory-access=allow",
-    ] + memoryOptionsFor16GigabyteMachines + purpose.optimizationOptions + options
+    ] + memoryOptionsFor16GigabyteMachines + settings.purpose.optimizationOptions + options
 }
 
 private val BuildPurpose.optimizationOptions: List<String>
     get() = when (this) {
-        BuildPurpose.Development -> ["-Ob"]
+        BuildPurpose.Development -> ["-Ob", compileNativeImageWithC2, aimAt5PercentOfTheTimeForGc]
         BuildPurpose.Version -> []
     }
+
+private const val compileNativeImageWithC2 = "-J-XX:-UseJVMCICompiler"
+private const val aimAt5PercentOfTheTimeForGc = "-J-XX:GCTimeRatio=19"
 
 internal fun NativeImage.build(executable: Path, environment: Map<String, String> = System.getenv()) {
     val compressedProfile = compressedProfile
