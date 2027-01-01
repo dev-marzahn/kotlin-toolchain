@@ -25,6 +25,7 @@ import org.jetbrains.amper.frontend.MavenDependency
 import org.jetbrains.amper.frontend.ModulePart
 import org.jetbrains.amper.frontend.Notation
 import org.jetbrains.amper.frontend.Platform
+import org.jetbrains.amper.frontend.ResolutionRepository
 import org.jetbrains.amper.frontend.SourceAndroidConventionPaths
 import org.jetbrains.amper.frontend.VersionCatalog
 import org.jetbrains.amper.frontend.aomBuilder.DefaultLocalModuleDependency
@@ -55,6 +56,7 @@ import kotlin.io.path.Path
 internal class ResolveCustomExternalDependenciesTask(
     override val taskName: Name,
     private val module: AmperModule,
+    private val repositories: List<ResolutionRepository>,
     private val mavenResolver: CliReportingMavenResolver,
     private val resolutionScope: ResolutionScope,
     private val externalDependencies: List<MavenCoordinates>,
@@ -128,7 +130,7 @@ internal class ResolveCustomExternalDependenciesTask(
 
     context(_: ProblemReporter)
     private suspend fun resolveExternalMavenDependencies(externalDependencies: List<MavenCoordinates>): List<Path> {
-        val repositories = module.mavenResolveRepositories.map { it.toRepository() }
+        val repositories = this.repositories.map { it.toRepository() }
 
         val dependencyPaths = mavenResolver.resolveFilesCached(
             cacheKey = taskName.id.value,
@@ -211,6 +213,7 @@ internal class ResolveCustomExternalDependenciesTask(
         val syntheticModule = object : AmperModule by module {
             override val userReadableName: String = moduleName
             override val type: ProductType = hostModule.type
+            override val mavenResolveRepositories: List<ResolutionRepository> = repositories
             override val source: AmperModuleFileSource =
                 // Unique module source
                 AmperModuleFileSource(

@@ -5,6 +5,7 @@ import org.jetbrains.amper.cli.UserReadableError
 import org.jetbrains.amper.frontend.MavenCoordinates
 import org.jetbrains.amper.frontend.Model
 import org.jetbrains.amper.frontend.PublishedPluginJar
+import org.jetbrains.amper.frontend.ResolutionRepository
 import org.jetbrains.amper.frontend.asBuildProblemSource
 import org.jetbrains.amper.frontend.dr.resolver.ModuleDependencies.Companion.toRepository
 import org.jetbrains.amper.frontend.dr.resolver.toDrMavenCoordinates
@@ -16,8 +17,10 @@ import org.jetbrains.amper.problems.reporting.mapConcurrentlyPreservingProblemOr
 import org.jetbrains.amper.run.ToolingArtifactsDownloader
 import java.nio.file.Path
 
+internal fun Model.repositoriesForLibrariesOf(plugin: PublishedPluginJar): List<ResolutionRepository> =
+    ([plugin.repository] + modules.flatMap { it.mavenResolveRepositories }).distinct()
+
 internal class PublishedPluginLibraries(private val model: Model, mavenResolver: CliReportingMavenResolver) {
-    private val repositoriesOfModules = model.modules.flatMap { it.mavenResolveRepositories }
     private val downloader = ToolingArtifactsDownloader(mavenResolver)
 
     context(problemReporter: ProblemReporter)
@@ -26,7 +29,7 @@ internal class PublishedPluginLibraries(private val model: Model, mavenResolver:
             downloader.downloadToolingArtifacts(
                 resolveSourceMoniker = "the plugin ${jar.coordinates}",
                 coordinates = libraries.map { it.toDrMavenCoordinates() },
-                repositories = ([jar.repository] + repositoriesOfModules).map { it.toRepository() }.distinct(),
+                repositories = model.repositoriesForLibrariesOf(jar).map { it.toRepository() }.distinct(),
             )
         }
 
