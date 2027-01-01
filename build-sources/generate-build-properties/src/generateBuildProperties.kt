@@ -45,16 +45,16 @@ fun generateBuildProperties(
 
     // We run without global Git config to avoid issues with people who use config parameters that JGit does not
     // support. For example, the 'patience' diff algorithm isn't supported.
-    val [commitHash, commitShortHash, commitDate] = runWithoutGlobalGitConfig {
+    val commit = if (isSnapshot(version)) null else runWithoutGlobalGitConfig {
         Git.open(actualDotGitRepository.toFile()).use { git ->
             val repo = git.repository
             val head = repo.refDatabase.getReflogReader("HEAD").lastEntry
             val shortHash = repo.newObjectReader().use { it.abbreviate(head.newId).name() }
-            Triple(head.newId.name, shortHash, head.who.whenAsInstant.toString())
+            BuiltCommit(shortHash, head.who.whenAsInstant)
         }
     }
 
-    val fileSpec = generateBuildInfoFile(version, commitHash, commitShortHash, commitDate, classSimpleName, classPackage, addDocumentationUrl)
+    val fileSpec = generateBuildInfoFile(version, commit, classSimpleName, classPackage, addDocumentationUrl)
     val content = fileSpec.toString().toByteArray()
     val outputDir = taskOutputDirectory.resolve(classPackage.replace('.', '/'))
     outputDir.createDirectories()
@@ -63,15 +63,11 @@ fun generateBuildProperties(
 
 private fun generateBuildInfoFile(
     version: String,
-    commitHash: String,
-    commitShortHash: String,
-    commitDate: String,
+    commit: BuiltCommit?,
     classSimpleName: String,
     classPackage: String,
     addDocumentationUrl: Boolean,
 ): FileSpec {
-    val instantClass = ClassName("kotlin.time", "Instant")
-
     val isDevVersion = isDevVersion(version)
     val isSnapshot = isSnapshot(version)
     val majorAndMinorVersion = extractMajorAndMinorVersion(version)
@@ -121,23 +117,8 @@ private fun generateBuildInfoFile(
                         .build()
                 )
             }
-        }.addProperty(
-            PropertySpec.builder("commitHash", String::class)
-                .addModifiers(KModifier.CONST)
-                .initializer("%S", commitHash)
-                .build()
-        )
-        .addProperty(
-            PropertySpec.builder("commitShortHash", String::class)
-                .addModifiers(KModifier.CONST)
-                .initializer("%S", commitShortHash)
-                .build()
-        )
-        .addProperty(
-            PropertySpec.builder("commitInstant", instantClass)
-                .initializer("%T.parse(%S)", instantClass, commitDate)
-                .build()
-        )
+        }
+        .addCommit(commit, ClassName(classPackage, classSimpleName, "Commit"))
         .build()
 
     return FileSpec.builder(classPackage, classSimpleName)

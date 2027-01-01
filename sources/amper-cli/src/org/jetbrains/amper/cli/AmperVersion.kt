@@ -30,11 +30,14 @@ object AmperVersion {
      */
     val banner: String by lazy {
         with(AmperBuild) {
-            val commitDate = commitInstant.toLocalDateTimeInDefaultTimezone().date.format(LocalDate.Formats.ISO)
+            val origin = commit?.let { " (${it.shortHash}, ${it.date})" }.orEmpty()
             val distInfoIfSnapshot = if (isSNAPSHOT) "\nLocal build, distribution hash: $distributionHash" else ""
-            "Kotlin Toolchain version $mavenVersion ($commitShortHash, $commitDate)$distInfoIfSnapshot"
+            "Kotlin Toolchain version $mavenVersion$origin$distInfoIfSnapshot"
         }
     }
+
+    private val AmperBuild.Commit.date: String
+        get() = instant.toLocalDateTimeInDefaultTimezone().date.format(LocalDate.Formats.ISO)
 
     /**
      * A reliable number representing the identity of the Amper code being run.
