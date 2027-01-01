@@ -8,6 +8,7 @@ What was changed:
   A variant can add an ending to the application ID, so that a device can have
   it installed beside the others.
 - It checks Android apps with Android Lint.
+- It puts the baseline profiles of an app and its libraries into release APKs.
 - It runs tests on an Android device or emulator, of an app or of a library.
 - It packages desktop apps as a DMG for macOS.
 - It lets a project take libraries and versions from a version catalog that is
@@ -15,6 +16,8 @@ What was changed:
   catalog or from the project's own.
 - It checks the signatures of dependencies with the public keys that a project
   keeps in its trusted-keys folder, and refuses files that don't match.
+- It stops a build before compiling, and says why, when a library that it adds
+  itself, such as the Kotlin standard library, can't be downloaded.
 - It can ship the CLI and the Kotlin, Java and Kotlin/Native compilers as
   native executables. The CLI hands over to the JVM for the work that needs one,
   such as Maven plugins.

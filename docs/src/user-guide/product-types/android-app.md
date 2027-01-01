@@ -168,6 +168,53 @@ It is automatically used by the Kotlin Toolchain if present.
 
 An example of how to add custom R8 rules can be found [in the android-app module]({{ examples_base_url }}/compose-multiplatform/android-app/proguard-rules.pro) of the `compose-multiplatform` example project.
 
+### Baseline profiles
+
+A [baseline profile](https://developer.android.com/topic/performance/baselineprofiles/overview) lists the classes and
+methods that Android compiles when it installs the app, such as those the app uses while it starts. Put its rules into
+`.txt` files in the `baselineProfiles/` folder of the application's module:
+
+```text title="android-app/baselineProfiles/cold-start.txt"
+Lcom/example/myapp/MainActivity;
+HSPLcom/example/myapp/MainActivity;->onCreate(Landroid/os/Bundle;)V
+HSPLcom/example/myapp/home/**->**(**)**
+```
+
+Each `.txt` file in the folder is part of the profile, and the files can have any name. Use the names that the classes
+and methods have in the source code. R8 translates them to the names in the APK. See
+[the syntax of the rules](https://developer.android.com/topic/performance/baselineprofiles/manually-create-measure#define-rules-manually).
+
+The APKs of `release` and of the [variants](#variants) based on it contain the profile. The APK of `debug` has none, and
+neither has an Android App Bundle (AAB). For rules that belong to one variant, use a
+[folder of that variant](#folders-of-one-variant), such as `baselineProfiles@release/`. A variant based on `release`
+doesn't use the rules in that folder.
+
+The rules in the AAR dependencies of the application and of its library modules are added to the profile, also if the
+application has no rules of its own. The build doesn't read a `baselineProfiles/` folder in a library module of the
+project. Put the rules for the classes of these modules into the folder of the application.
+
+The build fails in these cases:
+
+- A rule of the application or of an AAR can't be read. The message names the file and the line.
+- The application has rules, but the profile for the APK contains no class or method of the project's modules. This
+  happens, for example, if the rules have the names from an APK that R8 renamed, or if their classes were moved to
+  another package.
+
+#### Coming from Gradle
+
+Move these files to `baselineProfiles/`, or to the folder of one variant:
+
+- `src/main/baseline-prof.txt` and the `.txt` files in `src/main/baselineProfiles/`, also those of the library modules;
+- the `.txt` files in `src/<variant>/baselineProfiles/`, and `src/<variant>/generated/baselineProfiles/baseline-prof.txt`,
+  which the Baseline Profile Gradle plugin writes.
+
+Leave out `startup-prof.txt`. The Android Gradle plugin uses it for the layout of the dex files only, while the
+toolchain adds its rules to the profile.
+
+The toolchain refuses some rules that the Android Gradle plugin accepts, also in an AAR. Examples are a class name
+without the `;` at its end, such as `Lcom/example/Main`, and a method without its return type, such as
+`HLcom/example/Main;->start()`.
+
 ## Signing
 
 Enable signing in `android-app/module.yaml` to sign the release AAB during `kotlin package -m android-app`:
@@ -376,14 +423,15 @@ project, including `demo`, but the release APK still doesn't contain it.
 Add `@` and the name of a variant to the name of a folder to use its files only in that variant. This works for `debug`,
 `release` and the variants you add:
 
-| Folder             | Contains                                 | If the module has the same                                          |
-|--------------------|------------------------------------------|---------------------------------------------------------------------|
-| `src@smoke/`       | Kotlin and Java code                     | The build fails if a class is also in `src/`.                       |
-| `src@smoke/`       | `AndroidManifest.xml`                    | The two manifests are merged.                                       |
-| `res@smoke/`       | Android resources                        | The variant's file wins. In `values`, the variant's resource wins.  |
-| `resources@smoke/` | Java resources                           | The variant's file wins.                                            |
-| `assets@smoke/`    | Assets                                   | The variant's file wins.                                            |
-| `jniLibs@smoke/`   | Native libraries, in a folder per ABI    | The variant's file wins.                                            |
+| Folder                    | Contains                                            | If the module has the same                                         |
+|---------------------------|-----------------------------------------------------|--------------------------------------------------------------------|
+| `src@smoke/`              | Kotlin and Java code                                | The build fails if a class is also in `src/`.                      |
+| `src@smoke/`              | `AndroidManifest.xml`                               | The two manifests are merged.                                      |
+| `res@smoke/`              | Android resources                                   | The variant's file wins. In `values`, the variant's resource wins. |
+| `resources@smoke/`        | Java resources                                      | The variant's file wins.                                           |
+| `assets@smoke/`           | Assets                                              | The variant's file wins.                                           |
+| `jniLibs@smoke/`          | Native libraries, in a folder per ABI               | The variant's file wins.                                           |
+| `baselineProfiles@smoke/` | Rules of the [baseline profile](#baseline-profiles) | The profile has the rules of both folders.                         |
 
 To give each variant its own version of a class, put the class into the `src@` folder of every variant and not into
 `src/`. Here, `MainActivity` uses `VariantTexts`, and `smoke` also has its own app name and an additional permission:

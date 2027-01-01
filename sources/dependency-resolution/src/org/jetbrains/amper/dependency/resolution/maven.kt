@@ -69,6 +69,7 @@ import org.jetbrains.amper.dependency.resolution.diagnostics.asMessage
 import org.jetbrains.amper.dependency.resolution.diagnostics.hasErrors
 import org.jetbrains.amper.dependency.resolution.files.KotlinArchiveExtraction
 import org.jetbrains.amper.dependency.resolution.files.produceFileWithDoubleLockAndHash
+import org.jetbrains.amper.dependency.resolution.files.reportUnreadableArchiveInMavenLocal
 import org.jetbrains.amper.dependency.resolution.maven.resolvePom
 import org.jetbrains.amper.dependency.resolution.metadata.xml.Project
 import org.jetbrains.amper.dependency.resolution.metadata.xml.localRepository
@@ -2912,6 +2913,8 @@ class MavenDependencyImpl internal constructor(
         // Ensures that DependencyFile.resolvedPath is correctly set for all resulting files
         // (including those produced by post-processing)
         ensureResolvedPaths()
+
+        (filesRaw(withSources = false) + kmpResourcesFiles).forEach { it.reportUnreadableArchiveInMavenLocal() }
 
         trackMissingFiles(withSources)
 

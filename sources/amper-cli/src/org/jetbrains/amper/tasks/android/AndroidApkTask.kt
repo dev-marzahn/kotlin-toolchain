@@ -47,15 +47,16 @@ internal class AndroidApkTask(
     override suspend fun run(): Result {
         val apk = taskOutputRoot.path / "${module.userReadableName}-${variant.name}.apk"
         val contents = appContents(code.result.code, staticContent.result)
+        val baselineProfile = code.result.code.baselineProfile
         val signingKey = app.signing.loadKey(readEnvironment)
 
         incrementalCache.execute(
             key = taskName.id.value,
             inputValues = app.cacheValues + signingKey.cacheValues,
-            inputFiles = contents.files(),
+            inputFiles = contents.files() + listOfNotNull(baselineProfile),
         ) {
             reportingPackagingErrors {
-                packageApk(contents, app.identity.minSdk, signingKey, apk)
+                packageApk(contents, baselineProfile, app.identity.minSdk, signingKey, apk)
             }
             IncrementalCache.ExecutionResult([apk])
         }

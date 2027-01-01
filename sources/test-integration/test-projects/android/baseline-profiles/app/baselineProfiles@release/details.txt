@@ -1,0 +1,1 @@
+PLcom/example/profile/Details;->describe()Ljava/lang/String;

@@ -10,6 +10,7 @@ apply:
 
 dependencies:
   - //sources/libraries/async-processes
+  - //sources/libraries/concurrency
   - $kotlin.serialization.json
   - $libs.android.tools.builder
   - $libs.android.tools.bundletool
@@ -17,6 +18,7 @@ dependencies:
   - $libs.android.tools.manifestMerger
   - $libs.android.tools.sdkCommon
   - $libs.android.tools.signflinger
+  - $libs.asm
   - $libs.kotlinx.coroutines.core
   - $libs.protobuf.java
   - $libs.slf4j.api
