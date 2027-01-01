@@ -88,8 +88,9 @@ class AppVersionFromPluginTest {
     }
 
     @Test
-    fun `a version task that needs the code of the Android app, or what it is compiled against, forms a loop`() {
+    fun `a version task that needs the code of the Android app, what it is compiled against, or its merged manifest, forms a loop`() {
         for (plugin in [
+            versionPlugin(requests = "MergedManifests", request = $$"{ from: '${module.self}' }"),
             versionPlugin(requests = "CompilationArtifact", request = $$"${module.jar}"),
             versionPlugin(requests = "PlatformClasspaths", request = $$"{ from: '${module.self}', compilations: [ main ] }"),
             versionPlugin(requests = "PlatformClasspaths", request = $$"{ from: '${module.self}', compilations: [ test ] }"),

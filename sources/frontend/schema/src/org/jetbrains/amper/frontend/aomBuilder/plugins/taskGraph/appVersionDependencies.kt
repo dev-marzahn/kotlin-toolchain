@@ -1,18 +1,25 @@
 package org.jetbrains.amper.frontend.aomBuilder.plugins.taskGraph
 
 import org.jetbrains.amper.frontend.AmperModule
+import org.jetbrains.amper.frontend.plugins.MergedManifestsRequest
 import org.jetbrains.amper.frontend.plugins.PlatformClasspathsRequest
 import org.jetbrains.amper.frontend.plugins.PlatformSourcesRequest
 import org.jetbrains.amper.frontend.plugins.generated.ShadowPlatform
 import org.jetbrains.amper.frontend.schema.ProductType
 import org.jetbrains.amper.frontend.types.generated.*
 
-internal fun AmperModule.edgesFromRClassesToAppVersion(): List<TaskGraph.Edge> {
+internal fun AmperModule.edgesFromRClassesToAppVersion(): List<TaskGraph.Edge> =
+    edgesToAppVersion(reasonMessageKey = "task.graph.reasons.r.classes.app.version")
+
+internal fun MergedManifestsRequest.edgesToAppVersion(): List<TaskGraph.Edge> =
+    from.edgesToAppVersion(reasonMessageKey = "task.graph.reasons.merged.manifest.app.version")
+
+private fun AmperModule.edgesToAppVersion(reasonMessageKey: String): List<TaskGraph.Edge> {
     if (type != ProductType.ANDROID_APP) return []
     return tasksFromPlugins.mapNotNull { task ->
         task.appVersionFile?.let { file ->
             TaskGraph.Edge(TaskGraph.Node.PluginTask(task), file.trace) {
-                FrontendTaskGraphBundle.message("task.graph.reasons.r.classes.app.version")
+                FrontendTaskGraphBundle.message(reasonMessageKey)
             }
         }
     }

@@ -1,0 +1,7 @@
+modules:
+  - android-app
+  - library
+  - plugin
+
+plugins:
+  - ./plugin

@@ -45,6 +45,7 @@ Task actions can consume:
     - module compilation result (via built‑in `CompilationArtifact` configurable, e.g., `${module.jar}`)
     - module runtime/compilation classpath (via built‑in `Classpath` configurable, e.g., `${module.runtimeClasspath}`/`${module.compileClasspath}`)
     - module compile classpaths of [JVM and Android code, main and test](topics/tasks.md#requesting-the-compile-classpaths-of-jvm-and-android-code) (via built‑in `PlatformClasspaths` configurable)
+    - [merged manifests of an Android app](topics/tasks.md#requesting-the-merged-manifests-of-an-android-app), one for each variant (via built‑in `MergedManifests` configurable)
     - resolve arbitrary Maven dependencies as an ad hoc classpath (via a custom `Classpath` configuration, like `myClasspath: [ "group:name:version", ... ]`)
 - arbitrary file trees via specified paths
 

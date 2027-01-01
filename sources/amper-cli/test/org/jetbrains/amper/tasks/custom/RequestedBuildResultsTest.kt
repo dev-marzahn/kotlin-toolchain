@@ -11,6 +11,7 @@ import org.jetbrains.amper.frontend.api.TraceableString
 import org.jetbrains.amper.frontend.project.FetchedPlugin
 import org.jetbrains.amper.plugins.schema.model.InputOutputMark
 import org.jetbrains.amper.plugins.schema.model.PluginData
+import org.jetbrains.amper.tasks.android.AndroidResourcesTask
 import org.jetbrains.amper.tasks.android.AndroidTestProject
 import org.jetbrains.amper.tasks.android.testExecutionContext
 import org.jetbrains.amper.tasks.android.withDependencies
@@ -108,35 +109,110 @@ class RequestedBuildResultsTest {
         assertEquals([], lint.description.requestedPlatformClasspaths.single().compilations)
     }
 
+    @Test
+    fun `the merged manifests of an app need no compiled code, and only the requested variants`() = runTestWithMdc {
+        val prepared = mapOf(
+            "[ smoke ]" to setOf("Smoke"),
+            "[ debug, smoke ]" to setOf("Debug", "Smoke"),
+            "[]" to setOf("Debug", "Release", "Smoke"),
+        )
+        for ([variants, preparedVariants] in prepared) {
+            val graph = androidAppTaskGraph(variants)
+
+            assertEquals(
+                preparedVariants.mapTo(mutableSetOf()) { ":app:prepareAndroid$it" },
+                graph.withDependencies(lintIn("app"))
+                    .filter { graph.nameToTask[it].let { task -> task is AndroidResourcesTask || task is JvmCompileTask } }
+                    .map { it.value }
+                    .filterNotTo(mutableSetOf()) { it.startsWith(":linter:") },
+                "For $variants",
+            )
+        }
+    }
+
+    @Test
+    fun `naming a variant that an app doesn't have fails the plugin's task`() = runTestWithMdc {
+        val lint = androidAppTaskGraph(variants = "[ smoke, staging, demo ]").lintTask("app")
+
+        assertEquals(
+            [
+                "The task ':app:lint@linter' can't get the merged manifest of staging, demo for " +
+                        "'tasks.lint.action.request', because the module 'app' only has these variants: debug, " +
+                        "release, smoke. Disable the plugin 'linter' in the module 'app', or change this setting in " +
+                        "its plugin.yaml",
+            ],
+            lint.description.missingBuildResults().map { it.message },
+        )
+        assertThrows<UserReadableError> { context(testExecutionContext()) { lint.run() } }
+    }
+
+    @Test
+    fun `asking a module that isn't an app for its merged manifest fails the plugin's task`() = runTestWithMdc {
+        val lint = taskGraph("library", libraryFor("android"), mergedManifestsOf(variants = "[]"), "MergedManifests").lintTask()
+
+        assertEquals(
+            [
+                "The task ':library:lint@linter' can't get the merged manifest for 'tasks.lint.action.request', " +
+                        "because only modules of the type android/app have one, and the module 'library' is of the " +
+                        "type kmp/lib. Disable the plugin 'linter' in the module 'library', or change this setting " +
+                        "in its plugin.yaml",
+            ],
+            lint.description.missingBuildResults().map { it.message },
+        )
+    }
+
     private suspend fun compiledForLint(platforms: String, request: String): Set<String> {
         val graph = taskGraph(platforms, request)
-        return graph.withDependencies(lintId)
+        return graph.withDependencies(lintIn("library"))
             .filter { graph.nameToTask[it] is JvmCompileTask && it.value.startsWith(":library:") }
             .map { it.value }
             .toSet()
     }
 
-    private fun TaskGraph.lintTask(): TaskFromPlugin = assertIs<TaskFromPlugin>(nameToTask[lintId])
+    private fun TaskGraph.lintTask(module: String = "library"): TaskFromPlugin =
+        assertIs<TaskFromPlugin>(nameToTask[lintIn(module)])
 
-    private suspend fun taskGraph(platforms: String, request: String): TaskGraph {
+    private fun lintIn(module: String) = TaskId(":$module:lint@linter")
+
+    private suspend fun taskGraph(platforms: String, request: String): TaskGraph =
+        taskGraph("library", libraryFor(platforms), request, typeOf(request))
+
+    private suspend fun androidAppTaskGraph(variants: String): TaskGraph = taskGraph(
+        "app",
+        androidApp,
+        mergedManifestsOf(variants),
+        "MergedManifests",
+        otherModules = mapOf("core" to "product: { type: kmp/lib, platforms: [ android ] }"),
+    )
+
+    private fun mergedManifestsOf(variants: String) = $$"{ from: '${module.self}', variants: $$variants }"
+
+    private suspend fun taskGraph(
+        module: String,
+        moduleYaml: String,
+        request: String,
+        requestType: String,
+        otherModules: Map<String, String> = emptyMap(),
+    ): TaskGraph {
         val project = AndroidTestProject(tempDir)
         project.write(
             "project.yaml",
             """
-            modules: [ library, linter ]
+            modules: [ ${(otherModules.keys + module + "linter").sorted().joinToString()} ]
             plugins: [ ./linter ]
             """,
         )
-        project.writeLibraryAndPluginYaml(platforms, request)
+        otherModules.forEach { [name, yaml] -> project.write("$name/module.yaml", yaml) }
+        project.writeModuleAndPluginYaml(module, moduleYaml, request)
         project.write("linter/module.yaml", "product: jvm/amper-plugin")
         val source = PluginData.Source.Local(tempDir / "linter")
-        return project.backend(pluginData = [linter(typeOf(request), source)]).taskGraph
+        return project.backend(pluginData = [linter(requestType, source)]).taskGraph
     }
 
     private suspend fun taskGraphWithPublishedLinter(platforms: String, request: String): TaskGraph {
         val project = AndroidTestProject(tempDir)
         project.write("project.yaml", "modules: [ library ]")
-        project.writeLibraryAndPluginYaml(platforms, request)
+        project.writeModuleAndPluginYaml("library", libraryFor(platforms), request)
         val linter = FetchedPlugin(
             source = PublishedPluginJar(
                 coordinates = MavenCoordinates("com.example", "linter", TraceableString("1.2.0", DefaultTrace), trace = DefaultTrace),
@@ -149,17 +225,8 @@ class RequestedBuildResultsTest {
         return project.backend(fetchedPlugins = [linter]).taskGraph
     }
 
-    private fun AndroidTestProject.writeLibraryAndPluginYaml(platforms: String, request: String) {
-        write(
-            "library/module.yaml",
-            """
-            product:
-              type: kmp/lib
-              platforms: [ $platforms ]
-            plugins:
-              linter: enabled
-            """,
-        )
+    private fun AndroidTestProject.writeModuleAndPluginYaml(module: String, moduleYaml: String, request: String) {
+        write("$module/module.yaml", moduleYaml)
         write(
             "linter/plugin.yaml",
             """
@@ -200,7 +267,28 @@ class RequestedBuildResultsTest {
         jvmFunctionName = "lint",
     )
 
+    private fun libraryFor(platforms: String) =
+        """
+        product:
+          type: kmp/lib
+          platforms: [ $platforms ]
+        plugins:
+          linter: enabled
+        """
+
     private companion object {
-        val lintId = TaskId(":library:lint@linter")
+        val androidApp = """
+            product: android/app
+            dependencies:
+              - ../core
+            settings:
+              android:
+                applicationId: com.example.app
+            variants:
+              smoke:
+                basedOn: release
+            plugins:
+              linter: enabled
+        """
     }
 }

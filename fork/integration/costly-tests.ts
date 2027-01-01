@@ -249,6 +249,10 @@ export const costlyTests: CostlyTests = {
     "the build of an app fails when the plugin's task doesn't write the version file again": [7],
     "the DMG has the version of the plugin's last run": [47],
   },
+  "org.jetbrains.amper.cli.test.plugins.PluginMergedManifestsTest": {
+    "a plugin gets the permissions, activities and version that the APK of each variant has": [6],
+    "a plugin's check fails on a permission that only a library declares, in each variant": [10],
+  },
   "org.jetbrains.amper.cli.test.plugins.PluginPlatformClasspathsTest": {
     "a request for something a module doesn't have only fails the commands that need the plugin's task": [10],
     "a task with an output runs again only when its compile classpath changed": [8],

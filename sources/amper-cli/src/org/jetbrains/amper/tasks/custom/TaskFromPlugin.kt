@@ -136,6 +136,7 @@ internal class TaskFromPlugin(
 
         val platformSources = description.requestedPlatformSources.flatMap { it.node.sources }
         val platformClasspaths = description.requestedPlatformClasspaths.flatMap { it.node.classpaths }
+        val mergedManifests = description.requestedMergedManifests.flatMap { it.node.manifests }
         incrementalCache.execute(
             key = taskName.id.value,
             inputValues = mapOf(
@@ -143,6 +144,7 @@ internal class TaskFromPlugin(
                 "arguments" to description.actionArguments.toStableJsonLikeString(),
                 "platformSources" to platformSources.joinToString { it.toUserReadableString() },
                 "platformClasspaths" to platformClasspaths.joinToString { it.toUserReadableString() },
+                "mergedManifests" to mergedManifests.joinToString { it.toUserReadableString() },
             ),
             inputFiles = buildList {
                 addAll(runtimeClasspathDependency.result.jvmRuntimeClasspath)
@@ -151,6 +153,7 @@ internal class TaskFromPlugin(
                 for (sourcesRequest in description.requestedModuleSources) addAll(sourcesRequest.node.sourceDirectories)
                 for (compilationSources in platformSources) addAll(compilationSources.sourceDirectories)
                 for (compilationClasspath in platformClasspaths) addAll(compilationClasspath.resolvedFiles)
+                for (mergedManifest in mergedManifests) add(mergedManifest.file)
                 for (artifactRequest in description.requestedCompilationArtifacts) add(artifactRequest.node.artifact)
             },
         ) {

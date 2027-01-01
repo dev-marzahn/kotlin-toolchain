@@ -150,6 +150,40 @@ public class ShadowDependencyMaven : ShadowDependency() {
 
 /**
  * Generated!
+ * Shadow for `org.jetbrains.amper.plugins.MergedManifest`
+ */
+@SchemaDoc(doc = "The merged manifest of one variant of an Android app.\nOnly comes from [MergedManifests.manifests], a plugin can't use it in its own configuration.\n\n")
+public class ShadowMergedManifest : SchemaNode() {
+    @IgnoreForSchema
+    @SchemaDoc(doc = "Name of the variant that the manifest belongs to.")
+    public lateinit var variant: String
+
+    @IgnoreForSchema
+    @SchemaDoc(doc = "The manifest as an XML text file, with the manifests of the variant and of all AAR dependencies merged in.")
+    public lateinit var `file`: Path
+}
+
+/**
+ * Generated!
+ * Shadow for `org.jetbrains.amper.plugins.MergedManifests`
+ */
+@SchemaDoc(doc = "Use to get the merged manifest of an Android app for each of its variants.\n\nWith only [from] set, it covers every variant of the app.")
+public class ShadowMergedManifests : SchemaNode() {
+    @CanBeReferenced
+    @SchemaDoc(doc = "Module to get merged manifests for. The task fails if it isn't an `android/app` module.")
+    public val from: ShadowDependencyLocal by nested()
+
+    @CanBeReferenced
+    @SchemaDoc(doc = "Names of the variants to get merged manifests for, like `debug`, `release` or one from `variants` in `module.yaml`.\nIf empty, all variants of the app. The task fails if this list has a variant that the app doesn't have.")
+    public val variants: List<String> by value(default = emptyList())
+
+    @IgnoreForSchema
+    @SchemaDoc(doc = "The merged manifests, with one element for each requested variant.")
+    public lateinit var manifests: List<ShadowMergedManifest>
+}
+
+/**
+ * Generated!
  * Shadow for `org.jetbrains.amper.plugins.ModuleSources`
  */
 @SchemaDoc(doc = "Use to get module [source directories][sourceDirectories] from the module.\nTakes the source layout option into account.\n\nUse [kind] to get different kinds of module sources.\n\nCurrently, only JVM non-test sources are supported.")
@@ -323,6 +357,8 @@ public object ShadowMaps {
             "org.jetbrains.amper.plugins.CompilationSources" to ShadowCompilationSources::class,
             "org.jetbrains.amper.plugins.Dependency.Local" to ShadowDependencyLocal::class,
             "org.jetbrains.amper.plugins.Dependency.Maven" to ShadowDependencyMaven::class,
+            "org.jetbrains.amper.plugins.MergedManifest" to ShadowMergedManifest::class,
+            "org.jetbrains.amper.plugins.MergedManifests" to ShadowMergedManifests::class,
             "org.jetbrains.amper.plugins.ModuleSources" to ShadowModuleSources::class,
             "org.jetbrains.amper.plugins.PlatformClasspaths" to ShadowPlatformClasspaths::class,
             "org.jetbrains.amper.plugins.PlatformSources" to ShadowPlatformSources::class,
@@ -341,6 +377,8 @@ public object ShadowMaps {
             ShadowCompilationSources::class to "org.jetbrains.amper.plugins.CompilationSources",
             ShadowDependencyLocal::class to "org.jetbrains.amper.plugins.Dependency${'$'}Local",
             ShadowDependencyMaven::class to "org.jetbrains.amper.plugins.Dependency${'$'}Maven",
+            ShadowMergedManifest::class to "org.jetbrains.amper.plugins.MergedManifest",
+            ShadowMergedManifests::class to "org.jetbrains.amper.plugins.MergedManifests",
             ShadowModuleSources::class to "org.jetbrains.amper.plugins.ModuleSources",
             ShadowPlatformClasspaths::class to "org.jetbrains.amper.plugins.PlatformClasspaths",
             ShadowPlatformSources::class to "org.jetbrains.amper.plugins.PlatformSources",
