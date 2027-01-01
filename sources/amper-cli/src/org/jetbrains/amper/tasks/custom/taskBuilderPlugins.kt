@@ -65,6 +65,7 @@ fun ProjectTasksBuilder.setupTasksFromPlugins(moduleDependenciesMap: Map<AmperMo
                     ResolveCustomExternalDependenciesTask(
                         taskName = resolveExternalTaskName,
                         module = module,
+                        repositories = model.repositoriesForLibrariesOf(taskDescription),
                         mavenResolver = context.mavenResolver,
                         resolutionScope = resolutionScope,
                         localDependencies = classpathRequest.localDependencies,

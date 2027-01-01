@@ -21,6 +21,9 @@ Libraries that bind to native C libraries are covered as well: the `cinterop` bi
 commonized form, for use from common code, and per platform, so your users get the same C API you compiled against
 without setting up interop themselves.
 
+Plugins of the Kotlin Toolchain are published in the same way, see
+[Publishing and using plugins](../plugins/topics/publishing.md).
+
 ## Interoperability with Maven/Gradle
 
 The Kotlin Toolchain's publication format is compatible with other build tools that consume libraries from Maven

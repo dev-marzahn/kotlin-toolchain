@@ -612,6 +612,7 @@ For the groups that have a file in `trusted-keys`, the signature is checked for:
 
 * libraries and their metadata, such as POM files, also if they are dependencies of another library
 * [imported catalogs](#imported-catalogs)
+* [published plugins](plugins/topics/publishing.md)
 * dependencies of the [plugins](plugins/overview.md) in the project
 * compiler plugins, annotation processors, Maven plugins and other tools that the Kotlin Toolchain gets from a Maven
   repository as dependencies
@@ -650,8 +651,8 @@ detected, nor is a change to the metadata of a library in the shared cache.
 | `trusted-keys can't be read`, `trusted-keys/… can't be read` | Check that your user may read the folder and the files in it. The message ends with the cause.                                                                                                                             |
 
 Files in the local Maven repository need a signature too: `<file name>.asc` in the same folder. `./kotlin publish mavenLocal`
-[doesn't sign](publishing/libraries.md#passing-credentials) the files that it publishes, so a build that takes a library of
-a checked group from there fails with `has no signature`. To test such a library, move the file of the group out of
+[doesn't sign](publishing/libraries.md#passing-credentials) the files that it publishes, so a build that takes a library
+or plugin of a checked group from there fails with `has no signature`. To test one, move the file of the group out of
 `trusted-keys` until you are done.
 
 ### Replacing a key

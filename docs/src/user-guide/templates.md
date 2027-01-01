@@ -117,6 +117,10 @@ The basic rules are simple:
 * The `module.yaml` always takes precedence over the templates that it applies.
 * A template takes precedence over the other templates that it applies (and so on, transitively).
 
+The [template of a published plugin](plugins/topics/publishing.md#adding-a-module-template) is named
+`module-template.yaml` and applies without `apply:` to each module that enables the plugin. The `module.yaml` and all
+templates that it applies, also transitively, take precedence over it.
+
 Some pairs of templates do not apply each other even transitively, so they don't have any precedence over each other.
 If such templates happen to disagree on the value of a property in the configuration, we may have a _conflict_
 (see [conflict resolution](#conflict-resolution) below).

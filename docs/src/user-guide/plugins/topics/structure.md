@@ -27,8 +27,8 @@ The **plugin ID** is used across the project to refer to the plugin, e.g., when 
     ```
     This changes the ID from the default `build-config` to `build-konfig`.
 
-    :warning: Changing the default ID makes little sense if we are not sharing the plugin between projects, which is not supported yet.
-    Currently, the ID string doesn't have a well-defined format, so leaving the ID at its default is a good idea. 
+    Every plugin of a project needs its own ID, also a [published](publishing.md) one.
+    The ID string doesn't have a well-defined format, so leaving the ID at its default is a good idea.
 
 ## Registering plugins in the project
 
@@ -51,6 +51,8 @@ One must enable them manually in each module where they are needed.
 
 There may be cases where a plugin is developed as part of the project, but not needed _in the project itself_.
 Then such a plugin is present in the `modules` list, but not included in the `plugins` list.
+
+A plugin of another project is registered by its Maven coordinates, see [Using a published plugin](publishing.md#using-a-published-plugin).
 
 ??? note "Similar to `apply false` in Gradle..."
     The Kotlin Toolchain's approach to registering plugins project-wide and enabling them per-module is somewhat similar to the 

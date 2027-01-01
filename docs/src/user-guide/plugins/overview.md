@@ -35,6 +35,7 @@ Plugins can currently extend the build with custom build actions — [tasks](top
 Such tasks can receive [configuration](topics/configuration.md), consume file‑system locations (`Path`s), or produce them.
 They can _contribute_ specific typed entities to the build and/or _consume_ them from the build.
 Tasks can also serve as [checks](topics/checks.md) and [commands](topics/custom-commands.md).
+A plugin can be [published](topics/publishing.md) for other projects, together with a module template.
 
 Task actions can consume:
 
@@ -61,8 +62,6 @@ For more information on these features, see the KDocs on these built‑in config
 
 ### Planned for upcoming releases
 
-- Packaging and publishing plugins
-- Bundled module templates in plugins to contribute to the configuration of the modules they are enabled in
 - A simpler way of authoring trivial plugins consisting of a single task, template, etc.
 - Dependencies between plugins
 

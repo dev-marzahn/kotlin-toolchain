@@ -186,13 +186,11 @@ Where:
 
 ??? question "Why do I have to find the plugin ID myself?"
 
-    This is not really meant to be the final way to configure compiler plugins for end users.
+    This low-level API is for compiler plugins that have no Kotlin Toolchain plugin.
 
-    Ideally, compiler plugin authors would write a Kotlin Toolchain plugin that wraps their compiler plugin, so they can do this 
-    configuration for you (and also provide typed options in their plugin settings).
-
-    At the moment, they can't publish plugins because the Kotlin Toolchain doesn't support plugin publication yet, so this low-level
-    API is the only way you, as an end user, can configure compiler plugins.
+    The author of a compiler plugin can [publish a Kotlin Toolchain plugin](../plugins/topics/publishing.md) that wraps it.
+    Its [module template](../plugins/topics/publishing.md#adding-a-module-template) can contain the configuration above, so
+    you only name the plugin in `publishedPlugins` and enable it.
 
 ### Examples
 
