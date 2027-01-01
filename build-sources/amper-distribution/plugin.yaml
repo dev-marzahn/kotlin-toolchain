@@ -17,6 +17,10 @@ tasks:
       introduction: ${project.rootDir}/CHANGES.txt
       statement: ${taskOutputDir}/CHANGES.txt
 
+  writeBuildPurpose:
+    action: !writeBuildPurpose
+      purposeFile: ${taskOutputDir}/purpose.txt
+
   copyKonanParts:
     action: !copyKonanParts
       konanPartsDir: ${taskOutputDir}/konan
@@ -47,6 +51,7 @@ tasks:
 
   buildNative:
     action: !addNativeCli
+      purposeFile: ${tasks.writeBuildPurpose.action.purposeFile}
       jvmDistributionDir: ${tasks.buildUnpacked.action.outputDir}
       compilersDir: ${tasks.buildNativeCompiler.action.compilersDir}
       nativeNoticesDir: ${tasks.collectNativeNotices.action.outputDir}
@@ -55,6 +60,7 @@ tasks:
 
   buildNativeCompiler:
     action: !buildNativeCompiler
+      purposeFile: ${tasks.writeBuildPurpose.action.purposeFile}
       classpath: ${pluginSettings.nativeCompiler.classpath}
       configurationDir: ${pluginSettings.nativeCompiler.configurationDir}
       finishedCompilersDir: ${tasks.buildKonanCompiler.action.compilersDir}
@@ -62,6 +68,7 @@ tasks:
 
   buildKonanCompiler:
     action: !buildKonanCompiler
+      purposeFile: ${tasks.writeBuildPurpose.action.purposeFile}
       konanPartsDir: ${tasks.copyKonanParts.action.konanPartsDir}
       pluginsClasspath: ${pluginSettings.konanCompiler.classpath}
       configurationDir: ${pluginSettings.konanCompiler.configurationDir}

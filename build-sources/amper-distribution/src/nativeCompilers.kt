@@ -38,6 +38,7 @@ private val compilerOptions = listOf(
 
 @TaskAction
 fun buildNativeCompiler(
+    @Input purposeFile: Path,
     @Input classpath: Classpath,
     @Input configurationDir: Path,
     @Input finishedCompilersDir: Path,
@@ -47,6 +48,7 @@ fun buildNativeCompiler(
     finishedCompilersDir.copyToRecursively(target = compilersDir, followLinks = false, overwrite = false)
 
     NativeImage(
+        purpose = readBuildPurpose(purposeFile),
         mainClass = "org.jetbrains.amper.nativecompiler.MainKt",
         classpath = classpath.resolvedFiles,
         configurationDir = configurationDir,
@@ -57,11 +59,12 @@ fun buildNativeCompiler(
             "--add-opens=java.desktop/javax.swing=ALL-UNNAMED",
             findJdkClassesWhenTheCompilerStarts,
         ),
-    ).takeFromLastVersionOrBuild(kotlinCompilerName, compilersDir)
+    ).addCompilerTo(compilersDir, kotlinCompilerName)
 }
 
 @TaskAction
 fun buildKonanCompiler(
+    @Input purposeFile: Path,
     @Input konanPartsDir: Path,
     @Input pluginsClasspath: Classpath,
     @Input configurationDir: Path,
@@ -71,6 +74,7 @@ fun buildKonanCompiler(
     compilersDir.clean()
 
     NativeImage(
+        purpose = readBuildPurpose(purposeFile),
         mainClass = "org.jetbrains.kotlin.cli.utilities.MainKt",
         classpath = listOf(KonanParts(konanPartsDir).compilerJar) + pluginsClasspath.resolvedFiles,
         configurationDir = configurationDir,
@@ -79,5 +83,10 @@ fun buildKonanCompiler(
                 "org.jetbrains.kotlin.cli.common.arguments",
         classesInitializedAtBuildTime = classesInitializedAtBuildTime,
         options = compilerOptions,
-    ).takeFromLastVersionOrBuild(konanCompilerName, compilersDir)
+    ).addCompilerTo(compilersDir, konanCompilerName)
+}
+
+private fun NativeImage.addCompilerTo(compilersDir: Path, name: String) = when (purpose) {
+    BuildPurpose.Development -> takeFromSharedFolderOrBuild(name, targetDir = compilersDir / name)
+    BuildPurpose.Version -> takeFromLastVersionOrBuild(name, compilersDir)
 }

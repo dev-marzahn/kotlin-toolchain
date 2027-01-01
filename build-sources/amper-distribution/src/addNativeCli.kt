@@ -8,8 +8,11 @@ import kotlin.io.path.div
 import kotlin.io.path.extension
 import kotlin.io.path.listDirectoryEntries
 
+private const val cliName = "kotlin-cli"
+
 @TaskAction
 fun addNativeCli(
+    @Input purposeFile: Path,
     @Input jvmDistributionDir: Path,
     @Input compilersDir: Path,
     @Input nativeNoticesDir: Path,
@@ -22,6 +25,7 @@ fun addNativeCli(
     compilersDir.copyToRecursively(target = outputDir / "compilers", followLinks = false, overwrite = false)
 
     NativeImage(
+        purpose = readBuildPurpose(purposeFile),
         mainClass = "org.jetbrains.amper.cli.MainKt",
         classpath = (outputDir / "lib").listDirectoryEntries().filter { it.extension == "jar" }.sorted(),
         configurationDir = configurationDir,
@@ -42,5 +46,10 @@ fun addNativeCli(
         ),
         classesInitializedAtBuildTime =
             listOf("com.google.common", "org.xml.sax", "sun.misc.Unsafe\$MemoryAccessOption"),
-    ).build(outputDir / "bin" / "kotlin-cli")
+    ).addCliTo(outputDir / "bin")
+}
+
+private fun NativeImage.addCliTo(binDir: Path) = when (purpose) {
+    BuildPurpose.Development -> takeFromSharedFolderOrBuild(cliName, targetDir = binDir)
+    BuildPurpose.Version -> build(binDir / cliName)
 }

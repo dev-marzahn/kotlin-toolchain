@@ -54,14 +54,40 @@ GRAALVM_HOME=/path/to/graalvm ./kotlin do buildNativeDistribution
 The result is in `build/tasks/_amper-cli_buildNative@amper-distribution/dist`. To check it too, use the command under
 [Checking the native executables](#checking-the-native-executables) instead.
 
+This builds the executables for development: `native-image` runs with `-Ob`, which builds faster and makes slower
+executables. If `KOTLIN_TOOLCHAIN_VERSION` is set, it builds those of [a version](#the-archives-and-scripts-of-a-version),
+with full optimization.
+
+Builds for development share their executables between all worktrees, in the folder `native-executables` of the
+toolchain's cache: `~/Library/Caches/JetBrains/Kotlin` on macOS, `~/.cache/JetBrains/Kotlin` on Linux, or the folder that
+`KOTLIN_SHARED_CACHE_DIR` names. A build takes each executable from there if nothing that goes into it changed: its
+libraries, metadata and options, and GraalVM. Otherwise it builds the executable and adds it. For each executable the
+build prints which of the two it did. One build uses the folder at a time, so another one waits. Of each executable,
+the folder keeps the 5 builds that were used last, and none that wasn't used for 14 days. To empty the folder, delete it
+while no build runs:
+
+```bash
+rm -r ~/Library/Caches/JetBrains/Kotlin/native-executables
+```
+
+The build of a version neither takes executables from this folder nor adds any.
+
+On a Mac with an M4 Max and 48 GB of memory, which other builds used at the same time, a build for development took:
+
+| What changed since the executables in the folder were built | Time |
+| --- | --- |
+| the folder is empty, or both compilers and `kotlin-cli` changed | 7 min 40 s |
+| only `kotlin-cli`, in a worktree that was never built | 4 min 55 s |
+| nothing but a file that is not code, in a built worktree | 6 s |
+
 To keep cores free for other work, set `BUILD_SLOT_CPUS` to the number of threads that each run of `native-image` may
 use. It limits neither the memory nor the rest of the build, such as compiling Kotlin. Without it, `native-image` chooses
 the number itself and can use every core.
 
 The `native-image` folder of `amper-cli`, `amper-native-compiler` and `amper-konan-compiler` holds the reachability
-metadata of each executable. If that folder contains a `profile.iprof.gz`, it is used for profile-guided optimization,
-which only Oracle GraalVM supports. After an update of the bundled Kotlin version or of a library in an executable, its
-metadata must be recorded again, and the profile of `kotlin-compiler` too.
+metadata of each executable. If that folder contains a `profile.iprof.gz`, the build of a version uses it for
+profile-guided optimization, which only Oracle GraalVM supports. After an update of the bundled Kotlin version or of a
+library in an executable, its metadata must be recorded again, and the profile of `kotlin-compiler` too.
 [Step 7 of a merge](#7-record-the-metadata-of-kotlin-cli) says how to do it for `kotlin-cli`. This file has no
 instructions for the two compilers.
 
@@ -103,7 +129,8 @@ only the archive of the system it runs on.
 If `KOTLIN_TOOLCHAIN_LAST_VERSION_DIR` names a folder with the unpacked native archive of an earlier version,
 `packNativeArchive` takes `kotlin-compiler` and `konan-compiler` from it, each only if nothing that goes into it changed:
 its libraries, metadata, profile and options, and GraalVM. The archive lists these in `compilers/<name>/inputs.txt`.
-Otherwise the command builds the compiler and prints what changed.
+Otherwise the command builds the compiler and prints what changed. It uses this folder only if `KOTLIN_TOOLCHAIN_VERSION`
+is set.
 
 Copy the archives to one folder, from which `generateReleaseScripts` takes the checksums for the scripts. It fails if one
 of the three is missing. To try a version without the archive of another system, put any file there under the missing
@@ -395,10 +422,13 @@ The integration tests are in the modules in `sources/test-integration`. This run
 ./kotlin test -m amper-cli-test --include-classes org.jetbrains.amper.cli.test.core.TypoTest
 ```
 
-The tests of `amper-cli-test`, `amper-wrapper-test` and `amper-mobile-test` first build the JVM distribution and run the CLI
-from it. With `KOTLIN_TOOLCHAIN_TEST_EXECUTABLES=true` they use the distribution with the native executables instead, and
-need what [that build](#with-the-native-executables) needs. The tests that check the native executables have the tag
-`executables`, and those of them that make no sense without them are skipped on the JVM distribution:
+The tests of `amper-cli-test`, `amper-wrapper-test` and `amper-mobile-test` first build a distribution and run the CLI from
+it. On a Mac with Apple Silicon it is the one [with the native executables](#with-the-native-executables), so set
+`GRAALVM_HOME` there. On every other system it is the one that runs on the JVM. To choose the
+distribution yourself, set `KOTLIN_TOOLCHAIN_TEST_EXECUTABLES`: `true` for the native executables, `false` for the JVM.
+
+The tests that check the native executables have the tag `executables`, and those of them that make no sense without them
+are skipped on the JVM distribution:
 
 ```bash
 export GRAALVM_HOME=/path/to/graalvm KOTLIN_TOOLCHAIN_TEST_EXECUTABLES=true
@@ -412,8 +442,7 @@ A pull request runs none of them, and [the nightly](#what-github-runs) only some
 
 - those of `amper-backend-test`;
 - those that need the native executables, with the command above;
-- on a Mac, those that need macOS, which include all of `amper-mobile-test`. Set `KOTLIN_TOOLCHAIN_TEST_EXECUTABLES=true`
-  for them too: some also need the native executables and are skipped without it.
+- on a Mac, those that need macOS, which include all of `amper-mobile-test`. Some also need the native executables.
 
 ## Comparing and measuring builds
 
@@ -421,6 +450,9 @@ Both scripts build copies of the test project in `fork/benchmark/project`, in a 
 afterwards. They need Bun and an Android SDK, in `ANDROID_HOME` or in Android Studio's default folder. Their first
 argument is the `launcher.sh` of the distribution to test. The commands below use the one with the native executables.
 The scripts don't build it: after a change, build it again first.
+
+The executables of a version are faster than those [for development](#with-the-native-executables). To measure what a
+version needs, build the distribution with `KOTLIN_TOOLCHAIN_VERSION` set.
 
 ### Incremental output against clean builds
 
@@ -634,8 +666,7 @@ git commit -m "<what the commit changes>"
 ```
 
 Do this before the next step, so that the metadata is recorded and the native executables are checked without the
-libraries you removed. From here until all checks pass, commit nothing: `kotlin-cli` contains the ID of the last commit,
-so each commit makes the next build with the native executables build it again.
+libraries you removed.
 
 ### 7. Record the metadata of `kotlin-cli`
 
@@ -796,14 +827,9 @@ If the first command reports something missing from the metadata of `kotlin-cli`
 [recording it](#7-record-the-metadata-of-kotlin-cli). Run the [slow test classes](#slow-test-classes) of the modules that
 the merge changed too.
 
-Then run the integration tests that neither the pull request nor the [nightly](#what-github-runs) runs. Set this variable
-for all of them. Without it, those that need the native executables are skipped, and the run still passes:
-
-```bash
-export KOTLIN_TOOLCHAIN_TEST_EXECUTABLES=true
-```
-
-They are two whole modules and the tests that need the native executables:
+Then run the integration tests that neither the pull request nor the [nightly](#what-github-runs) runs, on a Mac with Apple
+Silicon. `KOTLIN_TOOLCHAIN_TEST_EXECUTABLES` must not be `false`: those that need the native executables are then skipped,
+and the run still passes. They are two whole modules and the tests that need the native executables:
 
 ```bash
 ./kotlin test -m amper-backend-test

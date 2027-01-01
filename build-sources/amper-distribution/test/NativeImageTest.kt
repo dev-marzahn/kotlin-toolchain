@@ -1,15 +1,13 @@
 import java.nio.file.Path
-import java.nio.file.attribute.PosixFilePermissions
+import java.util.zip.GZIPOutputStream
 import kotlin.io.path.createDirectories
 import kotlin.io.path.createFile
 import kotlin.io.path.createTempDirectory
 import kotlin.io.path.deleteRecursively
 import kotlin.io.path.div
-import kotlin.io.path.pathString
+import kotlin.io.path.outputStream
 import kotlin.io.path.readLines
 import kotlin.io.path.readText
-import kotlin.io.path.setPosixFilePermissions
-import kotlin.io.path.writeText
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -33,6 +31,19 @@ class NativeImageTest {
     }
 
     @Test
+    fun `only a version is optimized with the profile`() {
+        val configurationDir = (tempDir / "native-image").createDirectories()
+        GZIPOutputStream((configurationDir / "profile.iprof.gz").outputStream()).use { it.write(1) }
+
+        fun optimizationArguments(purpose: BuildPurpose) = argumentsOfNativeImage(nativeImage(purpose))
+            .map { it.substringBefore('=') }
+            .filter { it.startsWith("-O") || it.startsWith("--pgo") }
+
+        assertEquals(["-Ob"], optimizationArguments(BuildPurpose.Development))
+        assertEquals(["--pgo"], optimizationArguments(BuildPurpose.Version))
+    }
+
+    @Test
     fun `each compiler keeps its own libraries`() {
         val graalVm = graalVmWhoseNativeImageRuns(
             """
@@ -51,14 +62,21 @@ class NativeImageTest {
         )
     }
 
-    private fun parallelismArguments(buildSlot: Map<String, String>): List<String> {
+    private fun parallelismArguments(buildSlot: Map<String, String>): List<String> =
+        argumentsOfNativeImage(nativeImage(), buildSlot).filter { it.startsWith("--parallelism") }
+
+    private fun argumentsOfNativeImage(
+        nativeImage: NativeImage,
+        buildSlot: Map<String, String> = emptyMap(),
+    ): List<String> {
         val receivedArguments = tempDir / "arguments.txt"
         val graalVm = graalVmWhoseNativeImageRuns("printf '%s\\n' \"$@\" > '$receivedArguments'")
-        nativeImage().build(tempDir / "app", environment = buildSlot + graalVm)
-        return receivedArguments.readLines().filter { it.startsWith("--parallelism") }
+        nativeImage.build(tempDir / "app", environment = buildSlot + graalVm)
+        return receivedArguments.readLines()
     }
 
-    private fun nativeImage() = NativeImage(
+    private fun nativeImage(purpose: BuildPurpose = BuildPurpose.Version) = NativeImage(
+        purpose = purpose,
         mainClass = "MainKt",
         classpath = [tempDir / "main.jar"],
         configurationDir = (tempDir / "native-image").createDirectories(),
@@ -66,12 +84,6 @@ class NativeImageTest {
         classesInitializedAtBuildTime = [],
     )
 
-    private fun graalVmWhoseNativeImageRuns(script: String): Map<String, String> {
-        val graalVmHome = tempDir / "graalvm"
-        val nativeImage = (graalVmHome / "bin").createDirectories() / "native-image"
-        nativeImage.writeText("#!/bin/sh\n$script\n")
-        nativeImage.setPosixFilePermissions(PosixFilePermissions.fromString("rwx------"))
-        writeGraalVmVersionAndLicense(graalVmHome)
-        return mapOf("GRAALVM_HOME" to graalVmHome.pathString)
-    }
+    private fun graalVmWhoseNativeImageRuns(script: String): Map<String, String> =
+        writeGraalVmWhoseNativeImageRuns(home = tempDir / "graalvm", script)
 }
