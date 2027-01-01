@@ -67,7 +67,8 @@ class AndroidVariantCheckTest {
         [
             "src", "src@smoke", "resources@release", "res@debug", "assets@smoke", "jniLibs@smoke",
             "src@android", "src@ios", "docs@2x",
-            "src@smok", "res@smok", "test@staging",
+            "baselineProfiles@smoke",
+            "src@smok", "res@smok", "test@staging", "baselineProfiles@smok",
         ].forEach {
             (tempDir / "app" / it).createDirectories()
         }
@@ -77,7 +78,8 @@ class AndroidVariantCheckTest {
         assertEquals(
             [
                 "These folders of the module 'app' are ignored, because it has no Android variant, platform or alias " +
-                        "of that name: res@smok, src@smok, test@staging. Its variants are: debug, release, smoke",
+                        "of that name: baselineProfiles@smok, res@smok, src@smok, test@staging. " +
+                        "Its variants are: debug, release, smoke",
             ],
             loggedWarnings<AndroidVariantCheckTask>(),
         )

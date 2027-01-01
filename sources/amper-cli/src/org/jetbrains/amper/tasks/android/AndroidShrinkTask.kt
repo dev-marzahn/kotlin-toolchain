@@ -1,10 +1,9 @@
 package org.jetbrains.amper.tasks.android
 
 import org.jetbrains.amper.android.packaging.Aapt2
-import org.jetbrains.amper.android.packaging.DexTarget
+import org.jetbrains.amper.android.packaging.BaselineProfileFiles
 import org.jetbrains.amper.android.packaging.ShrinkRequest
 import org.jetbrains.amper.android.packaging.ShrunkApp
-import org.jetbrains.amper.android.packaging.dexDesugaredLibrary
 import org.jetbrains.amper.android.packaging.shrink
 import org.jetbrains.amper.engine.Compilation
 import org.jetbrains.amper.engine.ExecutionPool
@@ -37,14 +36,14 @@ internal class AndroidShrinkTask(
         val externalDependencies = dependencies.externalDependencies.result
         val moduleClasses = dependencies.modules.flatMap { it.result.classesOutputRoots }
         val target = app.dexTarget(dependencies.platformJar.result.androidJar, dependencies.desugaredLibrary?.result?.library)
-        val shrunk = ShrunkApp(taskOutputRoot.path)
+        val shrunk = ShrunkApp(taskOutputRoot.path, target)
         val binaryResources = taskOutputRoot.path / "resources.ap_"
-        val desugaredLibraryDex = target.desugaredLibrary?.let { taskOutputRoot.path / "desugared-library.dex.zip" }
+        val baselineProfiles = app.baselineProfiles
 
         incrementalCache.execute(
             key = taskName.id.value,
             inputValues = app.cacheValues,
-            inputFiles = externalDependencies.libraryArchives + moduleClasses +
+            inputFiles = externalDependencies.libraryArchives + moduleClasses + baselineProfiles +
                     listOf(target.androidJar, prepared.rClasses, prepared.linkedResources.archive, app.keepRules),
         ) {
             taskOutputRoot.path.deleteRecursively()
@@ -53,36 +52,36 @@ internal class AndroidShrinkTask(
             reportingPackagingErrors {
                 shrink(
                     ShrinkRequest(
-                        classes = moduleClasses + listOf(prepared.rClasses) + libraries.classesJars,
+                        projectClasses = moduleClasses,
+                        otherClasses = listOf(prepared.rClasses) + libraries.classesJars,
+                        baselineProfiles = BaselineProfileFiles(
+                            ofApp = baselineProfiles,
+                            ofLibraries = libraries.aars.mapNotNull { it.baselineProfile },
+                        ),
                         keepRules = keepRules(libraries, prepared),
                         javaResourceRules = app.javaResourceRules,
                         protoResources = prepared.linkedResources.archive,
-                        target = target,
                         outputs = shrunk,
                     )
                 )
                 Aapt2(buildTools.result.packageDirectory).convertToBinary(shrunk.protoResources, binaryResources)
-                desugaredLibraryDex?.let { writeDesugaredLibrary(target, it) }
             }
             IncrementalCache.ExecutionResult(
-                listOfNotNull(
-                    shrunk.dex, shrunk.javaResources, shrunk.protoResources, shrunk.mapping, binaryResources, desugaredLibraryDex,
+                shrunk.dexArchives + listOf(
+                    shrunk.javaResources, shrunk.protoResources, shrunk.mapping, shrunk.baselineProfile, binaryResources,
                 )
             )
         }
         return Result(
             code = AndroidAppCode(
-                dexArchives = listOfNotNull(shrunk.dex, desugaredLibraryDex),
+                dexArchives = shrunk.dexArchives,
                 javaResources = shrunk.javaResources,
                 linkedResources = binaryResources,
+                baselineProfile = shrunk.baselineProfile,
             ),
             protoResources = shrunk.protoResources,
             mapping = shrunk.mapping,
         )
-    }
-
-    private fun writeDesugaredLibrary(target: DexTarget, output: Path) {
-        target.desugaredLibrary?.let { dexDesugaredLibrary(it, target, output) }
     }
 
     private fun keepRules(libraries: ExternalAndroidLibraries, prepared: AndroidResourcesTask.Result): List<Path> =

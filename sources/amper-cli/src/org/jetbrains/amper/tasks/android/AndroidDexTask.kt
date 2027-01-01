@@ -21,7 +21,12 @@ import org.jetbrains.amper.tasks.jvm.JvmCompileTask
 import java.nio.file.Path
 import kotlin.io.path.div
 
-internal class AndroidAppCode(val dexArchives: List<Path>, val javaResources: Path, val linkedResources: Path)
+internal class AndroidAppCode(
+    val dexArchives: List<Path>,
+    val javaResources: Path,
+    val linkedResources: Path,
+    val baselineProfile: Path?,
+)
 
 internal interface AndroidAppCodeProvider : TaskResult {
     val code: AndroidAppCode
@@ -67,6 +72,7 @@ internal class AndroidDexTask(
                             listOfNotNull(rClassesDex.await(), libraryDex.await(), desugaredLibraryDex.await()),
                     javaResources = javaResources.await(),
                     linkedResources = prepared.linkedResources.archive,
+                    baselineProfile = null,
                 )
             )
         }

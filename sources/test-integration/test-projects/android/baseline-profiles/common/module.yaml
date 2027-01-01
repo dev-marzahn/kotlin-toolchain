@@ -1,0 +1,8 @@
+product:
+  type: kmp/lib
+  platforms: [android]
+
+settings:
+  android:
+    namespace: com.example.profile.common
+    desugaring: enabled

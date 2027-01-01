@@ -17,6 +17,7 @@ dependencies:
   - $libs.android.tools.manifestMerger
   - $libs.android.tools.sdkCommon
   - $libs.android.tools.signflinger
+  - $libs.asm
   - $libs.kotlinx.coroutines.core
   - $libs.protobuf.java
   - $libs.slf4j.api

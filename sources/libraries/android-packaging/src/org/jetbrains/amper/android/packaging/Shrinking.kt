@@ -13,38 +13,54 @@ import java.nio.file.Path
 import kotlin.io.path.isDirectory
 
 class ShrinkRequest(
-    val classes: List<Path>,
+    val projectClasses: List<Path>,
+    val otherClasses: List<Path>,
+    val baselineProfiles: BaselineProfileFiles,
     val keepRules: List<Path>,
     val javaResourceRules: JavaResourceRules,
     val protoResources: Path,
-    val target: DexTarget,
     val outputs: ShrunkApp,
-)
+) {
+    internal val classes: List<Path>
+        get() = projectClasses + otherClasses
+}
 
-class ShrunkApp(directory: Path) {
-    val dex: Path = directory.resolve("shrunk-dex.zip")
+class ShrunkApp(directory: Path, internal val target: DexTarget) {
+    internal val dex: Path = directory.resolve("shrunk-dex.zip")
+    internal val desugaredLibrary: ShrunkDesugaredLibrary? = target.desugaredLibrary?.let {
+        ShrunkDesugaredLibrary(it, dex = directory.resolve("desugared-library.dex.zip"))
+    }
+    val dexArchives: List<Path> = listOfNotNull(dex, desugaredLibrary?.dex)
     val javaResources: Path = directory.resolve("shrunk-java-resources.zip")
     val protoResources: Path = directory.resolve("shrunk-resources.ap_")
     val mapping: Path = directory.resolve("mapping.txt")
+    val baselineProfile: Path = directory.resolve("baseline-prof.txt")
 }
+
+internal class ShrunkDesugaredLibrary(val library: DesugaredLibrary, val dex: Path)
 
 fun shrink(request: ShrinkRequest) {
     val diagnostics = CollectingDiagnosticsHandler()
     val javaResources = JavaResourceMerger(request.javaResourceRules)
     val collector = ShrunkCodeCollector(javaResources)
     val outputs = request.outputs
+    val target = outputs.target
+    val baselineProfile = ShrunkBaselineProfile(request)
     val command = R8Command.builder(diagnostics)
         .addProgramFiles(request.classes.flatMap(::classFilesIn))
-        .configureFor(request.target, collector)
+        .configureFor(target, collector)
         .addProguardConfiguration(defaultKeepRules.lines(), Origin.unknown())
         .addProguardConfigurationFiles(request.keepRules)
         .setProguardMapOutputPath(outputs.mapping)
         .setAndroidResourceProvider(ArchiveProtoAndroidResourceProvider(request.protoResources))
         .setAndroidResourceConsumer(ArchiveProtoAndroidResourceConsumer(outputs.protoResources, request.protoResources))
     request.classes.filter { it.isDirectory() }.forEach(javaResources::addAll)
+    baselineProfile.rewriteWith(command)
     diagnostics.reportFailure("Shrinking with R8 failed") { R8.run(command.build()) }
-    collector.writeTo(outputs.dex, request.target.dexCompressionLevel)
+    collector.writeTo(outputs.dex, target.dexCompressionLevel)
     javaResources.writeTo(outputs.javaResources)
+    outputs.desugaredLibrary?.let { dexDesugaredLibrary(it.library, target, it.dex) }
+    baselineProfile.writeTo(outputs.baselineProfile, outputs.desugaredLibrary?.dex)
 }
 
 private class ShrunkCodeCollector(private val javaResources: JavaResourceMerger) : DexFileCollector(), DataResourceConsumer {
